@@ -42,10 +42,19 @@ const STARTED_BY: Record<SkillDoc["invocation"], string> = {
   "user-only": "Started by: you only. Claude does not start it on its own.",
 };
 
+/**
+ * A skill's anchor is its name, except for a skill named after its plugin: the page title
+ * "<plugin> - ..." already takes the id <plugin> (page-title.ts), and VitePress fails the build
+ * on a duplicate id.
+ */
+function skillAnchor(plugin: string, skill: SkillDoc): string {
+  return skill.name === plugin ? `${skill.name}-skill` : skill.name;
+}
+
 function skillEntry(plugin: string, skill: SkillDoc, level: string): string {
   const call = `/${plugin}:${skill.name}`;
   return [
-    `${level} ${code(call)} {#${skill.name}}`,
+    `${level} ${code(call)} {#${skillAnchor(plugin, skill)}}`,
     code(skill.argumentHint === undefined ? call : `${call} ${skill.argumentHint}`),
     STARTED_BY[skill.invocation],
     prose(skill.description),

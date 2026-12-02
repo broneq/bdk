@@ -8,29 +8,13 @@ Bind a project to a GitHub account and a git commit identity. Every gh call and 
 
 ## Skills
 
-### `/git-identity:profile-add` {#profile-add}
+### `/git-identity:git-identity` {#git-identity-skill}
 
-`/git-identity:profile-add <profile-name>`
-
-Started by: you only. Claude does not start it on its own.
-
-Create a git-identity profile - a named pairing of a GitHub account and a git commit identity. Use when adding a GitHub account to work under, once per account; then bind projects to it with /git-identity:use.
-
-### `/git-identity:status` {#status}
-
-`/git-identity:status`
+`/git-identity:git-identity use <profile> | status | profile-add <name>`
 
 Started by: you only. Claude does not start it on its own.
 
-Show which GitHub account and git identity this project is actually using right now, and whether that matches what it is bound to. Use when a commit or a gh call may have gone out under the wrong account.
-
-### `/git-identity:use` {#use}
-
-`/git-identity:use <profile-name>`
-
-Started by: you only. Claude does not start it on its own.
-
-Bind the current project to a git-identity profile, so every gh call and every commit in it uses that GitHub account and identity. Use when a project must commit and call gh as one of the profiles.
+Binds a project to a GitHub account and a git commit identity through named profiles, so every gh call and every commit in it uses the right one. Actions - use binds the project to a profile, status shows what is in effect, profile-add creates a profile. Use when a project must commit and call gh as a given account, or when a commit or gh call may have gone out under the wrong one.
 
 ## Hooks
 

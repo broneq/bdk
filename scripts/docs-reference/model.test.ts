@@ -202,6 +202,23 @@ describe("renderReference", () => {
     expect(page).toContain("::: v-pre");
   });
 
+  it("gives a skill named after its plugin an anchor the page title does not take", () => {
+    // The page title "<plugin> - ..." becomes an h1 with the id <plugin> (page-title.ts), and
+    // VitePress fails the build on a second, user-defined {#<plugin>}.
+    manifest("kit");
+    skill("kit", "kit", "description: Does kit things.\n");
+    const model = {
+      plugins: readPlugins(root, []),
+      rules: [],
+      cli: [HOOKS],
+      settings: [],
+      planProblems: [],
+    };
+    const page = renderReference(model).get("kit.md") ?? "";
+    expect(page).toContain("`/kit:kit` {#kit-skill}");
+    expect(page).not.toContain("{#kit}");
+  });
+
   it("shows each section whole: its example over every default, a comment per key", () => {
     manifest("bdk");
     const settings = [
