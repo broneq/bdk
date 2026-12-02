@@ -24,11 +24,6 @@ These are the ones whose violation fails silently. Everything else is in the ADR
   step, so a `.ts` hook would not run from the installed plugin.
 - No lockfile in the plugin: `tests/plugin-toolchain.test.ts` at the repository
   root enforces it.
-- **The skill works without the plugin.** It is installed both as this plugin and
-  as a plain skill (`skills add .../plugins/git-identity`), so nothing in
-  `skills/` uses `${CLAUDE_PLUGIN_ROOT}` or relies on the `SessionStart` hook.
-  One skill, `git-identity`, dispatches on its first argument; each action's
-  workflow is in `skills/git-identity/references/<action>.md`.
 - **This plugin assumes no other plugin.** The marketplace schema has no
   dependency field, so a missing prerequisite cannot be declared or detected.
 

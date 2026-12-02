@@ -1,3 +1,11 @@
+---
+name: use
+description: Bind the current project to a git-identity profile, so every gh call and every commit in it uses that GitHub account and identity. Use when a project must commit and call gh as one of the profiles.
+argument-hint: "<profile-name>"
+disable-model-invocation: true
+allowed-tools: Read Write Edit Bash AskUserQuestion
+---
+
 # Bind this project to a profile
 
 Writes an `env` block into the project's `.claude/settings.local.json`. Claude
@@ -9,19 +17,18 @@ anything.
 
 ### 1. Resolve the profile
 
-Read the registry (SKILL.md, "Profiles"). If it is missing or empty, say so and
-point at `/git-identity profile-add`.
+Read `${XDG_CONFIG_HOME:-~/.config}/git-identity/profiles.json`. If it is missing
+or empty, say so and point at `/git-identity:profile-add`.
 
-Take the name from the word after `use`. If it is missing, list the profiles with their
+Take the name from `$ARGUMENTS`. If it is missing, list the profiles with their
 logins and ask which one.
 
-Check the profile still works before writing anything (SKILL.md, "Checking a
-gh login"):
+Check the profile still works before writing anything:
 
-- `<ghConfigDir>/hosts.yml` is missing: say so and stop rather than binding a
-  dead profile.
-- The login `gh api user` returns differs from the one the registry recorded:
-  report both and ask before continuing.
+- `<ghConfigDir>/hosts.yml` exists. If not, the profile was never logged in or
+  was logged out - say so and stop rather than binding a dead profile.
+- `GH_CONFIG_DIR=<ghConfigDir> gh api user --jq .login` returns the login the
+  registry recorded. If it differs, report both and ask before continuing.
 
 ### 2. Read the settings file in full
 
@@ -36,8 +43,7 @@ one.
 
 ### 3. Build the merged result
 
-Set the two keys of a binding (SKILL.md, "Bindings") inside `env`, leaving any
-other `env` keys untouched:
+Set these inside `env`, leaving any other `env` keys untouched:
 
 | Key | Value |
 |---|---|
@@ -89,5 +95,5 @@ gh api user --jq .login
 git config user.email
 ```
 
-When git-identity is installed as a plugin, its `SessionStart` hook reports the same thing on its
+If the plugin's `SessionStart` hook is active it reports the same thing on its
 own, and warns when a binding exists but has not reached the environment yet.
