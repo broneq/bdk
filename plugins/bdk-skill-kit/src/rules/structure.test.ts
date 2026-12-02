@@ -128,6 +128,56 @@ describe("unused-files", () => {
       ],
     ]);
   });
+
+  it("skips files that match an `ignore` pattern and reports the rest", async () => {
+    const out = await findings(
+      "unused-files",
+      {
+        "skills/demo/SKILL.md": skill("demo", "", "Run `scripts/run.mjs`.\n"),
+        "skills/demo/scripts/run.mjs": "x\n",
+        "skills/demo/scripts/run.test.mjs": "x\n",
+        "skills/demo/scripts/lib/util.test.mjs": "x\n",
+        "skills/demo/evals/evals.json": "{}\n",
+        "skills/demo/evals/files/input.md": "x\n",
+        "skills/demo/references/old.md": "# Old\n",
+      },
+      `["error", { ignore: ["evals/**", "**/*.test.mjs"] }]`,
+    );
+    expect(brief(out)).toEqual([
+      [
+        "error",
+        "skills/demo/references/old.md",
+        1,
+        "`references/old.md` is not referenced from SKILL.md or a file it references",
+      ],
+    ]);
+  });
+
+  it("matches `ignore` patterns against the whole path relative to the skill directory", async () => {
+    const out = await findings(
+      "unused-files",
+      {
+        "skills/demo/SKILL.md": skill("demo"),
+        "skills/demo/scripts/evals/x.json": "{}\n",
+      },
+      `["error", { ignore: ["evals/**"] }]`,
+    );
+    expect(out.map((f) => f.file)).toEqual(["skills/demo/scripts/evals/x.json"]);
+  });
+
+  it.each([
+    [`"evals/**"`, "option `ignore` must be a list of glob patterns"],
+    [`["evals/**", ""]`, "option `ignore` must be a list of glob patterns"],
+    [`[1]`, "option `ignore` must be a list of glob patterns"],
+  ])("rejects the config when `ignore` is %s", async (ignore, problem) => {
+    await expect(
+      findings(
+        "unused-files",
+        { "skills/demo/SKILL.md": skill("demo") },
+        `["error", { ignore: ${ignore} }]`,
+      ),
+    ).rejects.toThrow(`rule \`unused-files\` in target \`skills\`: ${problem}`);
+  });
 });
 
 describe("layout", () => {

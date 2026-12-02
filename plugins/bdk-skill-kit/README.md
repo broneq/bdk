@@ -49,7 +49,8 @@ export default defineConfig({
   rules: {
     "description-front-loaded": "error",
     "require-model": "error",
-    layout: ["error", { allowed: ["references", "scripts", "assets", "examples"] }],
+    layout: ["error", { allowed: ["references", "scripts", "assets", "examples", "evals"] }],
+    "unused-files": ["error", { ignore: ["evals/**", "**/*.test.mjs"] }],
   },
   baseline: "skill-check.baseline.json",
 });
@@ -62,6 +63,8 @@ A skills dir may sit inside another one, for example `dirs: ["skills", "skills/r
 A target is a plugin's by default. On agents that means `hooks`, `mcpServers`, `permissionMode` and `initialPrompt`, which plugin agents ignore, are reported; `plugin: false` admits them for agents under `.claude/agents/`. On skills, `plugin: false` makes `name-format` report the names Claude Code reserves outside a plugin, `synced` and `anthropic-skills`.
 
 A rule setting is `"off"`, `"warning"`, `"error"` or `[severity, options]`. A target can override settings with its own `rules`.
+
+`unused-files` reports every file of a skill directory that `SKILL.md` does not reference. Files that belong next to a skill but are not for the model, such as skill-creator's `evals/evals.json` or a test beside its script, are exempted with `ignore`: glob patterns matched against the path relative to the skill directory (`evals/**`, `**/*.test.mjs`). `**` does not match dotfiles, which the scan leaves out anyway. An `ignore` that is not a list, or holds a non-string or empty pattern, exits 2 and names the rule.
 
 ### Project policy rules
 
