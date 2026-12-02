@@ -1,15 +1,7 @@
----
-name: profile-add
-description: Create a git-identity profile - a named pairing of a GitHub account and a git commit identity. Use when adding a GitHub account to work under, once per account; then bind projects to it with /git-identity:use.
-argument-hint: "<profile-name>"
-disable-model-invocation: true
-allowed-tools: Read Write Edit Bash AskUserQuestion
----
-
 # Add a profile
 
 A profile is a name that ties together one GitHub account and one git commit
-identity. Creating it is a one-off: afterwards `/git-identity:use <name>` binds
+identity. Creating it is a one-off: afterwards `/git-identity use <name>` binds
 any project to it in seconds.
 
 This skill does not log you in. Browser OAuth is yours to complete, so every
@@ -17,19 +9,15 @@ step that needs it prints a command for you to run with the `!` prefix.
 
 ## Paths
 
-| What | Where |
-|---|---|
-| Registry | `${XDG_CONFIG_HOME:-~/.config}/git-identity/profiles.json` |
-| gh config for a profile | `${XDG_CONFIG_HOME:-~/.config}/gh-<name>` |
-| git identity for a profile | `${XDG_CONFIG_HOME:-~/.config}/git-identity/<name>.gitconfig` |
-
-Resolve `XDG_CONFIG_HOME` once at the start and use absolute paths from then on.
+The registry, the gh config directory and the git identity file of a profile
+are where SKILL.md, "Profiles", puts them. `<config>` below is the resolved
+`${XDG_CONFIG_HOME:-~/.config}`.
 
 ## Workflow
 
 ### 1. Settle the name
 
-Take it from `$ARGUMENTS`. If it is missing, ask for one. Use short, lowercase,
+Take it from the word after `profile-add`. If it is missing, ask for one. Use short, lowercase,
 filesystem-safe names: `work`, `private`, `client-acme`.
 
 Read the registry. If it does not exist yet, treat it as `{"version": 1, "profiles": {}}`.
@@ -123,20 +111,8 @@ user's global config had, proving the include works.
 
 Read the registry **in full**, add or replace this one entry, and write the whole
 object back. Never append or patch blindly - that file is the only record of
-every other profile.
-
-```json
-{
-  "version": 1,
-  "profiles": {
-    "<name>": {
-      "ghConfigDir": "<absolute path>",
-      "gitConfig": "<absolute path>",
-      "login": "<github login, for display only>"
-    }
-  }
-}
-```
+every other profile. The entry holds `ghConfigDir`, `gitConfig` and `login`,
+in the format of SKILL.md, "Profiles".
 
 Create the directory first if it is missing. Write atomically, for the same
 reason as step 5.
@@ -144,4 +120,4 @@ reason as step 5.
 ### 7. Report
 
 State the profile name, the GitHub login, and the commit address, then point at
-the next step: `/git-identity:use <name>` inside a project.
+the next step: `/git-identity use <name>` inside a project.
