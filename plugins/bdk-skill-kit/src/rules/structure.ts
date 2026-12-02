@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, posix } from "node:path";
 import { splitLines } from "../document.ts";
 import { defineRule, type Document } from "../index.ts";
+import { isNonEmptyString } from "./shared.ts";
 
 interface Reference {
   target: string;
@@ -111,23 +112,31 @@ export const referencesRule = defineRule({
   },
 });
 
-export const unusedFiles = defineRule({
+export const unusedFiles = defineRule<{ ignore: string[] }>({
   id: "unused-files",
   kinds: ["skills"],
   defaultSeverity: "error",
   explain: [
     "Checks that every file in the skill directory is referenced from `SKILL.md` or from a file that `SKILL.md` references.",
     "Why: a file nothing points at is never read, so it is either dead weight or a sign of a missing link.",
-    "Fix: link the file from `SKILL.md`, or delete it.",
+    "Fix: link the file from `SKILL.md`, or delete it; for a file that belongs next to the skill but is not for the model (evals, tests), add an `ignore` pattern.",
+    "Options: `ignore` lists glob patterns (`*`, `**`, `?`, `[...]`, `{a,b}`) matched against each file's path relative to the skill directory, for example `evals/**` or `**/*.test.mjs`; a matching file is never reported. Default: none.",
   ].join("\n\n"),
+  defaultOptions: { ignore: [] },
+  validateOptions: ({ ignore }) =>
+    Array.isArray(ignore) && ignore.every(isNonEmptyString)
+      ? undefined
+      : "option `ignore` must be a list of glob patterns",
   check(doc, ctx) {
+    const ignored = (file: string) =>
+      ctx.options.ignore.some((pattern) => posix.matchesGlob(file, pattern));
     const mentioned = (text: string) => doc.files.filter((f) => text.includes(f));
     const first = mentioned(doc.text);
     const used = new Set(first);
     for (const file of first.filter(isText)) {
       for (const f of mentioned(readSkillFile(ctx.root, doc, file).join("\n"))) used.add(f);
     }
-    for (const file of doc.files.filter((f) => !used.has(f))) {
+    for (const file of doc.files.filter((f) => !used.has(f) && !ignored(f))) {
       ctx.report({
         file: `${doc.dir}/${file}`,
         message: `\`${file}\` is not referenced from SKILL.md or a file it references`,
