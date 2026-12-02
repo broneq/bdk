@@ -31,22 +31,12 @@ signed with a work address, quietly, for years.
    /plugin install git-identity@bdk
    ```
 
-Or install only the skill, without the plugin and its `SessionStart` hook, with
-the [`skills`](https://github.com/vercel-labs/skills) CLI:
-
-```
-npx skills add https://github.com/broneq/bdk/tree/release/plugins/git-identity
-```
-
-Installed as the plugin, the skill runs as `/git-identity:git-identity`; installed
-as a plain skill, as `/git-identity`. The examples below use the plain form.
-
 ## Usage
 
 Create a profile once per account:
 
 ```
-/git-identity profile-add private
+/git-identity:profile-add private
 ```
 
 It walks you through `gh auth login` for a separate config directory, sets up the
@@ -55,27 +45,25 @@ git credential helper for it, and records the commit identity you want.
 Then bind a project to it:
 
 ```
-/git-identity use private
+/git-identity:use private
 ```
 
 Restart Claude Code, and check:
 
 ```
-/git-identity status
+/git-identity:status
 ```
 
-## Actions
+## Skills
 
-One skill, `git-identity`, takes the action as its first argument:
-
-| Action | What it does |
+| Skill | What it does |
 |---|---|
-| `profile-add <name>` | Create a profile: a GitHub account plus a commit identity under one name |
-| `use <name>` | Bind the current project to a profile |
-| `status` | Show the account and identity in effect, and flag disagreements |
+| `/git-identity:profile-add <name>` | Create a profile: a GitHub account plus a commit identity under one name |
+| `/git-identity:use <name>` | Bind the current project to a profile |
+| `/git-identity:status` | Show the account and identity in effect, and flag disagreements |
 
-Without an action it lists the three and asks. The skill is user-invocable only:
-nothing here runs on its own in the middle of another task.
+All three are user-invocable only. Nothing here runs on its own in the middle of
+another task.
 
 ## How it works
 
@@ -113,7 +101,7 @@ while commits carry another.
 ## Limitations
 
 - **Restart after binding.** Changes to an `env` block do not reliably reach a
-  running session. `/git-identity use` says so, and the `SessionStart` hook warns
+  running session. `/git-identity:use` says so, and the `SessionStart` hook warns
   when a binding exists but has not taken effect.
 - **Inside Claude Code only.** A `git commit` you run in a plain terminal still
   uses your global identity. If that starts to matter, `includeIf` in
@@ -122,8 +110,7 @@ while commits carry another.
 - **One profile per session.** A session spanning two projects on different
   profiles gets one environment, so one of them will be wrong.
 - **Without Node the hook stays silent.** Everything else works; you lose the
-  status line at session start. A plain skill install has no hook at all;
-  `/git-identity status` reports the same on demand.
+  status line at session start.
 
 ## Development
 
