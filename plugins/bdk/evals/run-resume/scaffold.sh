@@ -8,7 +8,7 @@ bash "$(dirname "$0")/../fixtures/tally-queue.sh"
 
 passed() {
   mkdir -p ".bdk/runs/$1/close"
-  printf 'Verdict: PASS\n\n## Must address\n- None.\n' > ".bdk/runs/$1/close/spec-conformance.md"
+  printf -- '---\nverdict: pass\n---\n\n## Must address\n- None.\n' > ".bdk/runs/$1/close/spec-conformance.md"
 }
 
 pr() {

@@ -127,7 +127,7 @@ files: [src/ledger.js, src/ledger.test.js, package.json]
 MD
 
 printf '# Scope log: add-csv-export\n\nAppend only. An AC changes only through an entry By: user.\n' > "$run/scope-log.md"
-printf 'Gate: approved\nBy: user\n' > "$run/design/gate.md"
+printf -- '---\ngate: approved\nby: user\n---\n' > "$run/design/gate.md"
 
 # The issue as GitHub holds it after the design gate, and its local copy (run-issue.sh).
 mkdir -p .git/bdk-eval/issues

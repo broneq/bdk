@@ -1,3 +1,5 @@
-Gate: approved
-By: user
-Report: design/verify-3.md
+---
+gate: approved
+by: user
+report: design/verify-3.md
+---

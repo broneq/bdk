@@ -1,13 +1,14 @@
-// The files `bdk run status` reads (`docs/bdk/concepts/run-state.md`): the
-// schemas of `run.json` and `state.json`, and the snapshot of each queued Change's run directory.
-// Read only.
+// The files `bdk run status` reads (`docs/bdk/concepts/run-state.md`): the schemas of `run.json`,
+// `state.json` and the frontmatter of the gate files and verifier reports, and the snapshot of
+// each queued Change's run directory. Read only.
 
 import { join } from "node:path";
 import { z } from "zod";
 
 import { CliError } from "../../shared/cli/index.ts";
+import { readFrontmatter } from "../../shared/frontmatter/index.ts";
 import type { Entry, Files } from "../../shared/fs/index.ts";
-import { approves, mergeParts, MODES, PART_STATUSES, passes, sections } from "../domain/status.ts";
+import { mergeParts, MODES, PART_STATUSES, sections } from "../domain/status.ts";
 import type { ChangeSnapshot, Mode, Part, Report, Round, Wave } from "../domain/status.ts";
 
 export const RUNS_DIR = ".bdk/runs";
@@ -57,6 +58,22 @@ const stateFile = z.object({
     .optional(),
 });
 
+/** The frontmatter of a verifier report: `verify-N.md`, `spec-conformance.md`. */
+const reportFile = z.strictObject({
+  verdict: z.enum(["pass", "fail"]),
+  closed: z.array(z.string().regex(/^[MS][1-9]\d*$/, "an ID is M<n> or S<n>")).optional(),
+});
+
+/** The frontmatter of a gate file: `design/gate.md`, `debug/gate.md`. It is written on approval only. */
+const gateFile = z.strictObject({
+  gate: z.literal("approved"),
+  by: z.string().min(1),
+  report: z.string().min(1).optional(),
+  scope_log: z.string().min(1).optional(),
+  parent: changeName.optional(),
+  diagnosis: z.string().min(1).optional(),
+});
+
 export interface QueueEntry {
   readonly change: string;
   readonly issue: number | null;
@@ -69,27 +86,43 @@ export interface RunSnapshot {
   readonly changes: ReadonlyMap<string, ChangeFiles>;
 }
 
+function invalid(file: string, why: string): CliError {
+  return new CliError("env/invalid-run-state", `${file}${why}`, `Fix ${file}; its writer owns it.`);
+}
+
 function parse<T>(schema: z.ZodType<T>, file: string, text: string): T {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);
-    throw new CliError(
-      "env/invalid-run-state",
-      `${file} is not valid JSON: ${why}`,
-      `Fix ${file}; its writer owns it.`,
-    );
+    throw invalid(file, ` is not valid JSON: ${why}`);
   }
+  return check(schema, file, value);
+}
+
+/** The `---` frontmatter of a Markdown run file, checked against its schema. */
+function parseFrontmatter<T>(schema: z.ZodType<T>, file: string, text: string): T {
+  const read = readFrontmatter(text);
+  if ("fault" in read) {
+    switch (read.fault) {
+      case "missing":
+        throw invalid(file, " has no --- frontmatter block at its top");
+      case "yaml":
+        throw invalid(file, ` has frontmatter that is not valid YAML: ${read.message}`);
+      case "not-mapping":
+        throw invalid(file, " has frontmatter that is not a mapping of keys");
+    }
+  }
+  return check(schema, file, read.data);
+}
+
+function check<T>(schema: z.ZodType<T>, file: string, value: unknown): T {
   const result = schema.safeParse(value);
   if (result.success) return result.data;
   const [issue] = result.error.issues;
   const key = issue?.path.map(String).join(".") ?? "";
-  throw new CliError(
-    "env/invalid-run-state",
-    `${file}: ${key === "" ? "(root)" : key}: ${issue?.message ?? "invalid"}`,
-    `Fix ${file}; its writer owns it.`,
-  );
+  throw invalid(file, `: ${key === "" ? "(root)" : key}: ${issue?.message ?? "invalid"}`);
 }
 
 /** The numbers N of the entries named by `pattern`, ascending; N is written without leading zeros. */
@@ -107,11 +140,26 @@ function has(entries: readonly Entry[] | undefined, name: string, dir = false): 
   return (entries ?? []).some((entry) => entry.name === name && entry.dir === dir);
 }
 
-function lastReport(files: Files, dir: string): Report | undefined {
-  const last = numbered(files.list(dir), /^verify-([1-9]\d*)\.md$/, false).at(-1);
+/** Whether the verifier report `file` (relative to `cwd`) passes; undefined when it is missing. */
+function verdict(files: Files, cwd: string, file: string): boolean | undefined {
+  const text = files.readText(join(cwd, file));
+  if (text === undefined) return undefined;
+  return parseFrontmatter(reportFile, file, text).verdict === "pass";
+}
+
+/** Whether the gate file `file` (relative to `cwd`) exists; a gate file always approves. */
+function approved(files: Files, cwd: string, file: string): boolean {
+  const text = files.readText(join(cwd, file));
+  if (text === undefined) return false;
+  parseFrontmatter(gateFile, file, text);
+  return true;
+}
+
+function lastReport(files: Files, cwd: string, dir: string): Report | undefined {
+  const last = numbered(files.list(join(cwd, dir)), /^verify-([1-9]\d*)\.md$/, false).at(-1);
   if (last === undefined) return undefined;
   const name = `verify-${String(last)}.md`;
-  return { name, pass: passes(files.readText(join(dir, name)) ?? "") };
+  return { name, pass: verdict(files, cwd, join(dir, name)) === true };
 }
 
 /**
@@ -155,7 +203,6 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
       : join(runDir, "review", `round-${String(last.n)}`, "findings.jsonl");
 
   const close = at("close");
-  const conformance = files.readText(join(close, "spec-conformance.md"));
   const issueText = files.readText(at("issue.md"));
   const heads = issueText === undefined ? undefined : sections(issueText);
   const design = files.list(at("design"));
@@ -169,18 +216,18 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
             decisions: heads.has("key decisions"),
           },
     // A bug fix Change is approved at the fix gate of /bdk:debug instead of the design gate.
-    gateApproved: ["design", "debug"].some((stage) =>
-      approves(files.readText(at(stage, "gate.md")) ?? ""),
-    ),
+    gateApproved: ["design", "debug"]
+      .map((stage) => approved(files, cwd, join(runDir, stage, "gate.md")))
+      .some(Boolean),
     split: has(design, "split.json"),
     planParts: planIds.length,
-    designVerify: lastReport(files, at("design")),
-    planVerify: lastReport(files, at("plan")),
+    designVerify: lastReport(files, cwd, join(runDir, "design")),
+    planVerify: lastReport(files, cwd, join(runDir, "plan")),
     parts: mergeParts(planIds, states),
     waves,
     rounds,
     lastLog,
-    specConformance: conformance === undefined ? undefined : passes(conformance),
+    specConformance: verdict(files, cwd, join(runDir, "close", "spec-conformance.md")),
     pr: has(files.list(close), "pr.md"),
   };
 }

@@ -79,7 +79,9 @@ cat > "$runs/review/round-1/groups.json" <<JSON
 JSON
 ISSUE_HASH=$(git hash-object "$runs/issue.md")
 cat > "$runs/review/round-1/spec-conformance.md" <<MD
-Verdict: PASS
+---
+verdict: pass
+---
 
 ## Must address
 - None.

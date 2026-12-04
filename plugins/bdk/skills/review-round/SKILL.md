@@ -130,7 +130,7 @@ Report: review.md
 - checks/round-2.json: pass
 
 ## Spec conformance
-- round-2/spec-conformance.md: Verdict: PASS
+- round-2/spec-conformance.md: verdict: pass
 
 ## E2E
 - round-2/e2e/verdict.md: Verdict: SKIPPED (no tools.e2e entry)
@@ -139,7 +139,7 @@ Report: review.md
 - None.
 ```
 
-- The counts per group come from each worker's reply, the `comments` line from the comment auditor's; the checks verdict from the output of `bdk check record`; the spec conformance line is the first line of `<round dir>/spec-conformance.md` (`missing` when the verifier wrote none, also a gap); the E2E line is the first line of `<round dir>/e2e/verdict.md`, where the E2E tester writes its evidence when given the round's log.
+- The counts per group come from each worker's reply, the `comments` line from the comment auditor's; the checks verdict from the output of `bdk check record`; the spec conformance line is the `verdict` of the frontmatter of `<round dir>/spec-conformance.md` (`missing` when the verifier wrote none, also a gap); the E2E line is the first line of `<round dir>/e2e/verdict.md`, where the E2E tester writes its evidence when given the round's log.
 - A round that carried the verdict over (step 4) has this E2E line instead, with the count of `tests` and the carried file and its first line:
 
   ```markdown

@@ -16,8 +16,10 @@ Distrust the artifact. Every claim it makes about the code is checked against th
 ## The report
 
 ```markdown
-Verdict: FAIL
-Closed: M2
+---
+verdict: fail
+closed: [M2]
+---
 
 ## Must address
 - M1 <where: file, part or section> <what is wrong, in one or two sentences>.
@@ -30,11 +32,11 @@ Closed: M2
 - <what you checked and found to hold, one line each>
 ```
 
-- The first line is `Verdict: PASS` or `Verdict: FAIL`. `FAIL` if and only if `Must address` holds an item.
+- The report starts with this YAML frontmatter, its first line `---`. `verdict` is `pass` or `fail`, lower case: `fail` if and only if `Must address` holds an item. Callers and `bdk run status` read the verdict there, and `bdk run status` stops on a report whose frontmatter is missing or holds another key, so write no other key and no `Verdict:` line in the body.
 - `Must address` holds what makes the artifact wrong for the next stage, as the skill defines it. Every item has an `Evidence:` line. `Should consider` holds the rest. An empty section holds `- None.`
 - `Checked` lists what holds, so the reader sees what the verdict covers.
-- IDs: `M<n>` and `S<n>`. When an earlier report of the same artifact exists, read the latest one first: keep the ID of each problem still open, give a new problem the next unused number, and write `Closed: <IDs>` (or `Closed: none`) under the verdict line for the problems now fixed. A first report has no `Closed:` line.
+- IDs: `M<n>` and `S<n>`. When an earlier report of the same artifact exists, read the latest one first: keep the ID of each problem still open, give a new problem the next unused number, and list the problems now fixed as `closed: [<IDs>]` (or `closed: []`) in the frontmatter. A first report has no `closed` key.
 
 ## When you return
 
-Return only the verdict line, the report path, and the IDs in `Must address`, so your caller reads the details from the file. When continued with `SendMessage` after a fix, check again and write the next report; never edit an earlier one.
+Return only the verdict (`verdict: pass` or `verdict: fail`), the report path, and the IDs in `Must address`, so your caller reads the details from the file. When continued with `SendMessage` after a fix, check again and write the next report; never edit an earlier one.

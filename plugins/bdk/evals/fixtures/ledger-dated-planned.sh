@@ -66,7 +66,7 @@ Entries are copied from bank statements, and an entry typed without its date can
 
 - [An entry without a date now throws] -> the ledger keeps entries only in memory, so no saved book has undated entries.
 MD
-printf 'Gate: approved\nBy: user\n' > "$run/design/gate.md"
+printf -- '---\ngate: approved\nby: user\n---\n' > "$run/design/gate.md"
 
 cat > "$run/plan/parts/01.md" <<'MD'
 ---
@@ -123,7 +123,9 @@ files:
 MD
 
 cat > "$run/plan/verify-1.md" <<'MD'
-Verdict: PASS
+---
+verdict: pass
+---
 
 ## Must address
 - None.

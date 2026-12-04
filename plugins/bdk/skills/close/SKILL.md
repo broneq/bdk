@@ -18,7 +18,7 @@ You compose the steps that end a Change: commit, check, push, pull request, ADR 
 The blocks:
 
 - **commit**: call the Skill tool with `bdk:commit` and the arguments this skill gives. It stages by path, follows the project's commit convention and reports the commits.
-- **spec-conformance** (it also checks the living documentation: a red `bdk arch check` or `bdk adr check` fails it, and what the diff left behind in the ADRs, module map and glossary it lists as `L` items without failing): start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:spec-conformance with the arguments: <change> --base <diff base>`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it, where the diff base is `origin/<base>` when `git rev-parse --verify --quiet origin/<base>` prints a commit, else `<base>`: the pull request compares with the remote base, and a local base may already hold the Change's commits. It writes `.bdk/runs/<change>/close/spec-conformance.md` and returns its verdict line.
+- **spec-conformance** (it also checks the living documentation: a red `bdk arch check` or `bdk adr check` fails it, and what the diff left behind in the ADRs, module map and glossary it lists as `L` items without failing): start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:spec-conformance with the arguments: <change> --base <diff base>`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it, where the diff base is `origin/<base>` when `git rev-parse --verify --quiet origin/<base>` prints a commit, else `<base>`: the pull request compares with the remote base, and a local base may already hold the Change's commits. It writes `.bdk/runs/<change>/close/spec-conformance.md` and returns its verdict.
 
 Before each step, tell the user in one line what runs and what it writes, e.g. `Checking the spec: bdk:verifier writes .bdk/runs/add-csv-export/close/spec-conformance.md`.
 
@@ -44,7 +44,7 @@ Done when you hold the Change, the base and the branch, and you are on the branc
 
 A close broken off after its pull request resumes at the ADRs: the pushed commit is the one that passed. Check that in order, each command on its own, and stop checking at the first that fails:
 
-1. Read the first line of `R/close/spec-conformance.md`: `Verdict: PASS`.
+1. Read the frontmatter of `R/close/spec-conformance.md`: `verdict: pass`.
 2. `git status --porcelain` prints nothing.
 3. `git rev-parse HEAD` and `git rev-parse origin/<branch>` print the same commit.
 4. `gh pr view <branch> --json url,state` prints an open pull request.
@@ -56,8 +56,8 @@ Done when you know the step to start at.
 ## 3. Commit the work, then check the spec
 
 1. Run `git status --porcelain`. When it lists anything, run **commit** with the arguments `the work of Change <change> left in the tree`: the verifier reads `git diff <base>...HEAD`, so uncommitted work would be invisible to it.
-2. Run **spec-conformance** and wait for it. Read the first line of `R/close/spec-conformance.md`.
-3. `Verdict: PASS`: go to step 4. Anything else, or no report: stop here. Commit nothing more, push nothing. Read the report's `## Must address` section and reply with the verdict, the report path, each `Must address` ID with one line on which side it names (the code, or the issue's spec), and that `/bdk:close <change>` runs again after the fix.
+2. Run **spec-conformance** and wait for it. Read the frontmatter of `R/close/spec-conformance.md`.
+3. `verdict: pass`: go to step 4. Anything else, or no report: stop here. Commit nothing more, push nothing. Read the report's `## Must address` section and reply with the verdict, the report path, each `Must address` ID with one line on which side it names (the code, or the issue's spec), and that `/bdk:close <change>` runs again after the fix.
 
 Done when the report passes, or you stopped.
 
@@ -75,7 +75,7 @@ Otherwise gather the body from files (Read and Grep, not from memory):
 
 - What the Change does: the Why of `## Proposal` and its `### What changes` in `R/issue.md`, in a few lines.
 - `Resolves #<n>`: the issue's number, from `url` in `R/issue.json`, else the Change's `issue` in `.bdk/runs/run.json`. Write it whatever the base: it links the issue only into the default branch, and names it everywhere.
-- Spec: the scenario names of `## Acceptance scenarios` (or `None.`), and the spec-conformance verdict line.
+- Spec: the scenario names of `## Acceptance scenarios` (or `None.`), and the spec-conformance verdict (`verdict: pass`).
 - E2E: the first line of the latest E2E verdict, the file modified last of `R/e2e/verdict.md` and `R/review/round-*/e2e/verdict.md` (Glob lists the newest first), or `no E2E results`. When that line is `Verdict: FAIL`, add the `E2E:` line of `## Checked` of `close/spec-conformance.md` as written: it names each failed path the review cleared (its judge levelled the finding `not-a-problem`) and why, which is why the check passed.
 - Review: the number of `R/review/round-N/` directories, or `no review round ran`.
 - Decisions taken without the user, in up to three groups, each only when it has a line: `Proposal:` the bullets under `### Decided without the user` of `issue.md`; `Design:` every line of `## Key decisions` of `issue.md` that starts with `Decided without the user:`; `Review:` every bullet under `## Decisions taken without the user` of `R/review/result.md`, in its order, auto triage lines included. Copy the lines as they are written, never pick among them: the stage that wrote them decided what belongs there. A `- None.` bullet or a missing file adds nothing. With no line in any group, `none`.
@@ -108,7 +108,7 @@ Done when every ADR of the issue holds the pull request and is pushed, or none l
 
 ## 7. Close the issue
 
-Write `R/close/comment.md`: `Closed by <pull request URL>.`, the spec-conformance verdict line, the E2E line and the review line of the body. Run:
+Write `R/close/comment.md`: `Closed by <pull request URL>.`, the spec-conformance verdict, the E2E line and the review line of the body. Run:
 
 `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --comment-file .bdk/runs/<change>/close/comment.md --state closed`
 

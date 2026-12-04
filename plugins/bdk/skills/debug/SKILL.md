@@ -77,12 +77,14 @@ Read `R/debug/diagnosis.md` and the part `R/plan/parts/01.md` (its goal and task
 On approval write `R/debug/gate.md`:
 
 ```markdown
-Gate: approved
-By: user
-Diagnosis: debug/diagnosis.md
+---
+gate: approved
+by: user
+diagnosis: debug/diagnosis.md
+---
 ```
 
-`By:` is `user`, or `policy.gates.design auto`. Then write `R/debug/gate-comment.md` (`Fix approved by <By:>.`, the root cause and the reproduction scenario's name) and put the approved spec on the issue:
+The file is this frontmatter and nothing else; `bdk run status` reads it and stops on any other key. `by` is `user`, or `policy.gates.design auto`. Then write `R/debug/gate-comment.md` (`Fix approved by <by>.`, the root cause and the reproduction scenario's name) and put the approved spec on the issue:
 
 `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --comment-file .bdk/runs/<change>/debug/gate-comment.md`
 

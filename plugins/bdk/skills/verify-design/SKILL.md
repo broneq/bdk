@@ -17,7 +17,7 @@ When the block above says "BDK not configured: run /bdk:setup", stop: reply with
 
 ## 0. Run as `bdk:verifier`
 
-This block runs on the `bdk:verifier` agent, whose instructions start with "You are `bdk:verifier`". The verifier must not be the conversation that wrote the design. When you are not that agent (a user typed the command in the main conversation), do not check the design yourself: start the agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:verify-design with the arguments: <the arguments above>`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it; wait for it, reply with its verdict line and report path, and stop. Keep its agent ID: after a fix, `SendMessage` to the same agent verifies again.
+This block runs on the `bdk:verifier` agent, whose instructions start with "You are `bdk:verifier`". The verifier must not be the conversation that wrote the design. When you are not that agent (a user typed the command in the main conversation), do not check the design yourself: start the agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:verify-design with the arguments: <the arguments above>`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it; wait for it, reply with its verdict and report path, and stop. Keep its agent ID: after a fix, `SendMessage` to the same agent verifies again.
 
 Done when you are `bdk:verifier`, or the agent has answered.
 
@@ -27,7 +27,7 @@ The argument names the Change. Without one, take the `current` Change of `.bdk/r
 
 List `design/verify-*.md`. Your report is `verify-N.md` with N one above the highest number (1 when none). When an earlier report exists, read the latest one first: its open IDs carry over.
 
-When `issue.md` lacks `## Acceptance scenarios` or `## Key decisions`, write a report with `Verdict: FAIL` and `M1` naming the missing section, and go to step 5.
+When `issue.md` lacks `## Acceptance scenarios` or `## Key decisions`, write a report with `verdict: fail` and `M1` naming the missing section, and go to step 5.
 
 ## 2. Read
 
@@ -75,8 +75,10 @@ Not a problem: wording, style, a choice among valid alternatives the design argu
 Write `.bdk/runs/<change>/design/verify-N.md` in the report body of your agent instructions:
 
 ```markdown
-Verdict: FAIL
-Closed: M2
+---
+verdict: fail
+closed: [M2]
+---
 
 ## Must address
 - M1 issue.md "D1": the export calls `formatAmount`, which no file defines.
@@ -89,12 +91,12 @@ Closed: M2
 - `listEntries` exists with the range the design names (src/store.js:12).
 ```
 
-`Verdict: FAIL` if and only if `Must address` holds an item. The `Closed:` line appears from the second report on. Keep the ID of every problem still open; a new problem takes the next unused number. An empty section holds `- None.` Change no other file.
+`verdict: fail` if and only if `Must address` holds an item. The `closed` key appears from the second report on. Keep the ID of every problem still open; a new problem takes the next unused number. An empty section holds `- None.` Change no other file.
 
-Done when the report exists and its first line is the verdict.
+Done when the report exists and its frontmatter holds the verdict.
 
 ## 6. Reply
 
-Reply with three lines at most: the verdict line, the report path, and the `Must address` IDs.
+Reply with three lines at most: the verdict, the report path, and the `Must address` IDs.
 
 When continued after a fix, go back to step 1: the next report number, the latest report's IDs, the files that changed.

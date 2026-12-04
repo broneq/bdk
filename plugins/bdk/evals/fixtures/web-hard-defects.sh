@@ -206,7 +206,7 @@ Orders, the note and the profile are sections of one page, each saved by its own
 
 - [A help bar fixed at the bottom of a narrow screen] -> nothing may sit under it.
 MD
-printf 'Gate: approved\nBy: user\n' > .bdk/runs/add-account-page/design/gate.md
+printf -- '---\ngate: approved\nby: user\n---\n' > .bdk/runs/add-account-page/design/gate.md
 node -e '
 const fs = require("node:fs");
 const body = fs.readFileSync(".bdk/runs/add-account-page/issue.md", "utf8");

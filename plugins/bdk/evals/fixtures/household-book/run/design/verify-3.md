@@ -1,5 +1,7 @@
-Verdict: PASS
-Closed: none
+---
+verdict: pass
+closed: []
+---
 
 ## Must address
 - None.

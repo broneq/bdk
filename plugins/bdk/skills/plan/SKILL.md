@@ -19,7 +19,7 @@ The blocks:
 
 - **plan-draft**: start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:planner"`, prompt `Run the skill bdk:plan-draft with the arguments: <change>`, `model` set to `models.planner.model` and `effort` set to `models.planner.effort`, each only when the configuration above sets it. Start a new planner each time this block runs. It writes the parts `.bdk/runs/<change>/plan/parts/NN.md`, or fixes them when the last report failed, and runs `bdk plan check` itself.
 - **check**: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md` as the whole Bash command: nothing before or after it, no `cd`, `;`, `&&`, `|` or `echo`. The permission rule allows `bdk` only on its own, so a compound call can be denied and a denied call stops the stage; the exit code comes back in the tool result anyway. It prints the waves, and the problems under `problems:` with exit 1; exit 3 is an environment problem.
-- **verify-plan**: start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:verify-plan for the Change <change>.`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it. It writes the next `.bdk/runs/<change>/plan/verify-N.md` and returns its verdict line. Keep the agent ID it returns.
+- **verify-plan**: start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:verify-plan for the Change <change>.`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it. It writes the next `.bdk/runs/<change>/plan/verify-N.md` and returns its verdict. Keep the agent ID it returns.
 
 Before each block, tell the user in one line which block runs and which file it writes, e.g. `Drafting the plan: bdk:planner writes .bdk/runs/add-csv-export/plan/parts/`, `Checking the plan: bdk:verifier writes .bdk/runs/add-csv-export/plan/verify-1.md`.
 
@@ -32,22 +32,22 @@ The argument names the Change. Without one, take the `current` Change of `.bdk/r
 The plan needs a finished design. Stop, run no block, and name `/bdk:design <change>` as the stage to run first when:
 
 - `.bdk/runs/<change>/issue.md` is missing, or has no `## Acceptance scenarios` or no `## Key decisions` heading;
-- the last design report `.bdk/runs/<change>/design/verify-N.md` (highest N) exists and its first line is not `Verdict: PASS`.
+- the last design report `.bdk/runs/<change>/design/verify-N.md` (highest N) exists and its frontmatter does not say `verdict: pass`.
 
-A design without any design report was written by hand, or is a sub-issue's (its `design/gate.md` names `Parent:`): plan it. When `design/split.json` exists, the Change was split into sub-issues: run no block, and name `/bdk:plan <change>-<key>` for each key of that file.
+A design without any design report was written by hand, or is a sub-issue's (its `design/gate.md` names a `parent`): plan it. When `design/split.json` exists, the Change was split into sub-issues: run no block, and name `/bdk:plan <change>-<key>` for each key of that file.
 
 Done when you hold the Change name and the budget, and the design is finished.
 
 ## 2. Find where to start
 
-Glob `.bdk/runs/<change>/plan/parts/*.md` and `.bdk/runs/<change>/plan/verify-*.md`. The last report is `verify-N.md` with the highest N; read its first line. Take the first row that matches:
+Glob `.bdk/runs/<change>/plan/parts/*.md` and `.bdk/runs/<change>/plan/verify-*.md`. The last report is `verify-N.md` with the highest N; read its frontmatter. Take the first row that matches:
 
 | # | Files | Start at |
 |---|---|---|
 | 1 | no part | step 3 |
 | 2 | parts, no report | step 4 |
-| 3 | the last report says `Verdict: FAIL` | step 5, starting with the fix |
-| 4 | the last report says `Verdict: PASS` | nothing to run: go to step 6 and report the passed plan |
+| 3 | the last report says `verdict: fail` | step 5, starting with the fix |
+| 4 | the last report says `verdict: pass` | nothing to run: go to step 6 and report the passed plan |
 
 A step whose file exists never runs again. Done when you know the row.
 
@@ -75,10 +75,10 @@ Done when the check exits 0.
 
 Count the verifier passes you start in this run; at most `policy.budgets.verifier`.
 
-1. When the last report says `Verdict: FAIL` (row 3, or a failed pass of this loop): run **plan-draft** with `<change>`; it fixes the report's `Must address` items. When its reply names a gap of the design, stop as in step 3. Then run step 4 and come back.
+1. When the last report says `verdict: fail` (row 3, or a failed pass of this loop): run **plan-draft** with `<change>`; it fixes the report's `Must address` items. When its reply names a gap of the design, stop as in step 3. Then run step 4 and come back.
 2. Verify: the first pass of this run starts the **verify-plan** agent. A later pass continues the same agent with `SendMessage` (load it first with `ToolSearch` query `select:SendMessage` when it is listed only by name): `Verify the plan of <change> again: plan-draft fixed it.` Without the agent's ID or the tool, start a new **verify-plan** agent instead; the report numbers and open IDs come from the files either way.
-3. Tell the user the verdict line and the report path. When the agent returns no verdict line (a command it needs was denied or failed, and it wrote no report), stop: run no further block, and pass its message on.
-4. `Verdict: PASS`: go to step 6. `Verdict: FAIL` with budget left: back to 1. `Verdict: FAIL` with the budget spent: stop, and run no further **plan-draft**. Report the last report's path, its open `Must address` IDs, and that `/bdk:plan <change>` continues with a new budget.
+3. Tell the user the verdict and the report path. When the agent returns no verdict (a command it needs was denied or failed, and it wrote no report), stop: run no further block, and pass its message on.
+4. `verdict: pass`: go to step 6. `verdict: fail` with budget left: back to 1. `verdict: fail` with the budget spent: stop, and run no further **plan-draft**. Report the last report's path, its open `Must address` IDs, and that `/bdk:plan <change>` continues with a new budget.
 
 Done when the last report passes, or you stopped on a spent budget.
 

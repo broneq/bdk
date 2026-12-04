@@ -62,7 +62,7 @@ export const SHARED: Readonly<
   },
   frontmatter: {
     admitted: "three-slices",
-    why: "the --- YAML frontmatter of ADRs (adr), plan parts (plan) and rule files (rules)",
+    why: "the --- YAML frontmatter of ADRs (adr), plan parts (plan), rule files (rules), gate files and verifier reports (run)",
   },
   fs: { admitted: "os-boundary", why: "file system" },
   gh: {

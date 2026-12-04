@@ -155,7 +155,7 @@ Users want to see the sum of what they added to the ledger.
 
 - None.
 MD
-printf 'Gate: approved\nBy: user\n' > .bdk/runs/add-total/design/gate.md
+printf -- '---\ngate: approved\nby: user\n---\n' > .bdk/runs/add-total/design/gate.md
 node -e '
 const fs = require("node:fs");
 const body = fs.readFileSync(".bdk/runs/add-total/issue.md", "utf8");

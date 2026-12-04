@@ -145,7 +145,7 @@ describe("bin/bdk", () => {
       ".bdk/runs/v3-1-demo/issue.md",
       "## Proposal\n\n## Acceptance scenarios\n\nNone.\n\n## Key decisions\n",
     );
-    write(".bdk/runs/v3-1-demo/design/verify-1.md", "Verdict: FAIL\n");
+    write(".bdk/runs/v3-1-demo/design/verify-1.md", "---\nverdict: fail\n---\n");
     const { status, stdout, stderr } = bdk(join(plugin, "bin", "bdk"), ["run", "status", "--json"]);
     rmSync(join(elsewhere, ".bdk"), { recursive: true });
     expect({ status, stderr }).toEqual({ status: 0, stderr: "" });

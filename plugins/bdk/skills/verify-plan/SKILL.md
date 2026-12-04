@@ -1,6 +1,6 @@
 ---
 name: verify-plan
-description: 'Checks the plan parts of a BDK Change against the code and the acceptance scenarios and key decisions of its issue before execute, in a bdk:verifier agent, and writes .bdk/runs/CHANGE/plan/verify-N.md with Verdict PASS or FAIL. Use when a Change has plan/parts and they should be checked before implementing, or when bdk:verifier is asked to run bdk:verify-plan.'
+description: 'Checks the plan parts of a BDK Change against the code and the acceptance scenarios and key decisions of its issue before execute, in a bdk:verifier agent, and writes .bdk/runs/CHANGE/plan/verify-N.md with verdict pass or fail. Use when a Change has plan/parts and they should be checked before implementing, or when bdk:verifier is asked to run bdk:verify-plan.'
 argument-hint: "[change name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Write Glob Grep Agent
 ---
@@ -19,7 +19,7 @@ The block above says `BDK not configured: run /bdk:setup` or `BDK configuration 
 
 The check runs on a fresh context in the agent `bdk:verifier`, so it reads the plan as the implementers will.
 
-- **You are not `bdk:verifier`** (the main thread, or any other agent): do not check the plan yourself. Start one agent with the `Agent` tool in the foreground (`run_in_background: false`): `subagent_type: "bdk:verifier"`, the prompt `Run the skill bdk:verify-plan for the Change <change>.` (the argument above; without one, say so and let it pick), `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it. Wait for it. Reply with its verdict line, the report path and its `Must address` IDs, and stop.
+- **You are not `bdk:verifier`** (the main thread, or any other agent): do not check the plan yourself. Start one agent with the `Agent` tool in the foreground (`run_in_background: false`): `subagent_type: "bdk:verifier"`, the prompt `Run the skill bdk:verify-plan for the Change <change>.` (the argument above; without one, say so and let it pick), `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it. Wait for it. Reply with its verdict, the report path and its `Must address` IDs, and stop.
 - **You are `bdk:verifier`**: continue with step 1. When you were continued with a message after a fix, start again at step 1; the previous report is now the last one.
 
 ## 1. Find the plan
@@ -32,7 +32,7 @@ Done when you know the Change and your report path.
 
 ## 2. Read
 
-Read every part and, from `.bdk/runs/<change>/`, `issue.md` in full, the code map `explore/design.md` when present, `scope-log.md`, and `source/issue.md` when present. When `design/gate.md` names `Parent: <parent>` (a sub-issue), also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`. List every AC of `### Acceptance` under `## Proposal` that no `By: user` entry of the log dropped. List every scenario of `## Acceptance scenarios` as `Scenario: <name>`, the text of its `###` heading; when it holds `None.`, there are none, and each AC is carried by a task naming its id. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md` as a Bash command of its own and keep its output: waves and problems.
+Read every part and, from `.bdk/runs/<change>/`, `issue.md` in full, the code map `explore/design.md` when present, `scope-log.md`, and `source/issue.md` when present. When `design/gate.md` names `parent: <parent>` (a sub-issue), also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`. List every AC of `### Acceptance` under `## Proposal` that no `By: user` entry of the log dropped. List every scenario of `## Acceptance scenarios` as `Scenario: <name>`, the text of its `###` heading; when it holds `None.`, there are none, and each AC is carried by a task naming its id. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md` as a Bash command of its own and keep its output: waves and problems.
 
 For each part, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage plan --files <file> --files <file> ...` with the part's `files`, one `--files` per path, as a Bash command of its own, and keep the rules it prints for that part. A rule another part's files select does not hold for this part. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <file> ...` the same way and keep the ADRs it prints for that part.
 
@@ -66,4 +66,4 @@ Done when every part and task is checked and every `Must address` item has its e
 
 Write `.bdk/runs/<change>/plan/verify-N.md` in the report body of your agent instructions. Under `## Checked`, name what holds, for example: `bdk plan check`: 2 parts, 2 waves, no problem; every scenario owned once; signatures of the named functions match the code.
 
-Change no other file. Then return the verdict line, the report path and the `Must address` IDs.
+Change no other file. Then return the verdict, the report path and the `Must address` IDs.

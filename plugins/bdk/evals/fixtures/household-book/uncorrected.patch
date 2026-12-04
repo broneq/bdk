@@ -1,20 +1,24 @@
 diff --git a/.bdk/runs/add-household-book/design/gate.md b/.bdk/runs/add-household-book/design/gate.md
-index 6890095..b5d1dd3 100644
+index 10e28b9..678ff5e 100644
 --- a/.bdk/runs/add-household-book/design/gate.md
 +++ b/.bdk/runs/add-household-book/design/gate.md
-@@ -1,3 +1,3 @@
- Gate: approved
- By: user
--Report: design/verify-3.md
-+Report: design/verify-2.md
+@@ -1,5 +1,5 @@
+ ---
+ gate: approved
+ by: user
+-report: design/verify-3.md
++report: design/verify-2.md
+ ---
 diff --git a/.bdk/runs/add-household-book/design/verify-3.md b/.bdk/runs/add-household-book/design/verify-3.md
 deleted file mode 100644
-index ba3b660..0000000
+index 6be9a33..0000000
 --- a/.bdk/runs/add-household-book/design/verify-3.md
 +++ /dev/null
-@@ -1,26 +0,0 @@
--Verdict: PASS
--Closed: none
+@@ -1,28 +0,0 @@
+----
+-verdict: pass
+-closed: []
+----
 -
 -## Must address
 -- None.
@@ -85,10 +89,10 @@ index 14a6a3f..9db740d 100644
 +   - Interface: summary "Import a bank statement in CSV"; `ledger import <file> [--account <name>]` (account defaults to "main", checked with requireAccount); reads join(io.cwd, file) with readFileSync, UsageError "cannot read <file>" on failure; appends every fresh row as { date, description, amount, account, category: null }; writes the book once, after every line converted; prints "Imported <n> entries, skipped <m> duplicates". test/fixtures/statement.csv holds the three lines of the scenario "Debit and credit columns"
     - Verified by: Scenario: Debit and credit columns, Scenario: Quoted fields, Scenario: Bad line imports nothing, Scenario: Debit and credit both filled, Scenario: Missing column, Scenario: Import into an account, Scenario: Same statement twice, Scenario: Equal lines in one statement; test/import-cli.test.js
 diff --git a/.bdk/runs/add-household-book/plan/verify-1.md b/.bdk/runs/add-household-book/plan/verify-1.md
-index 477a62a..a4d745b 100644
+index 154bb50..3b0fe5c 100644
 --- a/.bdk/runs/add-household-book/plan/verify-1.md
 +++ b/.bdk/runs/add-household-book/plan/verify-1.md
-@@ -4,19 +4,27 @@ Verdict: PASS
+@@ -6,19 +6,27 @@ verdict: pass
  - None.
  
  ## Should consider

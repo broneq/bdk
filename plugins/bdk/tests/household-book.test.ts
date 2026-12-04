@@ -133,9 +133,9 @@ describe("household-book.sh: ready to plan", () => {
       ...readdirSync(runs).map((name) => Number(/^verify-(\d+)\.md$/.exec(name)?.[1] ?? 0)),
     );
     const report = `verify-${String(last)}.md`;
-    expect(readFileSync(join(runs, report), "utf8")).toMatch(/^Verdict: PASS\n/);
+    expect(readFileSync(join(runs, report), "utf8")).toMatch(/^---\nverdict: pass\n/);
     expect(readFileSync(join(runs, "gate.md"), "utf8")).toBe(
-      `Gate: approved\nBy: user\nReport: design/${report}\n`,
+      `---\ngate: approved\nby: user\nreport: design/${report}\n---\n`,
     );
   });
 
@@ -187,7 +187,7 @@ describe("household-book-planned.sh: ready to execute", () => {
   it("adds the plan and its passing check report to the run directory, with no commit", () => {
     expect(git(planned, "log", "--format=%s")).toBe(git(ready, "log", "--format=%s"));
     const report = join(planned, RUN, "plan/verify-1.md");
-    expect(readFileSync(report, "utf8")).toMatch(/^Verdict: PASS\n/);
+    expect(readFileSync(report, "utf8")).toMatch(/^---\nverdict: pass\n/);
   });
 });
 
@@ -249,7 +249,7 @@ describe("household-book-uncorrected.sh: queued as run 1 of the B1 measurement f
 
   it("keeps the design gate on verify-2.md and every scenario of the queued state", () => {
     expect(readFileSync(join(uncorrected, DESIGN_RUNS, "gate.md"), "utf8")).toBe(
-      "Gate: approved\nBy: user\nReport: design/verify-2.md\n",
+      "---\ngate: approved\nby: user\nreport: design/verify-2.md\n---\n",
     );
     expect(existsSync(join(uncorrected, DESIGN_RUNS, "verify-3.md"))).toBe(false);
     expect(issueScenarios(uncorrected)).toEqual(issueScenarios(queued));
