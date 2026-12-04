@@ -11,7 +11,7 @@ import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 import { git } from "../src/shared/git/index.ts";
 
-// `bdk git` end to end (`docs/concepts/run-state.md`): the frame, the slice and both OS boundaries
+// `bdk git` end to end (`docs/bdk/concepts/run-state.md`): the frame, the slice and both OS boundaries
 // against real temporary git repositories, the way `src/main.ts` wires them.
 
 let root: string;

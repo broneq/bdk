@@ -10,7 +10,7 @@ import { listResult } from "../schema/list.ts";
 import { reportResult } from "../schema/report.ts";
 import { MemoryFiles } from "./memory-files.ts";
 
-// The findings commands (`docs/concepts/findings.md`) through the CLI frame against an in-memory
+// The findings commands (`docs/bdk/concepts/findings.md`) through the CLI frame against an in-memory
 // `Files`.
 
 const DIR = "/p/.bdk/runs/c/review/round-1";

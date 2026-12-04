@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { declaredItems, sidebar, sidebarItems, unlistedPages, USER_SECTIONS } from "./sidebar.ts";
+import { declaredItems, sidebar, unlistedPages } from "./sidebar.ts";
+import { type PageGroup, PLUGINS, type PluginSite } from "./site.ts";
 
 function docsDir(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), "bdk-sidebar-"));
@@ -13,89 +14,69 @@ function docsDir(files: Record<string, string>): string {
   return root;
 }
 
-describe("sidebarItems", () => {
-  it("lists the Markdown files of a directory in file-name order, titled by their first heading", () => {
+const group: PageGroup = { text: "kit", dir: "kit", pages: ["index", "b"] };
+const kit: PluginSite = { name: "kit", home: "/kit/", groups: [group] };
+
+describe("declaredItems", () => {
+  it("lists a group in its declared order, the index as the group root, titled before ' - '", () => {
     const root = docsDir({
-      "adr/0002-second.md": "---\nstatus: accepted\n---\n\n# ADR-0002: Second\n\n## Context\n",
-      "adr/0001-first.md": "# ADR-0001: First\n\nText with # a hash.\n",
-      "adr/notes.txt": "# Not a page\n",
-      "guide/other.md": "# Other\n",
+      "kit/b.md": "# B `code` - second\n",
+      "kit/index.md": "# Kit - start\n",
     });
 
-    expect(sidebarItems(root, "adr")).toEqual([
-      { text: "ADR-0001: First", link: "/adr/0001-first" },
-      { text: "ADR-0002: Second", link: "/adr/0002-second" },
+    expect(declaredItems(root, group)).toEqual([
+      { text: "Kit", link: "/kit/" },
+      { text: "B code", link: "/kit/b" },
     ]);
   });
 
-  it("titles an entry by the plain text of its heading before ' - '", () => {
-    const root = docsDir({
-      "adr/0003-long.md": "# ADR-0003: Builds on a `release` branch - one writer - of run state\n",
+  it("takes a declared title over the page's own", () => {
+    const root = docsDir({ "kit/index.md": "# Kit - start\n", "kit/b.md": "# B\n" });
+
+    expect(declaredItems(root, { ...group, titles: { index: "Overview" } })[0]).toEqual({
+      text: "Overview",
+      link: "/kit/",
     });
-
-    expect(sidebarItems(root, "adr")).toEqual([
-      { text: "ADR-0003: Builds on a release branch", link: "/adr/0003-long" },
-    ]);
   });
 
-  it("fails with the file path when a file has no level-one heading", () => {
-    const root = docsDir({ "adr/0001-untitled.md": "## Only a subheading\n" });
+  it("fails with the file path when a page has no level-one heading", () => {
+    const root = docsDir({ "kit/index.md": "## Only a subheading\n", "kit/b.md": "# B\n" });
 
-    expect(() => sidebarItems(root, "adr")).toThrow(
-      `${join(root, "adr", "0001-untitled.md")} has no "# " heading`,
-    );
-  });
-
-  it("titles every ADR of this site", () => {
-    const root = import.meta.dirname + "/..";
-
-    expect(sidebarItems(root, "adr").map((item) => item.link)).toContain(
-      "/adr/0002-v3-repo-structure-and-release",
+    expect(() => declaredItems(root, group)).toThrow(
+      `${join(root, "kit", "index.md")} has no "# " heading`,
     );
   });
 });
 
-describe("user sections", () => {
-  const sections = [{ text: "Concepts", dir: "concepts", pages: ["index", "b"] }];
-
-  it("lists a section in its declared order, the index as the section root", () => {
+describe("unlistedPages", () => {
+  it("names a published page no sidebar lists and a listed page without a file", () => {
     const root = docsDir({
-      "concepts/b.md": "# B - second\n",
-      "concepts/index.md": "# Concepts - start\n",
+      "index.md": "# Home\n",
+      "kit/index.md": "# Kit\n",
+      "kit/deep/page.md": "# Deep\n",
+      "stray.md": "# Stray\n",
+      "adr/0001-x.md": "# ADR\n",
+      "agents/notes.md": "# Notes\n",
+      ".vitepress/theme/README.md": "# Theme\n",
     });
 
-    expect(
-      declaredItems(root, { text: "Concepts", dir: "concepts", pages: ["index", "b"] }),
-    ).toEqual([
-      { text: "Concepts", link: "/concepts/" },
-      { text: "B", link: "/concepts/b" },
+    expect(unlistedPages(root, [kit])).toEqual([
+      "docs/kit/deep/page.md is in no sidebar: list it in site.ts or move it off the site",
+      "docs/stray.md is in no sidebar: list it in site.ts or move it off the site",
+      "the kit sidebar lists docs/kit/b.md, which does not exist",
     ]);
   });
 
-  it("names a page missing from the sidebar and a sidebar page without a file", () => {
-    const root = docsDir({
-      "concepts/index.md": "# Concepts\n",
-      "concepts/extra.md": "# Extra\n",
-      "concepts/deep/page.md": "# Deep\n",
-    });
-
-    expect(unlistedPages(root, sections)).toEqual([
-      "docs/concepts/deep/page.md is not in the Concepts sidebar",
-      "docs/concepts/extra.md is not in the Concepts sidebar",
-      "the Concepts sidebar lists docs/concepts/b.md, which does not exist",
-    ]);
+  it("lists every published page of this site, and only those", () => {
+    expect(unlistedPages(join(import.meta.dirname, ".."), PLUGINS)).toEqual([]);
   });
+});
 
-  it("lists every Guide, Concepts and Reference page of this site, and only those", () => {
-    expect(unlistedPages(import.meta.dirname + "/..", USER_SECTIONS)).toEqual([]);
-  });
+describe("sidebar", () => {
+  it("gives every plugin its own sidebar; bdk's reads Guide, Concepts, Reference", () => {
+    const bars = sidebar(join(import.meta.dirname, ".."), PLUGINS);
 
-  it("orders the sections Guide, Concepts, Reference, decisions", () => {
-    expect(sidebar(import.meta.dirname + "/..").map((section) => section.text)).toEqual([
-      "Guide",
-      "Concepts",
-      "Reference",
-      "Architecture decisions",
-    ]);
+    expect(Object.keys(bars)).toEqual(PLUGINS.map((plugin) => `/${plugin.name}/`));
+    expect(bars["/bdk/"]?.map((group) => group.text)).toEqual(["Guide", "Concepts", "Reference"]);
   });
 });

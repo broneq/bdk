@@ -1,4 +1,4 @@
-// The test-file convention of a range (`docs/concepts/run-state.md`).
+// The test-file convention of a range (`docs/bdk/concepts/run-state.md`).
 // Conservative on purpose: a product file taken for a test file lets a
 // review round skip a needed E2E check, a missed test file only costs one E2E run.
 

@@ -1,4 +1,4 @@
-// The `--json` result of `bdk git scope` (`docs/concepts/run-state.md`).
+// The `--json` result of `bdk git scope` (`docs/bdk/concepts/run-state.md`).
 
 import { z } from "zod";
 

@@ -2,30 +2,29 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
+import { OFF_SITE } from "../docs/.vitepress/repo-links.ts";
 import { loadModel } from "./docs-reference/model.ts";
 import { checkNames } from "./docs-reference/names.ts";
-import { renderReference } from "./docs-reference/render.ts";
+import { GENERATED, renderReference } from "./docs-reference/render.ts";
 
-// Hand-written pages name only what exists (CONTRIBUTING.md, "Updating the docs"): every Guide and Concepts page,
-// prose and Mermaid blocks, against the plugin sources.
+// Hand-written pages name only what exists (CONTRIBUTING.md, "Updating the docs"): every
+// hand-written page of the site, prose and Mermaid blocks, against the plugin sources.
 
 const DOCS = join(import.meta.dirname, "../docs");
-const HAND_WRITTEN = ["guide", "concepts"];
 
 function pages(): Map<string, string> {
   return new Map(
-    HAND_WRITTEN.flatMap((dir) => {
-      let files: string[];
-      try {
-        files = readdirSync(join(DOCS, dir), { recursive: true, encoding: "utf8" });
-      } catch {
-        return [];
-      }
-      return files
-        .filter((file) => file.endsWith(".md"))
-        .sort()
-        .map((file) => [`docs/${dir}/${file}`, readFileSync(join(DOCS, dir, file), "utf8")]);
-    }),
+    readdirSync(DOCS, { recursive: true, encoding: "utf8" })
+      .map((file) => file.split("\\").join("/"))
+      .filter(
+        (file) =>
+          file.endsWith(".md") &&
+          !file.split("/").some((part) => part.startsWith(".") || part === "node_modules") &&
+          !OFF_SITE.some((dir) => file.startsWith(`${dir}/`)),
+      )
+      .sort()
+      .map((file): [string, string] => [`docs/${file}`, readFileSync(join(DOCS, file), "utf8")])
+      .filter(([, page]) => !page.startsWith(GENERATED)),
   );
 }
 

@@ -13,7 +13,7 @@ enforced-by:
 
 BDK v2 is slow, checks code rather than the product, keeps no living documentation and is hard for teams to adapt. The first v3 attempt (`draft/v3-1`) put the process into a TypeScript kernel that held the stage order, started one agent per task and checked every agent through a ledger and guards. It failed on speed and on product-level correctness. Models change week to week, so whatever governs the process outside the skill text has to be rewritten each time they do. Where does orchestration live, what holds the living documentation, and who holds the state of a run?
 
-The full design, with flows, the catalog of skills, the risk register and the open items, was in [`docs/design/2026-10-07-v3-architecture.md`](https://github.com/broneq/bdk/blob/8dced46ec79df99ba0900d3a7b6dd650c12e6ecc/docs/design/2026-10-07-v3-architecture.md) (removed in #441). How the product works today is in [Concepts](../concepts/workflow.md).
+The full design, with flows, the catalog of skills, the risk register and the open items, was in [`docs/design/2026-10-07-v3-architecture.md`](https://github.com/broneq/bdk/blob/8dced46ec79df99ba0900d3a7b6dd650c12e6ecc/docs/design/2026-10-07-v3-architecture.md) (removed in #441). How the product works today is in [Concepts](../bdk/concepts/workflow.md).
 
 ## Decision Drivers
 
@@ -134,4 +134,4 @@ The BDK schema depends on project schemas, an experimental OpenSpec feature (D2-
 - **An exact pin, gated by a test.** `@fission-ai/openspec` is pinned to one version (1.13.2): an exact dev dependency of `plugins/bdk`, the version `/bdk:setup` uses in a user project, and the version the Guide names. `plugins/bdk/tests/openspec-schema.test.ts` runs that version from the workspace dependencies against the shipped schema (schema validation, a new Change, its status, strict validation, archive), so a bump merges only with that test passing. A floating range lost: an OpenSpec release that changes project schemas would break user projects on install.
 - **Plan parts are files, progress is not in the Change.** Skills and the CLI read `plan/parts/NN.md` (frontmatter `id`, `depends-on`, `isolation`, `files`) as plain files, never through OpenSpec, and the schema has no `apply` section: progress is run state in `.bdk/runs/`. So if project schemas break beyond repair, the fallback (the stock `spec-driven` schema and plain part files at the same path) changes only the install and the proposal-to-design instructions, not the plan format or anything downstream.
 
-How a Change is laid out today is in [OpenSpec Changes](../concepts/openspec-changes.md).
+How a Change is laid out today is in [OpenSpec Changes](../bdk/concepts/openspec-changes.md).

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // The default layout with the design system's page header: a `// Section` eyebrow above every
-// document's title, and numbered chapters in the Guide and Concepts.
-import { useRoute } from "vitepress";
+// document's title, and numbered chapters outside the Reference.
+import { useData } from "vitepress";
 import DefaultTheme from "vitepress/theme";
 import { computed } from "vue";
-import { sectionOf } from "./sections.ts";
+import { sectionOf } from "../site.ts";
 
-const route = useRoute();
-const section = computed(() => sectionOf(route.path));
+const { page } = useData();
+const section = computed(() => sectionOf(page.value.relativePath));
 </script>
 
 <template>

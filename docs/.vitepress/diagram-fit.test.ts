@@ -21,7 +21,7 @@ function diagram(changes: Partial<DrawnDiagram> = {}): DrawnDiagram {
   };
 }
 
-const page = "docs/concepts/x.md";
+const page = "docs/bdk/concepts/x.md";
 const flowchart = { line: 3, code: "flowchart TB\n  A -->|archived, openspec/ uncommitted| B" };
 const sequence = {
   line: 20,
@@ -59,8 +59,8 @@ describe("diagramProblems: fit", () => {
         [diagram(), diagram({ naturalWidth: 960, drawnWidth: 576, overflow: 2 })],
       ),
     ).toEqual([
-      "docs/concepts/x.md:20: drawn at 0.60 of its size (960 px wide); at most 720 px fits at 0.8",
-      "docs/concepts/x.md:20: its frame scrolls sideways by 2 px",
+      "docs/bdk/concepts/x.md:20: drawn at 0.60 of its size (960 px wide); at most 720 px fits at 0.8",
+      "docs/bdk/concepts/x.md:20: its frame scrolls sideways by 2 px",
     ]);
   });
 
@@ -73,8 +73,8 @@ describe("diagramProblems: fit", () => {
         [diagram({ naturalWidth: 0, labels }), diagram({ naturalWidth: Number.NaN })],
       ),
     ).toEqual([
-      "docs/concepts/x.md:3: not laid out, so its fit cannot be measured",
-      "docs/concepts/x.md:20: not laid out, so its fit cannot be measured",
+      "docs/bdk/concepts/x.md:3: not laid out, so its fit cannot be measured",
+      "docs/bdk/concepts/x.md:20: not laid out, so its fit cannot be measured",
     ]);
   });
 
@@ -85,12 +85,12 @@ describe("diagramProblems: fit", () => {
         [flowchart, sequence],
         [diagram(), diagram({ naturalWidth: 0, error: "Parse error on line 2" })],
       ),
-    ).toEqual(["docs/concepts/x.md:20: does not draw: Parse error on line 2"]);
+    ).toEqual(["docs/bdk/concepts/x.md:20: does not draw: Parse error on line 2"]);
   });
 
   it("names a page whose blocks did not all draw", () => {
     expect(diagramProblems(page, [flowchart, sequence], [diagram()])).toEqual([
-      "docs/concepts/x.md: 2 mermaid blocks, 1 drawn diagrams",
+      "docs/bdk/concepts/x.md: 2 mermaid blocks, 1 drawn diagrams",
     ]);
   });
 });
@@ -107,7 +107,7 @@ describe("diagramProblems: label lines", () => {
   it("names a flowchart label Mermaid broke into more lines than its source has", () => {
     const labels = [{ text: "archived, openspec/ uncommitted", lines: 2 }];
     expect(diagramProblems(page, [flowchart], [diagram({ labels })])).toEqual([
-      'docs/concepts/x.md:3: label "archived, openspec/ uncommitted" shows 2 lines, its source 1',
+      'docs/bdk/concepts/x.md:3: label "archived, openspec/ uncommitted" shows 2 lines, its source 1',
     ]);
   });
 
@@ -127,7 +127,7 @@ describe("diagramProblems: label lines", () => {
       { text: "execution.max-parallel]", overflow: 0 },
     ];
     expect(diagramProblems(page, [sequence], [diagram({ blockTexts })])).toEqual([
-      'docs/concepts/x.md:20: block label "[batches of execution.max-parallel]" is wider than its block, so Mermaid breaks it; break it with <br/>',
+      'docs/bdk/concepts/x.md:20: block label "[batches of execution.max-parallel]" is wider than its block, so Mermaid breaks it; break it with <br/>',
     ]);
   });
 
@@ -137,7 +137,7 @@ describe("diagramProblems: label lines", () => {
       { text: "questions: stop]", overflow: 12.4 },
     ];
     expect(diagramProblems(page, [sequence], [diagram({ blockTexts })])).toEqual([
-      'docs/concepts/x.md:20: block label line "questions: stop]" runs 13 px past its block; break it with <br/>',
+      'docs/bdk/concepts/x.md:20: block label line "questions: stop]" runs 13 px past its block; break it with <br/>',
     ]);
   });
 });

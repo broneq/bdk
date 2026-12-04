@@ -1,6 +1,6 @@
 # The BDK rule pack
 
-One Markdown file per rule; the file name is the rule's id. `bdk rules for --stage <stage> [--files <file>]...` selects the rules a role of that stage reads for those files, and the skill puts their text into the role's prompt. Why the pack is small: [ADR-0012](../../../docs/adr/0012-rule-pack-admission-by-measurement.md); how roles read the rules: [`docs/concepts/rules.md`](../../../docs/concepts/rules.md).
+One Markdown file per rule; the file name is the rule's id. `bdk rules for --stage <stage> [--files <file>]...` selects the rules a role of that stage reads for those files, and the skill puts their text into the role's prompt. Why the pack is small: [ADR-0012](../../../docs/adr/0012-rule-pack-admission-by-measurement.md); how roles read the rules: [`docs/bdk/concepts/rules.md`](../../../docs/bdk/concepts/rules.md).
 
 ## Rule file
 
@@ -26,7 +26,7 @@ A rule under `languages/<name>/` belongs to the language pack `<name>` and is re
 
 ## Project rules
 
-A project declares its own rules in its settings, not as files: entries of the map `rules` in `.bdk/settings.yaml` (or the global or local layer), keyed by id, each holding `text` or a `file` with the text. An id may not start with `BDK-`; an entry with a `BDK-` id changes the pack rule of that id (`enabled`, `paths`, `stages` only), and `enabled: false` switches a rule of either origin off. To reword a BDK rule, switch it off and add your own. See `docs/concepts/rules.md`.
+A project declares its own rules in its settings, not as files: entries of the map `rules` in `.bdk/settings.yaml` (or the global or local layer), keyed by id, each holding `text` or a `file` with the text. An id may not start with `BDK-`; an entry with a `BDK-` id changes the pack rule of that id (`enabled`, `paths`, `stages` only), and `enabled: false` switches a rule of either origin off. To reword a BDK rule, switch it off and add your own. See `docs/bdk/concepts/rules.md`.
 
 ## Admission
 

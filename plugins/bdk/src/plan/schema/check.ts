@@ -1,4 +1,4 @@
-// The `--json` result of `bdk plan check` (`docs/concepts/stages.md`).
+// The `--json` result of `bdk plan check` (`docs/bdk/concepts/stages.md`).
 
 import { z } from "zod";
 

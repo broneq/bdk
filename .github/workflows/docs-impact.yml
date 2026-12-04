@@ -1,7 +1,7 @@
 name: docs-impact
 
 # A pull request that changes what a BDK user sees (skills, agents, hooks, plugin sources)
-# changes a Guide or Concepts page too, or says why in its description. Its own workflow, so
+# changes a hand-written docs page too, or says why in its description. Its own workflow, so
 # that editing the description re-runs only this job.
 
 permissions:

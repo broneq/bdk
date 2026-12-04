@@ -136,8 +136,8 @@ describe("mermaidBlocks", () => {
 describe("mermaid blocks", () => {
   it("names the page and line of a block that does not parse", async () => {
     const page = "# Page\n\n```mermaid\nflowchart TB\n  A -->\n```\n";
-    expect(await problems(new Map([["docs/concepts/x.md", page]]))).toEqual([
-      expect.stringMatching(/^docs\/concepts\/x\.md:3: /),
+    expect(await problems(new Map([["docs/bdk/concepts/x.md", page]]))).toEqual([
+      expect.stringMatching(/^docs\/bdk\/concepts\/x\.md:3: /),
     ]);
   });
 
@@ -151,10 +151,11 @@ describe("mermaid blocks", () => {
       "  end",
       "```",
     ].join("\n");
-    expect(await problems(new Map([["docs/concepts/x.md", page]]))).toEqual(
+    expect(await problems(new Map([["docs/bdk/concepts/x.md", page]]))).toEqual(
       Array.from(
         { length: 3 },
-        () => `docs/concepts/x.md:1: label line over 40 characters, break it with <br/>: ${long}`,
+        () =>
+          `docs/bdk/concepts/x.md:1: label line over 40 characters, break it with <br/>: ${long}`,
       ),
     );
   });
@@ -175,10 +176,11 @@ describe("mermaid blocks", () => {
       "  L->>L: a change name, and this is 40 chars long",
       "```",
     ].join("\n");
-    expect((await problems(new Map([["docs/concepts/x.md", page]]))).sort()).toEqual(
+    expect((await problems(new Map([["docs/bdk/concepts/x.md", page]]))).sort()).toEqual(
       Array.from(
         { length: 5 },
-        () => `docs/concepts/x.md:1: label line over 40 characters, break it with <br/>: ${long}`,
+        () =>
+          `docs/bdk/concepts/x.md:1: label line over 40 characters, break it with <br/>: ${long}`,
       ),
     );
   });
@@ -188,8 +190,8 @@ describe("mermaid blocks", () => {
     ["a wrap: prefix", "sequenceDiagram\n  A->>B: wrap: hi"],
   ])("names a sequence diagram that turns wrapping on in %s", async (_, code) => {
     const page = `# Page\n\n\`\`\`mermaid\n${code}\n\`\`\`\n`;
-    expect(await problems(new Map([["docs/concepts/x.md", page]]))).toEqual([
-      "docs/concepts/x.md:3: wraps text; sequence diagrams break lines only at <br/>",
+    expect(await problems(new Map([["docs/bdk/concepts/x.md", page]]))).toEqual([
+      "docs/bdk/concepts/x.md:3: wraps text; sequence diagrams break lines only at <br/>",
     ]);
   });
 
@@ -205,17 +207,17 @@ describe("mermaid blocks", () => {
     ],
   ])("names a block that sets its own configuration in %s", async (_, code) => {
     const page = `# Page\n\n\`\`\`mermaid\n${code}\n\`\`\`\n`;
-    expect(await problems(new Map([["docs/concepts/x.md", page]]))).toEqual([
-      "docs/concepts/x.md:3: sets its own Mermaid configuration; diagrams use the site-wide one",
+    expect(await problems(new Map([["docs/bdk/concepts/x.md", page]]))).toEqual([
+      "docs/bdk/concepts/x.md:3: sets its own Mermaid configuration; diagrams use the site-wide one",
     ]);
   });
 
   it("names a sequence diagram that turns wrapping on in an init line, as both", async () => {
     const page =
       '# Page\n\n```mermaid\n%%{init: {"sequence": {"wrap": true}}}%%\nsequenceDiagram\n  A->>B: hi\n```\n';
-    expect(await problems(new Map([["docs/concepts/x.md", page]]))).toEqual([
-      "docs/concepts/x.md:3: sets its own Mermaid configuration; diagrams use the site-wide one",
-      "docs/concepts/x.md:3: wraps text; sequence diagrams break lines only at <br/>",
+    expect(await problems(new Map([["docs/bdk/concepts/x.md", page]]))).toEqual([
+      "docs/bdk/concepts/x.md:3: sets its own Mermaid configuration; diagrams use the site-wide one",
+      "docs/bdk/concepts/x.md:3: wraps text; sequence diagrams break lines only at <br/>",
     ]);
   });
 

@@ -1,15 +1,21 @@
 // Where the generated Reference lives and how it is compared and written (ADR-0026).
+// Generated pages sit next to the hand-written ones under `docs/<plugin>/`; they are told apart
+// by their first line, the `GENERATED` comment.
 
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
-/** The hand-written page of `docs/reference/`; every other page there is generated. */
-export const HAND_WRITTEN = new Set(["index.md"]);
+import { GENERATED } from "./render.ts";
 
+/** Markdown under `dir`, outside dot directories and `node_modules`. */
 function markdown(dir: string): string[] {
   return readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter((path) => path.endsWith(".md"))
     .map((path) => path.split("\\").join("/"))
+    .filter(
+      (path) =>
+        path.endsWith(".md") &&
+        !path.split("/").some((part) => part.startsWith(".") || part === "node_modules"),
+    )
     .sort();
 }
 
@@ -23,8 +29,8 @@ export function committedPages(dir: string): Map<string, string> {
   }
   return new Map(
     paths
-      .filter((path) => !HAND_WRITTEN.has(path))
-      .map((path) => [path, readFileSync(join(dir, path), "utf8")]),
+      .map((path): [string, string] => [path, readFileSync(join(dir, path), "utf8")])
+      .filter(([, page]) => page.startsWith(GENERATED)),
   );
 }
 

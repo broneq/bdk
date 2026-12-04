@@ -4,10 +4,12 @@
 //
 //   /<plugin>:<skill>      a skill            bdk:<agent>         an agent (or skill) of bdk
 //   bdk <group> <verb>     a bdk command      policy.budgets.x    a settings key, full path
-//   [text](/reference/<page>#<anchor>)        an entry of a Reference page
+//   [text](<reference page>#<anchor>)         an entry of a generated Reference page
 //   BDK-<AREA>-<N>         a rule of the BDK rule pack
 //
 // Commands are read only in code spans and Mermaid blocks: in prose "the bdk CLI" is a word.
+
+import { posix } from "node:path";
 
 import type { Model } from "./model.ts";
 
@@ -59,16 +61,21 @@ function settingMatches(written: readonly string[], key: string): boolean {
 function anchorsOf(reference: ReadonlyMap<string, string>): Map<string, Set<string>> {
   const anchors = new Map<string, Set<string>>();
   for (const [path, page] of reference) {
-    const route = `/reference/${path.slice(0, -".md".length)}`;
+    const route = `/${path.slice(0, -".md".length)}`;
     anchors.set(route, new Set([...page.matchAll(/\{#([a-z0-9-]+)\}/g)].map((m) => m[1] ?? "")));
   }
   return anchors;
 }
 
-/** `../reference/bdk/skills.md#plan` and `/reference/bdk/skills#plan` as `/reference/bdk/skills`. */
-function referenceRoute(target: string): string | undefined {
-  const path = /(?:^|\/)reference\/([^#]+)$/.exec(target)?.[1];
-  return path === undefined ? undefined : `/reference/${path.replace(/\.md$/, "")}`;
+/**
+ * The site route of a link on the page at `path` (`docs/bdk/guide/x.md`): `/bdk/reference/skills`
+ * for both `../reference/skills.md` and `/bdk/reference/skills`.
+ */
+function routeOf(path: string, target: string): string {
+  const resolved = target.startsWith("/")
+    ? target
+    : `/${posix.join(posix.dirname(path.replace(/^docs\//, "")), target)}`;
+  return posix.normalize(resolved).replace(/\.md$/, "");
 }
 
 /**
@@ -141,10 +148,11 @@ export function checkNames(
       }
 
       for (const match of text.matchAll(/\]\(([^)\s]+)#([^)\s]+)\)/g)) {
-        const route = referenceRoute(match[1] ?? "");
-        if (route === undefined) continue;
+        const route = routeOf(path, match[1] ?? "");
+        const known = anchors.get(route);
+        if (known === undefined) continue;
         const anchor = match[2] ?? "";
-        if (!(anchors.get(route)?.has(anchor) ?? false)) report(`no anchor #${anchor} on ${route}`);
+        if (!known.has(anchor)) report(`no anchor #${anchor} on ${route}`);
       }
     }
   }

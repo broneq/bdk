@@ -8,7 +8,7 @@ import { checkResult } from "../src/plan/schema/check.ts";
 import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 
-// `bdk plan check` end to end (`docs/concepts/stages.md`): the frame, the slice, the config slice
+// `bdk plan check` end to end (`docs/bdk/concepts/stages.md`): the frame, the slice, the config slice
 // and the file system boundary against a temporary configured project, the way `src/main.ts` wires
 // them. Covers the acceptance signal of #185: an oversized part and a cycle each reported with the
 // part id, and the waves printed in order.

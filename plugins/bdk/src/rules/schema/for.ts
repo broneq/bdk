@@ -1,4 +1,4 @@
-// The `--json` result of `bdk rules for` (`docs/concepts/rules.md`).
+// The `--json` result of `bdk rules for` (`docs/bdk/concepts/rules.md`).
 
 import { z } from "zod";
 

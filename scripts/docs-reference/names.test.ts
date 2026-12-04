@@ -65,7 +65,7 @@ const MODEL: Model = {
 };
 
 function check(page: string): string[] {
-  return checkNames(MODEL, renderReference(MODEL), new Map([["docs/concepts/x.md", page]]));
+  return checkNames(MODEL, renderReference(MODEL), new Map([["docs/bdk/concepts/x.md", page]]));
 }
 
 describe("checkNames", () => {
@@ -76,7 +76,7 @@ describe("checkNames", () => {
           "Run `/bdk:plan`, then `/bdk:review-round` on `bdk:verifier`.",
           "`bdk config show` and `bdk config set <key> <value>`; `bdk config --help`.",
           "Set `policy.budgets.review-rounds`, `policy.budgets.*`, `tools.test.unit.when`.",
-          "Read `hooks/hooks.json`, see [plan](/reference/bdk/skills#plan) and [it](../reference/bdk/agents.md#verifier).",
+          "Read `hooks/hooks.json`, see [plan](/bdk/reference/skills#plan) and [it](../reference/agents.md#verifier).",
           "`/bdk:<stage>` is a placeholder, and so is `bdk <group> <verb>`.",
           "Switch off `BDK-CQ-1` with `rules.disabled`; `BDK-<AREA>-<N>` is a pattern.",
         ].join("\n"),
@@ -92,18 +92,18 @@ describe("checkNames", () => {
           "Run `/bdk:no-such-skill` on bdk:nobody.",
           "Then `bdk config nope` and `bdk nogroup show`.",
           "Set policy.budgets.nope.",
-          "See [gone](/reference/bdk/skills#gone).",
+          "See [gone](/bdk/reference/skills#gone).",
           "Disable BDK-CQ-99.",
         ].join("\n"),
       ),
     ).toEqual([
-      "docs/concepts/x.md:2: no skill /bdk:no-such-skill",
-      "docs/concepts/x.md:2: no agent or skill bdk:nobody",
-      "docs/concepts/x.md:3: no command bdk config nope",
-      "docs/concepts/x.md:3: no command group bdk nogroup",
-      "docs/concepts/x.md:4: no settings key policy.budgets.nope",
-      "docs/concepts/x.md:5: no anchor #gone on /reference/bdk/skills",
-      "docs/concepts/x.md:6: no rule BDK-CQ-99",
+      "docs/bdk/concepts/x.md:2: no skill /bdk:no-such-skill",
+      "docs/bdk/concepts/x.md:2: no agent or skill bdk:nobody",
+      "docs/bdk/concepts/x.md:3: no command bdk config nope",
+      "docs/bdk/concepts/x.md:3: no command group bdk nogroup",
+      "docs/bdk/concepts/x.md:4: no settings key policy.budgets.nope",
+      "docs/bdk/concepts/x.md:5: no anchor #gone on /bdk/reference/skills",
+      "docs/bdk/concepts/x.md:6: no rule BDK-CQ-99",
     ]);
   });
 
@@ -118,8 +118,8 @@ describe("checkNames", () => {
         ].join("\n"),
       ),
     ).toEqual([
-      "docs/concepts/x.md:3: no skill /bdk:gone-round",
-      "docs/concepts/x.md:3: no command bdk config put",
+      "docs/bdk/concepts/x.md:3: no skill /bdk:gone-round",
+      "docs/bdk/concepts/x.md:3: no command bdk config put",
     ]);
   });
 

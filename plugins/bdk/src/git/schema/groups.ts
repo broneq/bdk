@@ -1,5 +1,5 @@
 // The `--json` result of `bdk git groups`, also the round record `groups.json`
-// (`docs/concepts/run-state.md`).
+// (`docs/bdk/concepts/run-state.md`).
 
 import { z } from "zod";
 

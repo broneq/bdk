@@ -1,4 +1,4 @@
-// The `plan` command group (`docs/concepts/stages.md`): checks the plan parts of a Change. It
+// The `plan` command group (`docs/bdk/concepts/stages.md`): checks the plan parts of a Change. It
 // reads; the plan skills write.
 
 import type { Group } from "../shared/cli/index.ts";

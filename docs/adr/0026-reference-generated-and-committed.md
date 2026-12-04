@@ -25,7 +25,7 @@ This is an explicit exception to [ADR-0002](0002-v3-repo-structure-and-release.m
 
 ## Considered Options
 
-1. **Generated and committed:** `pnpm docs:reference` writes `docs/reference/**`; the pages are committed, never edited by hand, and a test fails on drift.
+1. **Generated and committed:** `pnpm docs:reference` writes the Reference pages (`docs/reference/**` when decided, `docs/<plugin>/reference*` since #384); the pages are committed, never edited by hand, and a test fails on drift.
 2. **Generated at build time** only, never committed (VitePress data loaders or a pre-build step).
 3. **Hand-written**, with a coverage test that every source item has an entry.
 
@@ -33,7 +33,7 @@ This is an explicit exception to [ADR-0002](0002-v3-repo-structure-and-release.m
 
 **Chosen option: 1.** `pnpm docs:reference` (`scripts/docs-reference.ts`) writes the Reference pages of every plugin under `plugins/` from its sources: skills from their `SKILL.md` frontmatter, agents from theirs, hooks from `hooks.json`, `bdk` commands from their declarations (what `--help` prints), settings keys from the settings schema, and the rules of the rule pack from their files. The generator fails and names an item that lacks a field its entry needs. Every page says at its top that it is generated. The pages are committed. `scripts/docs-reference.test.ts`, run by `pnpm check`, regenerates them in memory and fails, naming each page that differs and the command to run, when the committed pages differ from the sources.
 
-The docs-impact rule does not count a change under `docs/reference/` as a docs change: regenerating the Reference never stands in for updating the Guide or Concepts.
+The docs-impact rule does not count a change to a Reference page as a docs change: regenerating the Reference never stands in for updating the Guide or Concepts.
 
 It is the only option that shows the Reference diff in the PR that causes it and deploys the site on a plugin-only change, without letting the pages drift.
 
