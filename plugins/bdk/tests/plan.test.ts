@@ -13,7 +13,7 @@ import { files } from "../src/shared/fs/index.ts";
 // them. Covers the acceptance signal of #185: an oversized part and a cycle each reported with the
 // part id, and the waves printed in order.
 
-const PARTS = "openspec/changes/x/plan/parts";
+const PARTS = ".bdk/runs/x/plan/parts";
 
 let project: string;
 
@@ -67,7 +67,6 @@ async function bdk(
 beforeEach(() => {
   project = mkdtempSync(join(tmpdir(), "bdk-plan-e2e-"));
   write(".bdk/settings.yaml", "");
-  write("openspec/config.yaml", "schema: bdk\n");
 });
 
 afterEach(() => {

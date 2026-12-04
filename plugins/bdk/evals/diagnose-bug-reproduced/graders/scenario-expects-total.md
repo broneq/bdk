@@ -1,7 +1,7 @@
 ---
 type: regex
-target: { source: file, path: openspec/changes/fix-total-crash/specs/tally/spec.md }
-pattern: '#### Scenario:[^\n]*\n(?:(?!#### )[\s\S])*?tally add(?:(?!#### )[\s\S])*?Total: \d+\.\d\d'
+target: { source: file, path: .bdk/runs/fix-total-crash/issue.md }
+pattern: '## Acceptance scenarios[\s\S]*?\n### [^\n]*\n(?:(?!### |\n## )[\s\S])*?tally add(?:(?!### |\n## )[\s\S])*?Total: \d+\.\d\d'
 ---
 
-The spec delta holds a scenario that adds an amount and expects the printed total.
+The issue holds an acceptance scenario that adds an amount and expects the printed total.

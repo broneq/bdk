@@ -16,7 +16,6 @@ let project: string;
 beforeEach(() => {
   project = mkdtempSync(join(tmpdir(), "bdk-adr-"));
   mkdirSync(join(project, ".bdk"));
-  mkdirSync(join(project, "openspec"));
   writeFileSync(join(project, ".bdk", "settings.yaml"), "");
 });
 

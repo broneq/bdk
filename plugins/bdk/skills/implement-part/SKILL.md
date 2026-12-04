@@ -1,8 +1,8 @@
 ---
 name: implement-part
-description: 'Implements one plan part of an OpenSpec Change on the bdk:implementer agent - checks the task contracts first and stops on a plan defect, writes a test per acceptance scenario and sees it red, builds the tasks inside the part''s files, runs the part checks until green - and writes execute/part-NN.md. Use when asked to implement, build or code one plan part (part 01, 02) of a Change, or when the execute lead runs a part. Not for the whole plan: /bdk:execute builds every part.'
+description: 'Implements one plan part of a Change on the bdk:implementer agent - checks the task contracts first and stops on a plan defect, writes a test per acceptance scenario and sees it red, builds the tasks inside the part''s files, runs the part checks until green - and writes execute/part-NN.md. Use when asked to implement, build or code one plan part (part 01, 02) of a Change, or when the execute lead runs a part. Not for the whole plan: /bdk:execute builds every part.'
 argument-hint: "[<change>] <part-id> [--run-dir <path>] [--parts <dir>]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(mkdir -p *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(openspec validate *) Read Grep Glob Edit Write Agent
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(mkdir -p *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git show *) Read Grep Glob Edit Write Agent
 ---
 
 Current BDK configuration of this project:
@@ -25,8 +25,8 @@ Done when you are `bdk:implementer`, or the agent has answered.
 
 ## 1. Find the part and the run directory
 
-- Change: the first argument when two are given. Without one, take the only directory under `openspec/changes/` other than `archive/`; with none or several, name what you found and stop.
-- Part: `<part-id>.md` in `--parts <dir>` when given (the execute lead passes the absolute directory of a review round's fix parts), else in `openspec/changes/<change>/plan/parts/`. Without a part id, or when the file is missing, list the parts there and stop. A fix part's tasks name the findings they fix; read each in the round's log `<parts dir>/../../findings.jsonl` (`bdk findings list <log>`) for its failure scenario.
+- Change: the first argument when two are given. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
+- Part: `<part-id>.md` in `--parts <dir>` when given (the execute lead passes the absolute directory of a review round's fix parts), else in `.bdk/runs/<change>/plan/parts/`. Without a part id, or when the file is missing, list the parts there and stop. A fix part's tasks name the findings they fix; read each in the round's log `<parts dir>/../../findings.jsonl` (`bdk findings list <log>`) for its failure scenario.
 - Run directory: `--run-dir <path>` when given (the execute lead passes an absolute path), else `.bdk/runs/<change>/`. Run `mkdir -p <run-dir>/execute`. Reports and check results go under the run directory; the code you read and edit is in the working directory, the main checkout.
 - An earlier `<run-dir>/execute/part-<part-id>.md` means this is a retry: read it, then continue from the files as they are now. When `<run-dir>/execute/conform-<part-id>.md` says `Verdict: FAIL`, each `Left` item naming a task is work still to do (a test for it first, seen red), and a red conform check is a check to make green.
 
@@ -35,8 +35,8 @@ Done when you know the part file, the run directory and whether this is a retry.
 ## 2. Read the contract
 
 1. The part whole: `files` in its frontmatter, the goal, the acceptance scenarios, the tasks with their `File`, `Interface` and `Verified by` lines.
-2. Each acceptance scenario in `openspec/changes/<change>/specs/**/spec.md`: its requirement text, WHEN and THEN.
-3. `openspec/changes/<change>/design.md`, for the decisions behind the tasks.
+2. Each acceptance scenario of the part under `## Acceptance scenarios` in `.bdk/runs/<change>/issue.md` (the `###` heading the part names): its WHEN and THEN.
+3. `## Key decisions` in that `issue.md` (for a sub-issue, also the parent's `issue.md` its `design/gate.md` names), for the decisions behind the tasks.
 4. The rules: `bdk rules for --stage execute --files <file> --files <file> ...` with every path of `files`. Keep what it prints.
 5. The project instructions: `CLAUDE.md` and `AGENTS.md` in the project root and in each directory on the way to a file of the part, and each `.claude/rules/*.md` whose `paths` match a file of the part.
 6. The code each task builds on: every existing file or symbol an `Interface` line names, and a neighbouring test for the project's test conventions.
@@ -49,12 +49,12 @@ Before you edit any file, check each task:
 
 - The `Interface` names what exists as it says (open the file, read the signature), or what the task creates.
 - Everything the task needs to change is in the part's `files`.
-- The task agrees with each scenario it is verified by, and with the requirement text: compute the THEN from what the task says and compare.
-- Each acceptance scenario exists in the spec deltas.
+- The task agrees with each scenario it is verified by: compute the THEN from what the task says and compare.
+- Each acceptance scenario exists in `issue.md`.
 
 A failed check is a **plan defect**: go to step 7 with `Status: blocker` and `Kind: plan-defect`, having edited nothing. Do not pick the side you think is right and do not work around it: a plan that disagrees with itself was missed by its verifier, and the caller decides. Example: a task says a duration is stored in minutes while its scenario expects `90` seconds to print `1:30`; that is a defect, not a choice.
 
-A gap is not a defect: when the contract leaves something open that the specs, the design or the code settle (a private helper's name, the order of tests in a file), decide it and note it for `Decisions taken without the user`.
+A gap is not a defect: when the contract leaves something open that the scenarios, the key decisions or the code settle (a private helper's name, the order of tests in a file), decide it and note it for `Decisions taken without the user`.
 
 Done when every task passed the check, or you stopped on a defect.
 
@@ -103,15 +103,9 @@ Test items run the picked tests; lint and build items run on the files you chang
 
 Never run a test, linter or build command other than a line `bdk check plan` printed, and never one that installs, spends money or reaches the network.
 
-When the part changed a file under `openspec/changes/<change>/specs/`, validate the Change too: OpenSpec refuses a delta it cannot parse (a requirement without a `#### Scenario:`, a section header it does not know), and `/bdk:close` cannot archive it:
+When the part edits the scenarios in `.bdk/runs/<change>/issue.md` (a fix part does), each scenario it adds or changes is a `### <name>` heading under `## Acceptance scenarios` with the name the task gives, unique in the issue, followed by `WHEN` and `THEN` lines (`AND` continues either).
 
-```
-openspec validate <change> --strict
-```
-
-Fix each error on a delta in the part's `files` (a requirement the task adds gets the scenario the task names) and run it again: three runs in all. An error still there after the third run is a blocker of `Kind: other`, with the error as evidence. An error on a file outside the part's `files` is not the part's: note it under `Decisions taken without the user` and go on. When `openspec` is not found, write `openspec validate: not run, no OpenSpec CLI` under `## Checks` and go on: the review round and close check the delta later. A part that changed no delta runs no validation.
-
-Done when the recorded verdict is `pass` (or `none`: no item runs at `part` on these files, stated in the report) and, for a part that changed a delta, no validation error names a delta of the part, or you have a blocker.
+Done when the recorded verdict is `pass` (or `none`: no item runs at `part` on these files, stated in the report), or you have a blocker.
 
 ## How to run a check
 
@@ -131,7 +125,7 @@ Write `<run-dir>/execute/part-<part-id>.md`, replacing an earlier one:
 Status: done
 
 ## Acceptance tests
-- notes / Export / Empty notebook -> test/export.test.js "empty notebook prints []"; red seen; green seen
+- Scenario: Empty notebook -> test/export.test.js "empty notebook prints []"; red seen; green seen
 
 ## Changed files
 - src/export.js
@@ -153,12 +147,12 @@ With `Status: blocker`, add before `## Decisions taken without the user`:
 ```markdown
 ## Blocker
 - Kind: plan-defect
-- Evidence: task 2 says durations are stored in minutes; notes / Timer / Show duration expects `90` seconds to print `1:30`.
+- Evidence: task 2 says durations are stored in minutes; Scenario: Show duration expects `90` seconds to print `1:30`.
 - Proposal: change task 2 to store seconds.
 ```
 
-- `Status: done` only when every acceptance scenario has its test line, the last part check passed (`bdk check record` printed `verdict: pass`) and, for a part that changed a spec delta, the last validation left no error on a delta of the part.
-- `## Checks` names each check run as `checks/<id>.json: <verdict>`, the last part check's line followed by one indented line per test it picked (`  - <path>: <why, in a few words>`), and the last validation as `openspec validate <change> --strict: pass` or `: fail` (or the `not run` line).
+- `Status: done` only when every acceptance scenario has its test line and the last part check passed (`bdk check record` printed `verdict: pass`).
+- `## Checks` names each check run as `checks/<id>.json: <verdict>`, the last part check's line followed by one indented line per test it picked (`  - <path>: <why, in a few words>`).
 - Each `## Acceptance tests` line ends exactly `; red seen; green seen`, or, for a scenario the part marks ` (behaviour present)`, exactly `; green at first run (behaviour present); green seen`, with nothing between or after; anything to say about a test goes under `## Decisions taken without the user`.
 - `Kind` is `plan-defect` (the part is wrong), `environment` (a tool or configuration is missing, or the host refused a check line) or `other` (checks stay red).
 - An empty section holds `- None.` A blocker found before any edit lists `- None.` under `Changed files`.

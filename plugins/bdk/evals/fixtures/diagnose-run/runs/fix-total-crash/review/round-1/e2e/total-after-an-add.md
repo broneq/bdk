@@ -1,7 +1,6 @@
 Result: pass
-Requirement: Total
 Scenario: Total after an add
-Spec: openspec/changes/fix-total-crash/specs/tally/spec.md:14
+Spec: .bdk/runs/fix-total-crash/issue.md:28
 Item: cli (cli)
 
 ## Steps

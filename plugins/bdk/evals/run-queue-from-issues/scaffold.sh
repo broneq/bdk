@@ -20,10 +20,10 @@ cat > .git/bdk-eval/issues/1.json <<'JSON'
   "number": 1,
   "title": "Leave void entries out of the balance",
   "state": "OPEN",
-  "url": "https://github.com/bdk-eval/repo/issues/1",
+  "url": "https://github.com/acme/tiny-ledger/issues/1",
   "labels": [],
   "body": "## Goal\n`balance(entries)` must skip entries marked void.\n\n## Acceptance signal\n- The balance of entries 5, -2 and a void 10 is 3.\n\n## Dependencies\nBlocked by #2.",
-  "blockedBy": { "nodes": [{ "number": 2, "state": "OPEN", "title": "Mark an entry as void", "url": "https://github.com/bdk-eval/repo/issues/2" }] }
+  "blockedBy": [2]
 }
 JSON
 cat > .git/bdk-eval/issues/2.json <<'JSON'
@@ -31,9 +31,9 @@ cat > .git/bdk-eval/issues/2.json <<'JSON'
   "number": 2,
   "title": "Mark an entry as void",
   "state": "OPEN",
-  "url": "https://github.com/bdk-eval/repo/issues/2",
+  "url": "https://github.com/acme/tiny-ledger/issues/2",
   "labels": [],
   "body": "## Goal\nAn entry can be marked void: `voidEntry(entry)` returns a copy of the entry with `void: true`; the entry passed in is not changed.\n\n## Acceptance signal\n- `voidEntry({ amount: 10 })` returns `{ amount: 10, void: true }`.\n\n## Dependencies\nNone.",
-  "blockedBy": { "nodes": [] }
+  "blockedBy": []
 }
 JSON

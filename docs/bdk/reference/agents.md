@@ -28,13 +28,13 @@ Checks the uncommitted diff of one implemented plan part of a BDK Change against
 
 Model: `opus` · Tools: `Read`, `Write`, `Edit`, `Bash`, `Grep`, `Glob`, `Skill`
 
-Writes the spec deltas and design.md of one BDK Change, or fixes them after a failed design verification, or revises them on a request, or writes the intent page of a scope change for the design gate. Started by /bdk:design or the design-draft block with a prompt naming the skill bdk:design-draft and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
+Writes the acceptance scenarios and key decisions of one BDK Change into its issue body (issue.md in the run directory), or fixes them after a failed design verification, or revises them on a request, or writes the intent page of a scope change for the design gate. Started by /bdk:design or the design-draft block with a prompt naming the skill bdk:design-draft and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
 
 ## `e2e-tester` {#e2e-tester}
 
 Model: `sonnet`
 
-Uses the product as a user would to confirm that one OpenSpec Change works as its proposal says - drives up to 5 paths per user process the proposal adds or changes - and records each broken path as a finding. Give it the Change name and, in a review round, the round's findings log. Never edits the product.
+Uses the product as a user would to confirm that one Change works as the proposal of its issue says - drives up to 5 paths per user process the proposal adds or changes - and records each broken path as a finding. Give it the Change name and, in a review round, the round's findings log. Never edits the product.
 
 ## `explorer` {#explorer}
 
@@ -82,6 +82,6 @@ Reviews one group of changed files of a BDK review round and appends its finding
 
 Model: `opus` · Tools: `Read`, `Grep`, `Glob`, `Write`, `Bash`, `Skill`
 
-Checks one artifact of a BDK Change (design, plan or spec deltas) against the code and writes a verifier report. Started by a BDK block or orchestrator with a prompt naming the verifier skill to run (bdk:verify-design, bdk:verify-plan, bdk:spec-conformance); continue it with SendMessage for the next iteration.
+Checks one artifact of a BDK Change (its design, its plan, or the built change against its spec) against the code and writes a verifier report. Started by a BDK block or orchestrator with a prompt naming the verifier skill to run (bdk:verify-design, bdk:verify-plan, bdk:spec-conformance); continue it with SendMessage for the next iteration.
 
 :::

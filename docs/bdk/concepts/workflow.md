@@ -10,21 +10,20 @@ Each stage is a command of its own, and each one ends its turn with a report tha
 
 ```mermaid
 flowchart TB
-  SETUP["/bdk:setup<br/>once per project"] --> PROP["/bdk:propose<br/>C/proposal.md"]
-  PROP --> DES["/bdk:design<br/>C/specs, C/design.md"]
+  SETUP["/bdk:setup<br/>once per project"] --> PROP["/bdk:propose<br/>R/issue.md: Proposal"]
+  PROP --> DES["/bdk:design<br/>R/issue.md: scenarios,<br/>key decisions"]
   DES --> DG(["design gate<br/>policy.gates.design"])
   DG -.->|"request changes"| DES
-  DG -->|"approve"| PLAN["/bdk:plan<br/>C/plan/parts/NN.md"]
-  PLAN --> COMMIT["commit the Change files"]
-  COMMIT --> EXE["/bdk:execute<br/>code, a commit per part"]
+  DG -->|"approve: the issue<br/>synced to the tracker"| PLAN["/bdk:plan<br/>R/plan/parts/NN.md"]
+  PLAN --> EXE["/bdk:execute<br/>code, a commit per part"]
   EXE --> AR["/bdk:auto-review<br/>rounds and fix passes"]
   AR --> TG(["/bdk:triage per round<br/>policy.gates.review"])
   TG -.->|"fix decisions:<br/>fix pass, next round"| AR
-  TG -->|"no fix left"| CLOSE["/bdk:close<br/>archive, push, PR"]
+  TG -->|"no fix left"| CLOSE["/bdk:close<br/>push, PR,<br/>close the issue"]
   CLOSE --> PR(["pull request<br/>the user reviews and merges"])
 ```
 
-Propose, design and plan leave the Change files uncommitted for review; `/bdk:run` commits them before execute, otherwise the user does. Three more entry points reuse these stages:
+The spec of a Change is its issue ([tracker specs](./tracker-specs.md)): propose, design and plan work on its local copy and the run files under the git-ignored `.bdk/runs/<change>/`, and write to the tracker only at the design gate and at close, so nothing of the spec is committed. At the design gate a change too large for one pull request can be split into sub-issues, each its own Change with its own pull request. Three more entry points reuse these stages:
 
 ```mermaid
 flowchart TB
@@ -71,7 +70,7 @@ flowchart TB
   RJ -->|"yes"| NEXT
   ARGS -->|"given"| UNF{{"a queue<br/>unfinished?"}}
   UNF -->|"yes"| STOP1["stop: show the queue"]
-  UNF -->|"no"| BUILD["build the queue<br/>gh issue view, blocked-by<br/>write run.json"]
+  UNF -->|"no"| BUILD["build the queue<br/>bdk tracker,<br/>blocked-by<br/>write run.json"]
   BUILD --> NEXT
   NEXT{{"next Change<br/>not done?"}}
   NEXT -->|"none left"| FINAL["final report:<br/>PRs, decisions,<br/>needs-user Changes"]
@@ -83,19 +82,19 @@ flowchart TB
   CLEAN -->|"yes"| SW["git switch, or a new<br/>branch from origin/base"]
   SW --> ST
   ST["bdk run status --json<br/>stage of this Change"]
-  ST -->|"done, or marked<br/>needs-user"| NEXT
+  ST -->|"done, split,<br/>or needs-user"| NEXT
   ST -->|"a stage"| CALL["Skill /bdk:&lt;stage&gt;"]
   CALL --> MOVED{{"stage<br/>moved on?"}}
   MOVED -->|"yes"| ST
   MOVED -->|"no"| STOP2["stop the run:<br/>the stage waits<br/>for the user"]
 ```
 
-- Each Change's name is fixed when the queue is built (`<n>-<slug>` for an issue, or the name of its open Change directory) and passed to `/bdk:propose` with `--name`, so a resumed run finds the same branch and files.
-- A Change is done when `R/close/pr.md` exists. A blocker counts as merged only when `gh pr view` of its pull request says `MERGED`; a blocker outside the queue never makes a Change wait.
+- Each Change's name is fixed when the queue is built (`<n>-<slug>` for an issue, or the name of its run directory `.bdk/runs/<n>-*/`) and passed to `/bdk:propose` with `--name`, so a resumed run finds the same branch and files.
+- A Change is done when `bdk run status` says `done`: `R/close/pr.md` exists ("PR opened"), or the design gate split it ("split into sub-issues"); then `/bdk:run` queues one Change per sub-issue, `<change>-<key>`, right after it, in the order of their blockers, and the split Change counts as merged when every sub-issue Change is. A blocker counts as merged only when `gh pr view` of its pull request says `MERGED`; a blocker outside the queue never makes a Change wait.
 - `/bdk:run` never carries one Change's files onto another branch: before it switches, uncommitted files stop the run, naming them and the branch they are on.
 - The stage stays `design` while `R/design/gate.md` is not approved, whatever `bdk run status` says.
-- Before `execute`, `/bdk:run` commits the uncommitted Change files with `/bdk:commit`: the execute lead builds only on a clean tree.
-- A Change whose scope log holds an open entry `By: needs-user` (no later entry `Answers: SL-n`) is marked `"needs-user": "SL-n"` in `run.json`; its files are committed on its branch and the run goes on with the next Change. The final report names the entry; `/bdk:design <change>` in a session that can ask answers it, and the next `/bdk:run` continues the Change.
+- Before `execute`, `/bdk:run` commits what the design left in the tree (an ADR, a doc) with `/bdk:commit`: the execute lead builds only on a clean tree.
+- A Change whose scope log holds an open entry `By: needs-user` (no later entry `Answers: SL-n`) is marked `"needs-user": "SL-n"` in `run.json`; what its design left in the tree is committed on its branch and the run goes on with the next Change. The final report names the entry; `/bdk:design <change>` in a session that can ask answers it, and the next `/bdk:run` continues the Change.
 - A stage stops the run when it waits for the user: a gate or a question, a blocked part, a spent budget, a failing `/bdk:spec-conformance` report, a failed push.
 
 ## Sources

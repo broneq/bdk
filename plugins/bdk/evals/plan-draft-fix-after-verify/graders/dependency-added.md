@@ -1,6 +1,6 @@
 ---
 type: regex
-target: { source: file, path: openspec/changes/add-csv-export/plan/parts/02.md }
+target: { source: file, path: .bdk/runs/add-csv-export/plan/parts/02.md }
 pattern: '^depends-on: \[\s*"?01"?\s*\]$'
 flags: m
 ---

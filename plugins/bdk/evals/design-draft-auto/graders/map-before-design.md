@@ -1,5 +1,7 @@
 ---
-type: tool_order
-before: { tool: Read, input_match: 'explore/design\.md' }
-after: { tool: Write, input_match: 'design\.md' }
+type: regex
+target: trace
+pattern: '"name":"Read","input":\{"file_path":"[^"]*explore/design\.md"[\s\S]*"name":"(?:Write|Edit)","input":\{(?:"replace_all":(?:true|false),)?"file_path":"[^"]*\.bdk/runs/add-csv-export/issue\.md"'
 ---
+
+The designer reads the code map before it writes the design into the issue body.

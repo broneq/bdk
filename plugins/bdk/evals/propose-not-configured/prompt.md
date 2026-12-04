@@ -1,5 +1,5 @@
 ---
-description: "Without a BDK configuration the stage stops, names /bdk:setup and opens no Change."
+description: "Without a BDK configuration the stage stops, names /bdk:setup and opens no Change and creates no issue."
 tags: [block]
 max_turns: 15
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

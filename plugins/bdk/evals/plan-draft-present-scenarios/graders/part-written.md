@@ -1,4 +1,4 @@
 ---
 type: file_exists
-path: openspec/changes/count-entries/plan/parts/01.md
+path: .bdk/runs/count-entries/plan/parts/01.md
 ---

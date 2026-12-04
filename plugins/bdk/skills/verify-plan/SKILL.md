@@ -1,6 +1,6 @@
 ---
 name: verify-plan
-description: 'Checks the plan parts of a BDK Change against the code, the spec deltas and the design before execute, in a bdk:verifier agent, and writes .bdk/runs/CHANGE/plan/verify-N.md with Verdict PASS or FAIL. Use when a Change has plan/parts and they should be checked before implementing, or when bdk:verifier is asked to run bdk:verify-plan.'
+description: 'Checks the plan parts of a BDK Change against the code and the acceptance scenarios and key decisions of its issue before execute, in a bdk:verifier agent, and writes .bdk/runs/CHANGE/plan/verify-N.md with Verdict PASS or FAIL. Use when a Change has plan/parts and they should be checked before implementing, or when bdk:verifier is asked to run bdk:verify-plan.'
 argument-hint: "[change name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Write Glob Grep Agent
 ---
@@ -24,15 +24,15 @@ The check runs on a fresh context in the agent `bdk:verifier`, so it reads the p
 
 ## 1. Find the plan
 
-- The Change is the argument. Without one, Glob `openspec/changes/*/plan/parts/01.md` (ignore `archive/`): one match is the Change; several: name them and stop.
-- No `plan/parts/*.md` in the Change: write nothing, reply that the plan is missing and `/bdk:plan-draft` writes it, stop.
+- The Change is the argument. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding `plan/parts/01.md`; several: name them and stop.
+- No `.bdk/runs/<change>/plan/parts/*.md`: write nothing, reply that the plan is missing and `/bdk:plan-draft` writes it, stop.
 - Glob `.bdk/runs/<change>/plan/verify-*.md`. Your report is `verify-N.md`, N one more than the highest existing number (1 when none). When one exists, read the last one now: its IDs carry over (your agent instructions, "The report").
 
 Done when you know the Change and your report path.
 
 ## 2. Read
 
-Read every part, the proposal, every spec delta and the design, `scope-log.md`, and `.bdk/runs/<change>/source/issue.md` when present. List every AC of `## Acceptance` that no `By: user` entry of the log dropped. List every scenario of the spec deltas as `<capability>` / `Requirement: <name>` / `Scenario: <name>`. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check openspec/changes/<change>/plan/parts` as a Bash command of its own and keep its output: waves and problems.
+Read every part and, from `.bdk/runs/<change>/`, `issue.md` in full, the code map `explore/design.md` when present, `scope-log.md`, and `source/issue.md` when present. When `design/gate.md` names `Parent: <parent>` (a sub-issue), also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`. List every AC of `### Acceptance` under `## Proposal` that no `By: user` entry of the log dropped. List every scenario of `## Acceptance scenarios` as `Scenario: <name>`, the text of its `###` heading; when it holds `None.`, there are none, and each AC is carried by a task naming its id. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts` as a Bash command of its own and keep its output: waves and problems.
 
 For each part, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage plan --files <file> --files <file> ...` with the part's `files`, one `--files` per path, as a Bash command of its own, and keep the rules it prints for that part. A rule another part's files select does not hold for this part.
 
@@ -45,11 +45,11 @@ Put into **Must address** what makes an implementer build the wrong thing, fail 
 1. Every problem `bdk plan check` lists. Evidence: its output line.
 2. A task without one of the lines `File:`, `Interface:`, `Verified by:`, or a `File:` path missing from the part's `files`.
 3. A path, function, type or command the task names as existing that does not exist as named: a wrong name, a wrong signature, a wrong module. Evidence: the file and line of what does exist, or the search that found nothing.
-4. A scenario of the spec deltas that no part names under `## Acceptance scenarios`, or that two parts name.
+4. A scenario of the issue that no part names under `## Acceptance scenarios`, or that two parts name.
 5. A marker of a present scenario that is wrong. For each scenario a part lists, trace its WHEN through the code as it is before the Change to the output, comparing it with its THEN. A scenario the code already satisfies completely and the part lists without the suffix ` (behaviour present)` is an item (the implementer would see its test pass before any code and may stop the part as a plan defect); a scenario listed with the suffix that the code does not satisfy completely, or only through what an earlier part builds, is an item. Name the scenario and the part; evidence: the file and line of the code that satisfies it, or the search that found nothing. Also check that the `Verified by:` of a marked scenario ends `; it passes at its first run, the behaviour is present`.
-6. A decision of the design that no task carries out.
+6. A key decision of the issue (or, for a sub-issue, of its parent) that no task carries out.
 7. A part that uses what another part creates (a function, a type, a file) without depending on it, directly or through other parts. Trace two or three concrete inputs through the tasks that change behaviour: the value one part produces must be what the next part reads.
-8. A fact a part needs that only another part states: a signature from an earlier part, a source, a command. The implementer reads only its own part, the specs and the design.
+8. A fact a part needs that only another part states: a signature from an earlier part, a source, a command. The implementer reads only its own part and the issue's scenarios and key decisions.
 9. A `Verified by:` line that names commands by exclusion ("every test except ..."), or a command that spends money, needs credentials or reaches a shared or external system.
 10. An interface the plan changes whose callers behave differently and no task covers them. Find the callers with Grep.
 11. An AC of the list in step 2 that no part carries, through a scenario under `## Acceptance scenarios` that answers it or a task that names its id; or an AC a part narrows or changes with no `By: user` entry naming it (an entry `By: setting ...` or `By: needs-user` does not count). Evidence: the AC quoted and the parts searched.

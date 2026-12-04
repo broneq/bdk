@@ -1,4 +1,6 @@
 ---
 type: file_exists
-path: openspec/changes/2-*/proposal.md
+path: .bdk/runs/2-*/source/issue.md
 ---
+
+Propose saved the source issue of the first Change in its run directory.

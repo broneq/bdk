@@ -59,7 +59,6 @@ export const PLUGINS: readonly PluginSite[] = [
         pages: [
           "workflow",
           "stages",
-          "openspec-changes",
           "tracker-specs",
           "orchestrators",
           "agents",

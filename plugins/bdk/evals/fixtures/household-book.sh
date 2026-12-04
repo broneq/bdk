@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Shared fixture, B1 size, ready to plan: the Node CLI `ledger` configured for BDK, with the
-# OpenSpec Change add-household-book (7 capabilities; proposal, spec deltas and design) whose
-# design passed verification and the design gate. The Change's markdown and the approval
-# records are copied from household-book/; household-book-planned.sh adds the plan.
+# Shared fixture, B1 size, ready to plan: the Node CLI `ledger` configured for BDK with the
+# GitHub tracker acme/ledger, and the Change add-household-book (issue 21: proposal, 71 acceptance
+# scenarios and key decisions) whose design passed verification and the design gate. The run
+# directory .bdk/runs/add-household-book/ (git-ignored) is copied from household-book/run/;
+# household-book-planned.sh adds the plan.
 # See ../README.md, "B1-sized fixture".
 set -euo pipefail
 
@@ -230,6 +231,9 @@ mkdir -p .bdk
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]
+tracker:
+  kind: github
+  address: acme/ledger
 tools:
   test:
     - id: node-test
@@ -253,20 +257,19 @@ node_modules/
 ledger.json
 TXT
 
-mkdir -p openspec/schemas openspec/specs/ledger openspec/changes/archive
-cp -R "$here/../../openspec/schemas/bdk" openspec/schemas/bdk
-cat > openspec/config.yaml <<'YAML'
-schema: bdk
-YAML
-touch openspec/changes/archive/.gitkeep
-cp "$data/specs/ledger/spec.md" openspec/specs/ledger/spec.md
 git init --quiet --initial-branch=main
 commit "feat: ledger add and balance"
 
-change=openspec/changes/add-household-book
-mkdir -p "$change"
-cp "$data/change/.openspec.yaml" "$data/change/proposal.md" "$data/change/design.md" "$change/"
-cp -R "$data/change/specs" "$change/specs"
-mkdir -p .bdk/runs/add-household-book
-cp -R "$data/runs/design" .bdk/runs/add-household-book/design
-commit "docs: propose and design add-household-book"
+run=.bdk/runs/add-household-book
+mkdir -p "$run"
+cp -R "$data/run/." "$run/"
+
+# The issue as GitHub holds it after the design gate, and its local copy (run-issue.sh).
+mkdir -p .git/bdk-eval/issues
+node -e '
+const fs = require("node:fs");
+const body = fs.readFileSync(".bdk/runs/add-household-book/issue.md", "utf8");
+const issue = { number: 21, title: "Grow ledger into a household book", state: "OPEN", url: "https://github.com/acme/ledger/issues/21", labels: [], body };
+fs.writeFileSync(".git/bdk-eval/issues/21.json", `${JSON.stringify(issue, null, 2)}\n`);
+'
+bash "$here/lib/run-issue.sh" add-household-book 21

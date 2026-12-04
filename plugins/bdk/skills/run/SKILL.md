@@ -1,8 +1,8 @@
 ---
 name: run
-description: 'Autopilot over a queue of OpenSpec Changes - builds the queue from an intent, an issue or a list of issues (ordered by "blocked by"), writes .bdk/runs/run.json, gives each Change its own branch from the base branch, and runs propose, design, plan, execute, auto-review and close in order until every Change has a pull request. A Change whose blocker in the queue is not merged waits; a Change with a scope question only the user may answer is marked needs-user and the queue goes on. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.'
+description: 'Autopilot over a queue of Changes - builds the queue from an intent, an issue or a list of issues (ordered by "blocked by"), writes .bdk/runs/run.json, gives each Change its own branch from the base branch, and runs propose, design, plan, execute, auto-review and close in order until every Change has a pull request; a Change split into sub-issues at its design gate queues one Change per sub-issue. A Change whose blocker in the queue is not merged waits; a Change with a scope question only the user may answer is marked needs-user and the queue goes on. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.'
 argument-hint: '["<intent>" | #<issue> [#<issue> ...]]'
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git *) Bash(gh *) Bash(openspec *) Read Write Edit Glob Grep Skill Agent SendMessage ToolSearch AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git *) Bash(gh *) Read Write Edit Glob Grep Skill Agent SendMessage ToolSearch AskUserQuestion
 ---
 
 Current BDK configuration of this project:
@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Run
 
-You run a queue of Changes through the stage skills, one Change at a time, each on its own branch, until each has a pull request. You compose; you never do a stage's work: you do not write a proposal, a spec, a design, a plan part or code, review, triage, archive or open a pull request yourself, and you commit only through the `commit` skill, before execute, and you never answer a stage's question or pass a gate for the user. The only file you write is `.bdk/runs/run.json`. You never rebase, reset, force-push, merge or stack one Change's branch on another's. Run each command on its own, without `;`, `&&` or pipes.
+You run a queue of Changes through the stage skills, one Change at a time, each on its own branch, until each has a pull request. You compose; you never do a stage's work: you do not write a proposal, a spec, a design, a plan part or code, review, triage or open a pull request yourself, and you commit only through the `commit` skill, before execute, and you never answer a stage's question or pass a gate for the user. The only file you write is `.bdk/runs/run.json`. You never rebase, reset, force-push, merge or stack one Change's branch on another's. Run each command on its own, without `;`, `&&` or pipes.
 
 The stages, each called with the Skill tool:
 
@@ -38,7 +38,7 @@ Done when the project is configured.
 
 ## 2. Load or build the queue
 
-A Change of a queue is **done** when `.bdk/runs/<change>/close/pr.md` exists.
+A Change of a queue is **done** when `bdk run status` says `done`: `.bdk/runs/<change>/close/pr.md` exists, or the Change was split into sub-issues at its design gate.
 
 - No arguments, `.bdk/runs/run.json` exists: read it and go to step 4.
 - No arguments, no `run.json`: ask the user what to run (an intent or issues), write nothing, and stop.
@@ -50,9 +50,9 @@ Done when you hold a queue, or stopped.
 ## 3. Build a new queue
 
 1. **Input.** Issue references (`#12`, `12`, `owner/repo#12`, an issue URL), one or more; anything else is one intent.
-2. **Issues.** For each: `gh issue view <n> --json number,title,body,state,url,blockedBy` (`owner/repo#12` as `12 --repo owner/repo`). When it exits non-zero, stop: write nothing and quote the `gh` error.
-3. **Names.** An intent: kebab-case, two to five words of the change. An issue `<n>`: when an open directory `openspec/changes/<n>-*/` exists, its name; else `<n>-<slug>`, the slug two to four kebab-case words of the title. Every name matches `^[a-z0-9][a-z0-9-]*$`.
-4. **Blockers.** An issue's blockers are the numbers in `blockedBy.nodes[].number` and every `#<n>` on a body line starting with `Blocked by`. Keep only issues of this queue; a blocker outside the queue is no reason to wait (name it in the final report).
+2. **Issues.** Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker states --issue <ref> --issue <ref> ...` once, with every issue: it prints each one's reference, state and title. When it exits non-zero, stop: write nothing and quote the error.
+3. **Names.** An intent: kebab-case, two to five words of the change. An issue `<n>`: when a directory `.bdk/runs/<n>-*/` exists, its name; else `<n>-<slug>`, the slug two to four kebab-case words of the title. Every name matches `^[a-z0-9][a-z0-9-]*$`.
+4. **Blockers.** For each issue whose `.bdk/runs/<change>/issue.json` is missing, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <ref> --run <change>` (never over an existing copy: it holds the run's edits). An issue's blockers are the references in `blockedBy[].ref` of that `issue.json` and every `#<n>` on a line starting with `Blocked by` of its `body`. Keep only issues of this queue; a blocker outside the queue is no reason to wait (name it in the final report). With `tracker.kind` other than `github`, read the issues and their blockers as `tracker.instructions` say.
 5. **Order.** Put each Change after every Change that blocks it; otherwise keep the user's order. On a cycle, stop: write nothing and name the issues of the cycle.
 6. **Base.** `git branch --show-current`; when it prints nothing (detached `HEAD`), `git symbolic-ref --short refs/remotes/origin/HEAD` without its `origin/`, else `main`.
 7. **Mode.** `interactive` when the `AskUserQuestion` tool is available in this session, else `non-interactive`.
@@ -91,6 +91,7 @@ Done when you hold the next Change, or none is left.
 For each Change named in the entry's `blocked-by`:
 
 - Not done: the blocker is not merged.
+- Done by a split: merged when each of its sub-issue Changes (step 7.3) is.
 - Done: read the `PR:` line of its `close/pr.md` and run `gh pr view <url> --json state`. Merged only when it prints `"state":"MERGED"`; any other state, or a `gh` error (quote it in the report), is not merged.
 
 When a blocker is not merged, the Change **waits**: do not create its branch, call no stage for it, note it with its blockers and their pull requests, and go back to step 4 for the next Change. Otherwise go to step 6.
@@ -106,16 +107,16 @@ Done when the Change waits or may start.
 
 Tell the user in one line, e.g. `Change 2 of 3: 1-skip-void-in-balance on its branch from origin/main`.
 
-5. **Needs the user.** Grep `openspec/changes/<change>/scope-log.md` for `By: needs-user` and `Answers: SL-` lines. An entry is open when it says `By: needs-user` and no later entry says `Answers: SL-<its number>`. With an open entry, set `"needs-user": "SL-<n>"` (the first open one) on the Change's queue entry in `run.json` with Edit, tell the user in one line (`run: 2-void-entries needs the user - SL-1 (AC-3): <its question>`), call no stage for it, and go back to step 4 for the next Change. Before you leave it, when `git status --porcelain -- openspec/changes/<change>/` lists files (propose leaves them uncommitted), commit them as step 7.4 does, so the next Change switches from a clean tree. Without one, and the entry carries `needs-user`, remove the key with Edit and go on.
+5. **Needs the user.** Grep `.bdk/runs/<change>/scope-log.md` for `By: needs-user` and `Answers: SL-` lines. An entry is open when it says `By: needs-user` and no later entry says `Answers: SL-<its number>`. With an open entry, set `"needs-user": "SL-<n>"` (the first open one) on the Change's queue entry in `run.json` with Edit, tell the user in one line (`run: 2-void-entries needs the user - SL-1 (AC-3): <its question>`), call no stage for it, and go back to step 4 for the next Change. Before you leave it, when `git status --porcelain` lists files (a design leaves its ADRs and docs uncommitted), commit them as step 7.4 does, so the next Change switches from a clean tree. Without one, and the entry carries `needs-user`, remove the key with Edit and go on.
 
 Done when `<change>` is checked out and `current`, and it has no open scope-log entry, or it is marked `needs-user`.
 
 ## 7. Run its stages
 
-1. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json` and read the entry of `<change>` only. The entries of other Changes are read on their own branches, never here: on this branch their files are missing.
-2. Take its `stage`. When the stage is `plan`, `execute`, `auto-review` or `close`, and `.bdk/runs/<change>/design/gate.md` is missing or does not say `Gate: approved`, while `openspec/changes/<change>/plan/parts/` holds no part: the stage is `design` (its gate is open).
-3. `done`: tell the user the `PR:` line of `close/pr.md` and go back to step 4.
-4. Stage `execute`: the execute lead builds only on a clean tree, and propose, design and plan leave the Change's files uncommitted. When `git status --porcelain -- openspec/changes/<change>/` lists files, call the Skill tool with `bdk:commit` and the arguments `only openspec/changes/<change>/: the proposal, specs, design and plan of Change <change>` first.
+1. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json` and read the entry of `<change>`.
+2. Take its `stage`.
+3. `done`: tell the user the `PR:` line of `close/pr.md` and go back to step 4. Done because it was split into sub-issues (`design/split.json`): add one queue entry per entry of `split.json` right after the Change, with Edit: `"change": "<change>-<key>"`, `"issue"` the number of the `url` in `.bdk/runs/<change>-<key>/issue.json`, and `"blocked-by"` naming `<change>-<key>` of each key in its `blocked-by`, unless the queue holds them already. Tell the user the sub-issues in one line, and go back to step 4.
+4. Stage `execute`: the execute lead builds only on a clean tree, and the design stage may leave files in it (ADRs, docs); the spec and the plan are under the ignored `.bdk/runs/`. When `git status --porcelain` lists files, call the Skill tool with `bdk:commit` and the arguments `the files the design of Change <change> left in the tree` first.
 5. Before every stage call, check the scope log as step 6.5 says (propose may just have written an open entry): with an open entry, mark the Change `needs-user` and go back to step 4.
 6. Tell the user in one line which stage runs and why (`run: bdk:plan 1-skip-void-in-balance - design verify-2.md PASS, gate approved`), and call the stage's skill from the table. Follow it to its end.
 7. Run the status again. When the Change's stage moved past the one you called (or the design gate is now approved), go back to 2. When it is the same stage, check the scope log as step 6.5 says: with an open entry, mark the Change `needs-user` there and go back to step 4; otherwise go to step 8.
@@ -137,7 +138,7 @@ End your turn there.
 
 Every Change is done, waits or needs the user. Reply with:
 
-1. One line per Change in queue order: the `PR:` and `Base:` lines of its `close/pr.md`; `waiting` with each blocker that is not merged and its pull request; or `needs-user` with each open scope-log entry (its id, its AC and its question) and that `/bdk:design <change>` in a session that can ask answers it, after which `/bdk:run` continues it.
+1. One line per Change in queue order: the `PR:` and `Base:` lines of its `close/pr.md`; `split into` with its sub-issue Changes; `waiting` with each blocker that is not merged and its pull request; or `needs-user` with each open scope-log entry (its id, its AC and its question) and that `/bdk:design <change>` in a session that can ask answers it, after which `/bdk:run` continues it.
 2. Every decision taken without the user, per Change, from `.bdk/runs/<change>/close/pr.md` (the same on every branch): the decisions part of its pull request body, where `/bdk:close` gathers the proposal's, the design's and the review's, so read no other file for them and list each once. Write `none` when a Change has none.
 3. Blockers outside the queue that are still open, from step 3.
 4. When a Change waits: that `/bdk:run` continues it after its blockers are merged.

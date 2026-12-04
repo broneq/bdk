@@ -1,18 +1,18 @@
 // The files `bdk run status` reads (`docs/bdk/concepts/run-state.md`): the
-// schemas of `run.json` and `state.json`, and the snapshot of each queued Change. Read only.
+// schemas of `run.json` and `state.json`, and the snapshot of each queued Change's run directory.
+// Read only.
 
 import { join } from "node:path";
 import { z } from "zod";
 
 import { CliError } from "../../shared/cli/index.ts";
 import type { Entry, Files } from "../../shared/fs/index.ts";
-import { mergeParts, MODES, PART_STATUSES, passes } from "../domain/status.ts";
+import { approves, mergeParts, MODES, PART_STATUSES, passes, sections } from "../domain/status.ts";
 import type { ChangeSnapshot, Mode, Part, Report, Round, Wave } from "../domain/status.ts";
 
 export const RUNS_DIR = ".bdk/runs";
-const CHANGES_DIR = "openspec/changes";
 
-/** OpenSpec rejects capitals, and a name is joined into paths: no dots, no separators. */
+/** A name is joined into paths: lower case, no dots, no separators. */
 const changeName = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "must match ^[a-z0-9][a-z0-9-]*$");
 
 const runFile = z
@@ -107,24 +107,6 @@ function has(entries: readonly Entry[] | undefined, name: string, dir = false): 
   return (entries ?? []).some((entry) => entry.name === name && entry.dir === dir);
 }
 
-/** The active OpenSpec Change directory, else the latest archived one. */
-function openspecDir(
-  files: Files,
-  cwd: string,
-  change: string,
-): { path: string; archived: boolean } | undefined {
-  const active = join(CHANGES_DIR, change);
-  if (files.list(join(cwd, active)) !== undefined) return { path: active, archived: false };
-  const archived = (files.list(join(cwd, CHANGES_DIR, "archive")) ?? [])
-    .filter((entry) => entry.dir && /^\d{4}-\d{2}-\d{2}-(.+)$/.exec(entry.name)?.[1] === change)
-    .map((entry) => entry.name)
-    .sort()
-    .at(-1);
-  return archived === undefined
-    ? undefined
-    : { path: join(CHANGES_DIR, "archive", archived), archived: true };
-}
-
 function lastReport(files: Files, dir: string): Report | undefined {
   const last = numbered(files.list(dir), /^verify-([1-9]\d*)\.md$/, false).at(-1);
   if (last === undefined) return undefined;
@@ -144,11 +126,7 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
   const runDir = join(RUNS_DIR, change);
   const at = (...path: string[]): string => join(cwd, runDir, ...path);
 
-  const found = openspecDir(files, cwd, change);
-  const top = found === undefined ? undefined : files.list(join(cwd, found.path));
-  const planIds = (
-    found === undefined ? [] : (files.list(join(cwd, found.path, "plan", "parts")) ?? [])
-  )
+  const planIds = (files.list(at("plan", "parts")) ?? [])
     .filter((entry) => !entry.dir)
     .flatMap((entry) => /^(\d{2})\.md$/.exec(entry.name)?.[1] ?? []);
 
@@ -178,16 +156,24 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
 
   const close = at("close");
   const conformance = files.readText(join(close, "spec-conformance.md"));
+  const issueText = files.readText(at("issue.md"));
+  const heads = issueText === undefined ? undefined : sections(issueText);
+  const design = files.list(at("design"));
   return {
-    openspec:
-      found === undefined
+    issue:
+      heads === undefined
         ? undefined
         : {
-            archived: found.archived,
-            proposal: has(top, "proposal.md"),
-            design: has(top, "design.md"),
-            planParts: planIds.length,
+            proposal: heads.has("proposal"),
+            scenarios: heads.has("acceptance scenarios"),
+            decisions: heads.has("key decisions"),
           },
+    // A bug fix Change is approved at the fix gate of /bdk:debug instead of the design gate.
+    gateApproved: ["design", "debug"].some((stage) =>
+      approves(files.readText(at(stage, "gate.md")) ?? ""),
+    ),
+    split: has(design, "split.json"),
+    planParts: planIds.length,
     designVerify: lastReport(files, at("design")),
     planVerify: lastReport(files, at("plan")),
     parts: mergeParts(planIds, states),

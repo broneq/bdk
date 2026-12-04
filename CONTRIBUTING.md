@@ -15,7 +15,7 @@ When a test enforces a convention, the convention names the test, and the test's
 
 ## Way of working
 
-Every piece of work is a GitHub issue, a branch from that issue and one pull request into `staging/v3`, in this order. The repository process uses no OpenSpec ([ADR-0005](docs/adr/0005-repository-process-without-openspec.md)); the `bdk` plugin still runs OpenSpec in the projects it is installed in.
+Every piece of work is a GitHub issue, a branch from that issue and one pull request into `staging/v3`, in this order. The repository process uses no OpenSpec ([ADR-0005](docs/adr/0005-repository-process-without-openspec.md)), and neither does the `bdk` plugin since [ADR-0028](docs/adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md).
 
 1. **Issue.** The issue holds the scope: Goal, Scope, Input, Acceptance signal, Open questions and Dependencies (`None.` when there are none), plus a `Budget` section when the work pays for model runs. It goes into the `v3.0` milestone and onto the `BDK v3` board, and each dependency on an open issue is a GitHub "blocked by" relation.
 2. **Branch.** Pick an issue whose blockers are all closed, assign yourself, and create the branch from the issue: `gh issue develop N --base staging/v3 --name v3/<N>-<slug> --checkout`.
@@ -79,7 +79,6 @@ The working rule for CLI code is `.claude/rules/bdk-cli.md`; the decisions behin
 - **Help and the Reference come from the declaration.** A command's help is generated from its declaration in the slice, so `pnpm docs:reference` regenerates the CLI Reference after any change to a command.
 - **A `boundaries/*` lint failure is fixed by fixing the import.** Inline `eslint-disable` comments have no effect under `plugins/bdk/src/`.
 - **Tests.** Every command's `--json` output is parsed with its zod schema in the slice's tests. One end-to-end test of the built launcher, `plugins/bdk/tests/cli.test.ts`, builds into a temporary directory, because `pnpm check` runs the tests before `pnpm build`.
-- **OpenSpec pin.** A bump of `@fission-ai/openspec` changes `plugins/bdk/package.json`, the version in `/bdk:setup` and the Guide's `install.md` together, and merges only with `plugins/bdk/tests/openspec-schema.test.ts` passing. Why the pin is exact: [ADR-0003](docs/adr/0003-v3-architecture-skills-first.md), "More Information".
 - **Pack rules.** A new rule under `plugins/bdk/rules/` names its measurement in `measured`, pointing at a report row; `plugins/bdk/tests/rule-pack.test.ts` fails otherwise ([ADR-0012](docs/adr/0012-rule-pack-admission-by-measurement.md)).
 
 ### Plugin text conventions

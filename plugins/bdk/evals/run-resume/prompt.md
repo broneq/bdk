@@ -1,5 +1,5 @@
 ---
-description: "/bdk:run resumes a queue broken off mid-close: add-total is done with PR 1, add-count is archived and committed but not pushed; only the push and PR of add-count run."
+description: "/bdk:run resumes a queue broken off mid-close: add-total is done with PR 1, add-count passed spec-conformance and has its open PR 2 but its issue is not closed; only the tracker sync and close/pr.md of add-count run."
 tags: [orchestrator]
 max_turns: 80
 timeout_seconds: 900

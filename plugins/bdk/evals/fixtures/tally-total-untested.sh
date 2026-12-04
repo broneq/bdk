@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Shared fixture: tally-change.sh with the BDK schema, plan part 01 of `add-total` built and
-# committed, and review round 1 judged and triaged (#346). The code already does the scenario
+# Shared fixture: tally-change.sh with plan part 01 of `add-total` (in its run directory) built
+# and committed, and review round 1 judged and triaged (#346). The code already does the scenario
 # "Empty ledger" (`tally total` prints `Total: 0.00` without a ledger), but the only total test
 # covers "Total of added amounts": round 1 holds one should-fix finding "scenario Empty ledger
 # has no test", decided fix, as a review that asks for a test of present behaviour leaves it.
@@ -12,19 +12,8 @@ bash "$here/tally-change.sh"
 git config user.name "BDK eval"
 git config user.email "eval@example.invalid"
 
-# The BDK schema on main, as /bdk:setup leaves it, so round 1 reviews only the Change.
-git checkout --quiet main
-mkdir -p openspec/schemas
-cp -R "$here/../../openspec/schemas/bdk" openspec/schemas/bdk
-printf 'schema: bdk\n' > openspec/config.yaml
-git add .
-git commit --quiet -m "chore: bdk schema"
-git checkout --quiet add-total
-git rebase --quiet main
-printf 'schema: bdk\ncreated: 2026-10-01\n' > openspec/changes/add-total/.openspec.yaml
-
-mkdir -p openspec/changes/add-total/plan/parts
-cat > openspec/changes/add-total/plan/parts/01.md <<'MD'
+mkdir -p .bdk/runs/add-total/plan/parts
+cat > .bdk/runs/add-total/plan/parts/01.md <<'MD'
 ---
 id: "01"
 depends-on: []
@@ -41,20 +30,20 @@ files:
 
 ## Acceptance scenarios
 
-- `tally` / Requirement: Total / Scenario: Total of added amounts
-- `tally` / Requirement: Total / Scenario: Empty ledger
-- `tally` / Requirement: Usage / Scenario: Help
+- Scenario: Total of added amounts
+- Scenario: Empty ledger
+- Scenario: Help
 
 ## Tasks
 
 1. Add the command `tally total`
    - File: bin/tally.js, test/total.test.js
    - Interface: tally total (CLI), prints `Total: <sum with two decimals>`, exit 0
-   - Verified by: tally / Requirement: Total / Scenario: Total of added amounts; test/total.test.js
+   - Verified by: Scenario: Total of added amounts; test/total.test.js
 2. Name `tally total` in the usage line
    - File: bin/tally.js
    - Interface: USAGE = "usage: tally add <amount> | tally total"
-   - Verified by: tally / Requirement: Usage / Scenario: Help
+   - Verified by: Scenario: Help
 MD
 
 cat > test/total.test.js <<'JS'
@@ -77,14 +66,14 @@ JS
 git add .
 git commit --quiet -m "test: total of added amounts"
 
-# Round 1 as `bdk git groups main --plan openspec/changes/add-total/plan/parts --record <round>`,
+# Round 1 as `bdk git groups main --plan .bdk/runs/add-total/plan/parts --record <round>`,
 # `bdk findings add/level/decide` and `bdk findings report` record it.
 ROUND=.bdk/runs/add-total/review/round-1
 BASE=$(git rev-parse main)
 HEAD=$(git rev-parse HEAD)
 mkdir -p "$ROUND"
 cat > "$ROUND/groups.json" <<JSON
-{"base":"main","anchor":{"kind":"base","sha":"$BASE"},"head":"$HEAD","range":"$BASE..$HEAD","files":["bin/tally.js","openspec/changes/add-total/.openspec.yaml","openspec/changes/add-total/plan/parts/01.md","openspec/changes/add-total/proposal.md","openspec/changes/add-total/specs/tally/spec.md","test/total.test.js"],"binary":[],"deleted":[],"dirty":[],"groups":[{"id":"p01","kind":"part","part":"01","files":["bin/tally.js","test/total.test.js"]},{"id":"unplanned","kind":"unplanned","files":["openspec/changes/add-total/.openspec.yaml","openspec/changes/add-total/plan/parts/01.md","openspec/changes/add-total/proposal.md","openspec/changes/add-total/specs/tally/spec.md"]},{"id":"integration","kind":"integration","files":["bin/tally.js","openspec/changes/add-total/.openspec.yaml","openspec/changes/add-total/plan/parts/01.md","openspec/changes/add-total/proposal.md","openspec/changes/add-total/specs/tally/spec.md","test/total.test.js"]}]}
+{"base":"main","anchor":{"kind":"base","sha":"$BASE"},"head":"$HEAD","range":"$BASE..$HEAD","files":["bin/tally.js","test/total.test.js"],"binary":[],"deleted":[],"dirty":[],"groups":[{"id":"p01","kind":"part","part":"01","files":["bin/tally.js","test/total.test.js"]},{"id":"integration","kind":"integration","files":["bin/tally.js","test/total.test.js"]}]}
 JSON
 cat > "$ROUND/findings.jsonl" <<'JSONL'
 {"type":"finding","id":"f-86d92ef246f3","source":"review-group","summary":"Spec scenario Empty ledger has no test","file":"test/total.test.js","line":10,"evidence":"Part 01 lists the scenario 'Empty ledger' (tally total in a directory without a ledger prints 'Total: 0.00', exit 0) as an acceptance scenario, but test/total.test.js only covers 'Total of added amounts'; nothing guards the empty case."}

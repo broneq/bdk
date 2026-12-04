@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shared fixture: ledger-proposal.sh plus the code map the explore block writes
-# for add-csv-export, so a design-draft case starts where explore ends.
+# for add-csv-export (run files, git-ignored), so a design-draft case starts where explore ends.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"

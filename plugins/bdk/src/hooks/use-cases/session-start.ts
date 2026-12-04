@@ -11,11 +11,11 @@ const INVALID = "BDK configuration invalid: run bdk config check";
 
 /** How work is done in a BDK project, after the line naming the root; the same in every project. */
 const PROCESS = [
-  "Work with behaviour to specify runs as an OpenSpec Change through the BDK stages: " +
+  "Work with behaviour to specify runs as a Change, specified in its tracker issue, through the BDK stages: " +
     "/bdk:propose, /bdk:design, /bdk:plan, /bdk:execute, /bdk:auto-review, /bdk:close.",
   "/bdk:run carries an intent or a list of issues through every stage to a pull request; " +
     "/bdk:debug fixes a reported bug that needs diagnosis; /bdk:pr-review reviews a pull request.",
-  "A stage that stopped resumes from its files (openspec/changes/, .bdk/runs/): " +
+  "A stage that stopped resumes from its files in .bdk/runs/: " +
     "run the same command again to continue it.",
   "A small edit you can see whole (a typo, a version bump, a one-line fix) is done directly, " +
     "without a Change.",

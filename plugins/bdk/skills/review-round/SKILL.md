@@ -1,6 +1,6 @@
 ---
 name: review-round
-description: 'One review round of an OpenSpec Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group, the bdk:comment-auditor and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.'
+description: 'One review round of a Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group, the bdk:comment-auditor and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.'
 argument-hint: "<change> --run-dir <absolute path> --round <N>"
 user-invocable: false
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git symbolic-ref *) Bash(git rev-parse *) Read Write Glob Agent
@@ -26,7 +26,7 @@ Done when you are `bdk:lead`.
 
 ## 1. Read the inputs
 
-- **Change**: the first argument; `openspec/changes/<change>/` must exist, else reply with that and stop.
+- **Change**: the first argument; `.bdk/runs/<change>/issue.md` must exist, else reply with that and stop.
 - **Run directory**: `--run-dir <path>`, an absolute path. Without it, `.bdk/runs/<change>` under the path `git rev-parse --show-toplevel` prints.
 - **Round**: `--round <N>`; the round directory is `<run dir>/review/round-<N>`, the log `<round dir>/findings.jsonl`.
 - **Settings**: `execution.max-parallel` (default 10) and `models.<role>.model` and `models.<role>.effort` of the roles `reviewer`, `verifier`, `integration-reviewer`, `e2e-tester` and `judge` when the configuration sets them.
@@ -44,7 +44,7 @@ When the round directory holds `groups.json`, reuse it: a rerun reviews the rang
 ```
 
 - `<base>`: `git symbolic-ref --short refs/remotes/origin/HEAD` without its `origin/` prefix; else `main`.
-- `<parts>`: when `N` is above 1 and `<run dir>/review/round-<N-1>/fixes/parts/` holds part files (`NN.md`), that directory: round `N` reviews the fixes of round `N-1`, grouped by fix part. Otherwise `openspec/changes/<change>/plan/parts`.
+- `<parts>`: when `N` is above 1 and `<run dir>/review/round-<N-1>/fixes/parts/` holds part files (`NN.md`), that directory: round `N` reviews the fixes of round `N-1`, grouped by fix part. Otherwise `<run dir>/plan/parts`.
 
 Read `groups.json`: `anchor` (`kind` `round` means a fix round; a `fallback` says why an earlier round could not be the anchor), `range`, `files`, `dirty`, `groups`, `tests` (the changed paths that are test files) and `testsOnly` (every changed path is a test file, or nothing changed). Note a `fallback` and any `dirty` file (changed, not committed, so not reviewed) for `round.md`.
 
@@ -92,7 +92,7 @@ Then the fixes since that verdict changed only tests, so the product is the one 
 
 Run `git rev-parse --verify --quiet origin/<base>` first, on its own, for the spec check's diff base. Then, as soon as step 3 has ended, start in one message:
 
-- one Agent call for the spec check: `subagent_type: "bdk:verifier"`, `run_in_background: false`, prompt `Run the skill bdk:spec-conformance with the arguments: <change> --base <diff base> --round <round dir>`, where the diff base is `origin/<base>` when `git rev-parse --verify --quiet origin/<base>` prints a commit, else `<base>` of step 2, as `/bdk:close` passes it, so both compare the same diff; `model` `models.verifier.model` and `effort` `models.verifier.effort`, each when set. `/bdk:close` runs the same check before it archives and stops on any problem it finds; run here, its problems land in the round's log, where the judge, triage and the fix pass handle them while the loop can still fix them. It runs in every round, also a fix round or one with no group: a fix of the code or of the spec deltas is checked against the specs again. It reads neither the group findings nor the E2E results;
+- one Agent call for the spec check: `subagent_type: "bdk:verifier"`, `run_in_background: false`, prompt `Run the skill bdk:spec-conformance with the arguments: <change> --base <diff base> --round <round dir>`, where the diff base is `origin/<base>` when `git rev-parse --verify --quiet origin/<base>` prints a commit, else `<base>` of step 2, as `/bdk:close` passes it, so both compare the same diff; `model` `models.verifier.model` and `effort` `models.verifier.effort`, each when set. `/bdk:close` runs the same check before it opens the pull request and stops on any problem it finds; run here, its problems land in the round's log, where the judge, triage and the fix pass handle them while the loop can still fix them. It runs in every round, also a fix round or one with no group: a fix of the code or of the scenarios in `issue.md` is checked against the issue again. It reads neither the group findings nor the E2E results;
 - when `groups` holds an `integration` group, one Agent call `subagent_type: "bdk:integration-reviewer"`, `run_in_background: false`, prompt `Review the Change as a whole for the round <round dir>`, `model` `models.integration-reviewer.model` and `effort` `models.integration-reviewer.effort`, each when set. It reads what the group reviews found, not the verifier's findings nor the E2E verdict: a problem both log is a repeat the judge levels;
 - unless the round carries the verdict over, one Agent call `subagent_type: "bdk:e2e-tester"`, `run_in_background: false`, prompt `Check the Change <change> end to end; the findings log is <round dir>/findings.jsonl`, `model` `models.e2e-tester.model` and `effort` `models.e2e-tester.effort`, each when set.
 

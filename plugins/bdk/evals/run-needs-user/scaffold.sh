@@ -8,7 +8,7 @@ cat >> .bdk/settings.yaml <<'YAML'
 policy:
   questions: decide-and-record
 YAML
-cat > openspec/changes/add-total/scope-log.md <<'MD'
+cat > .bdk/runs/add-total/scope-log.md <<'MD'
 # Scope log: add-total
 
 Append only. An AC changes only through an entry By: user.
@@ -23,5 +23,3 @@ Append only. An AC changes only through an entry By: user.
 - Options: print nothing (default); print `Total: 0.00` as AC-2 says
 - By: needs-user
 MD
-git add .
-git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "docs: an open scope question of add-total"

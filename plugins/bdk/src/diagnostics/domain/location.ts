@@ -24,12 +24,10 @@ function escape(text: string): string {
 }
 
 /**
- * Whether a main transcript names the Change by one of the paths every BDK stage uses: its run
- * directory or its OpenSpec Change directory, active or archived.
+ * Whether a main transcript names the Change by the path every BDK stage uses: its run
+ * directory.
  */
 export function namesChange(text: string, change: string): boolean {
   const name = escape(change);
-  return new RegExp(
-    `\\.bdk/runs/${name}(?![A-Za-z0-9-])|openspec/changes/(?:archive/\\d{4}-\\d{2}-\\d{2}-)?${name}(?![A-Za-z0-9-])`,
-  ).test(text);
+  return new RegExp(`\\.bdk/runs/${name}(?![A-Za-z0-9-])`).test(text);
 }

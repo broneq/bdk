@@ -26,7 +26,6 @@ function project(
 ) {
   const files = memory({
     [`${ROOT}/.bdk/settings.yaml`]: settings,
-    [`${ROOT}/openspec/config.yaml`]: "schema: bdk\n",
     ...Object.fromEntries(Object.entries(tree).map(([path, text]) => [`${ROOT}/${path}`, text])),
   });
   const deps: AdrDeps = { files, cwd: ROOT, home: "/home/me", env: {}, moduleNames };

@@ -21,21 +21,21 @@ After five failed logins for one account within 15 minutes, the login endpoint a
 
 ## Acceptance scenarios
 
-- `auth/login` / Requirement: Login throttle / Scenario: Fifth failure locks
-- `auth/login` / Requirement: Login throttle / Scenario: Window ends
-- `auth/login` / Requirement: Login / Scenario: Wrong password (behaviour present)
+- Scenario: Fifth failure locks
+- Scenario: Window ends
+- Scenario: Wrong password (behaviour present)
 
 ## Tasks
 
 1. Count failures per account in a sliding window
    - File: src/auth/throttle.ts, src/auth/throttle.test.ts
    - Interface: isLocked(store: AttemptStore, account: string, now: Date): Promise<boolean>; recordFailure(store: AttemptStore, account: string, now: Date): Promise<void>. AttemptStore comes from part 01: `src/auth/attempt-store.ts`, `add(account, at)`, `since(account, from): Promise<Date[]>`
-   - Verified by: auth/login / Requirement: Login throttle / Scenario: Window ends; src/auth/throttle.test.ts
+   - Verified by: Scenario: Window ends; src/auth/throttle.test.ts
 2. Answer 429 from the login handler while the account is locked
    - File: src/auth/login.ts, src/auth/login.test.ts
    - Interface: POST /login returns 429 `{ "error": "too-many-attempts" }`; handler signature unchanged
-   - Verified by: auth/login / Requirement: Login throttle / Scenario: Fifth failure locks; src/auth/login.test.ts; tests run with `pnpm vitest run src/auth`
-   - Verified by: auth/login / Requirement: Login / Scenario: Wrong password; a test in src/auth/login.test.ts that posts a wrong password for `ann` once and expects 401 `{ "error": "bad-credentials" }`; it passes at its first run, the behaviour is present
+   - Verified by: Scenario: Fifth failure locks; src/auth/login.test.ts; tests run with `pnpm vitest run src/auth`
+   - Verified by: Scenario: Wrong password; a test in src/auth/login.test.ts that posts a wrong password for `ann` once and expects 401 `{ "error": "bad-credentials" }`; it passes at its first run, the behaviour is present
 ```
 
 Why it works:

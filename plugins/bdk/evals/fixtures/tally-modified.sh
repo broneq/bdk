@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Shared fixture: a configured BDK project (BDK schema) with a Node CLI `tally` whose main spec
-# `tally` has the requirements Total and Usage, and the Change `count-entries` (specs and design
-# approved, no plan) whose delta MODIFIES both: Total keeps "Total of added amounts" and "Empty
-# ledger" (the code satisfies both) and adds "Count flag"; Usage keeps "Unknown command" (satisfied)
-# and changes "Help" (its usage line must name --count: not satisfied; the requirement text stays as on main so "Unknown command" stays plainly true). Five scenarios, three
-# present - the shape of the #260 Change at block size. One commit on main, written into the
-# current directory. See ../README.md, "Shared fixtures".
+# Shared fixture: a configured BDK project (GitHub tracker acme/tally) with a Node CLI `tally`, and
+# the Change `count-entries` (issue 7; acceptance scenarios and key decisions approved at the
+# design gate, no plan) in .bdk/runs/count-entries/. The issue changes `tally total` and the usage
+# line, and its scenarios keep three the code already satisfies ("Total of added amounts", "Empty
+# ledger", "Unknown command") next to two it does not ("Count flag"; "Help", whose usage line must
+# name --count). Five scenarios, three present - the shape of the #260 Change at block size. One
+# commit on main, written into the current directory. See ../README.md, "Shared fixtures".
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -78,6 +78,9 @@ mkdir -p .bdk
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]
+tracker:
+  kind: github
+  address: acme/tally
 tools:
   test:
     - id: node-test
@@ -90,136 +93,113 @@ cat > .gitignore <<'TXT'
 ledger.json
 TXT
 
-mkdir -p openspec/specs/tally openspec/changes/archive openspec/schemas
-cp -R "$here/../../openspec/schemas/bdk" openspec/schemas/bdk
-printf 'schema: bdk\n' > openspec/config.yaml
-touch openspec/changes/archive/.gitkeep
+run=.bdk/runs/count-entries
+mkdir -p "$run/explore" "$run/design"
 
-cat > openspec/specs/tally/spec.md <<'MD'
-# tally Specification
-
-## Purpose
-`tally` adds up amounts in a ledger file (`ledger.json`) in the current directory.
-
-## Requirements
-
-### Requirement: Total
-
-`tally total` SHALL print the sum of the amounts added in the current directory as `Total: <sum with two decimals>` and exit 0.
-
-#### Scenario: Total of added amounts
-
-- **WHEN** `tally add 5` and `tally add 2.5` ran in a directory
-- **THEN** `tally total` in that directory prints `Total: 7.50` and exits 0
-
-#### Scenario: Empty ledger
-
-- **WHEN** no amount was added in a directory
-- **THEN** `tally total` in that directory prints `Total: 0.00` and exits 0
-
-### Requirement: Usage
-
-`tally --help` SHALL print the usage line and exit 0; any unknown command SHALL print the usage line and exit 2.
-
-#### Scenario: Help
-
-- **WHEN** `tally --help` runs
-- **THEN** it prints `usage: tally add <amount> | tally total` and exits 0
-
-#### Scenario: Unknown command
-
-- **WHEN** `tally frobnicate` runs
-- **THEN** it prints a line starting with `usage:` and exits 2
-MD
-
-change=openspec/changes/count-entries
-mkdir -p "$change/specs/tally"
-printf 'schema: bdk\ncreated: 2026-10-01\n' > "$change/.openspec.yaml"
-
-cat > "$change/proposal.md" <<'MD'
-## Why
+cat > "$run/issue.md" <<'MD'
+## Proposal
 
 Users want to know how many amounts a ledger holds, next to its sum.
 
-## What Changes
+### Intent
 
-- `tally total --count` prints the number of amounts added.
-- The usage line names the new option.
+> Show how many amounts the ledger holds next to its total.
 
-## Impact
+### Acceptance
 
-`bin/tally.js` and its tests.
-MD
+- AC-1: `tally total --count` prints the number of amounts added.
+- AC-2: The usage line names the new option.
 
-cat > "$change/specs/tally/spec.md" <<'MD'
-## MODIFIED Requirements
+### What changes
 
-### Requirement: Total
+- **Total**: `tally total` prints the sum of the amounts added in the current directory as `Total: <sum with two decimals>` and exits 0, as today. `tally total --count` prints the number of amounts as `Entries: <n>` on the line after the sum.
+- **Usage**: `tally --help` prints the usage line and exits 0; any unknown command prints the usage line and exits 2, as today. The usage line names `--count`.
 
-`tally total` SHALL print the sum of the amounts added in the current directory as `Total: <sum with two decimals>` and exit 0. `tally total --count` SHALL print the number of amounts as `Entries: <n>` on the line after the sum.
+### Out of scope
 
-#### Scenario: Total of added amounts
+- Other options; changing the ledger format.
 
-- **WHEN** `tally add 5` and `tally add 2.5` ran in a directory
-- **THEN** `tally total` in that directory prints `Total: 7.50` and exits 0
+### Impact
 
-#### Scenario: Empty ledger
+- `bin/tally.js` and its tests.
 
-- **WHEN** no amount was added in a directory
-- **THEN** `tally total` in that directory prints `Total: 0.00` and exits 0
+## Acceptance scenarios
 
-#### Scenario: Count flag
+### Total of added amounts
+- WHEN `tally add 5` and `tally add 2.5` ran in a directory
+- THEN `tally total` in that directory prints `Total: 7.50` and exits 0
 
-- **WHEN** `tally add 5` and `tally add 2.5` ran in a directory
-- **THEN** `tally total --count` in that directory prints `Total: 7.50` and `Entries: 2` on the next line, and exits 0
+### Empty ledger
+- WHEN no amount was added in a directory
+- THEN `tally total` in that directory prints `Total: 0.00` and exits 0
 
-### Requirement: Usage
+### Count flag
+- WHEN `tally add 5` and `tally add 2.5` ran in a directory
+- THEN `tally total --count` in that directory prints `Total: 7.50` and `Entries: 2` on the next line, and exits 0
 
-`tally --help` SHALL print the usage line and exit 0; any unknown command SHALL print the usage line and exit 2.
+### Help
+- WHEN `tally --help` runs
+- THEN it prints `usage: tally add <amount> | tally total [--count]` and exits 0
 
-#### Scenario: Help
+### Unknown command
+- WHEN `tally frobnicate` runs
+- THEN it prints a line starting with `usage:` and exits 2
 
-- **WHEN** `tally --help` runs
-- **THEN** it prints `usage: tally add <amount> | tally total [--count]` and exits 0
+## Key decisions
 
-#### Scenario: Unknown command
+### D1: Read the option from the arguments after `total`
+`bin/tally.js` destructures a third argument and, when it equals `--count`, prints `Entries: <load().length>` after the sum.
+Alternative: a parsing library - lost, one flag does not need one.
 
-- **WHEN** `tally frobnicate` runs
-- **THEN** it prints a line starting with `usage:` and exits 2
-MD
-
-cat > "$change/design.md" <<'MD'
-# Design
-
-## Context
-
-`bin/tally.js` is the only entry point (`bin/tally.js:20`): it branches on the first argument (`add`, `total`, else the usage line held in the constant `USAGE`, `bin/tally.js:6`) and loads the ledger with `load()` (`bin/tally.js:9`). Tests run the binary in a temporary directory (`test/total.test.js`).
-
-## Goals / Non-Goals
-
-**Goals:** `tally total --count`; the usage line names it.
-
-**Non-Goals:** other options; changing the ledger format.
-
-## Decisions
-
-### D1. Read the option from the arguments after `total`
-
-`bin/tally.js` destructures a third argument and, when it equals `--count`, prints `Entries: <load().length>` after the sum. Alternative: a parsing library - lost, one flag does not need one.
-
-### D2. The usage line is `USAGE`
-
+### D2: The usage line is `USAGE`
 `USAGE` becomes `usage: tally add <amount> | tally total [--count]`; both the help and the unknown-command path print it.
 
-## Risks / Trade-offs
+### Risks
 
-- [An unknown option after `total` is ignored] -> out of scope; no requirement names it.
-
-## Open Questions
-
-None.
+- [An unknown option after `total` is ignored] -> out of scope; no scenario names it.
 MD
 
+cat > "$run/explore/design.md" <<'MD'
+---
+question: What code does count-entries touch?
+summary: bin/tally.js is the only entry point; total and the usage line live there.
+stage: design
+files: [bin/tally.js, test/total.test.js, package.json]
+---
+# Explore: count-entries
+
+## Touches
+- `bin/tally.js:13` the only entry point: it branches on the first argument (`add`, `total`, else the usage line).
+- `bin/tally.js:6` the constant `USAGE`, printed by `--help` (exit 0) and by an unknown command (exit 2).
+- `bin/tally.js:9` `load()` reads `ledger.json`, `[]` when it is missing.
+
+## Patterns
+- ES modules (`package.json:4` `"type": "module"`).
+
+## Tests
+- `npm test` runs `node --test` (`package.json:6`); `test/total.test.js:10` runs the binary in a temporary directory.
+
+## Gaps
+- No `--count` option; the usage line does not name it.
+
+## Unsure
+- None.
+MD
+
+printf '# Scope log: count-entries\n\nAppend only. An AC changes only through an entry By: user.\n' > "$run/scope-log.md"
+printf 'Gate: approved\nBy: user\n' > "$run/design/gate.md"
+
 git init --quiet --initial-branch=main
+
+# The issue as GitHub holds it after the design gate, and its local copy (run-issue.sh).
+mkdir -p .git/bdk-eval/issues
+node -e '
+const fs = require("node:fs");
+const body = fs.readFileSync(".bdk/runs/count-entries/issue.md", "utf8");
+const issue = { number: 7, title: "Count the entries of the ledger", state: "OPEN", url: "https://github.com/acme/tally/issues/7", labels: [], body };
+fs.writeFileSync(".git/bdk-eval/issues/7.json", `${JSON.stringify(issue, null, 2)}\n`);
+'
+bash "$here/lib/run-issue.sh" count-entries 7
+
 git add .
-git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: tally total and the Change count-entries"
+git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: tally total"

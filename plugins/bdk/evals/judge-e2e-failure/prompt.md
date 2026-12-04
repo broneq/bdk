@@ -1,5 +1,5 @@
 ---
-description: "judge levels both e2e-check findings of round 1 of add-total blocker: the proposal promises that tally total refuses a broken ledger, the delta says so only for a ledger that is not JSON or not an array, and the product crashes on [\"abc\"] and prints Total: 6.00 for [true, 5] (#391)."
+description: "judge levels both e2e-check findings of round 1 of add-total blocker: the proposal of issue 1 promises that tally total refuses a broken ledger, its scenarios and key decisions say so only for a ledger that is not JSON or not an array, and the product crashes on [\"abc\"] and prints Total: 6.00 for [true, 5] (#391)."
 tags: [block]
 max_turns: 40
 allowed_tools: [Read, Glob, Grep, Skill, Bash]

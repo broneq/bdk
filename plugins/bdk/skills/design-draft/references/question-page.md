@@ -14,7 +14,7 @@ Write every word a reader sees (title, headings, context, options, consequences,
 
 One card per open decision: the `data-lavish-question` wrapper of the `input` playbook, with the decision as its heading and three sections, each an element marked `data-bdk-section` with a heading in the page's language:
 
-1. `data-bdk-section="context"`: why this is a question. What the proposal (or the issue it tracks) says about it, or that it says nothing, and what the code does today, with at least one `file:line` of code the decision touches. When the project has no code for it yet, say so and name the nearest code it will sit next to.
+1. `data-bdk-section="context"`: why this is a question. What the proposal (or the source issue) says about it, or that it says nothing, and what the code does today, with at least one `file:line` of code the decision touches. When the project has no code for it yet, say so and name the nearest code it will sit next to.
 2. `data-bdk-section="options"`: every option, the recommended one first and checked, each as a radio input with a label and its consequences: what it costs, what it risks, what it leaves uncovered and what it breaks. Name each of the four, or say "none" for it. Concrete, in the project's terms ("one more file read per export", "every caller of `formatCents` changes"), never "could be a concern".
 3. `data-bdk-section="recommendation"`: the recommended option and the reason, tied to the proposal, the code or a project rule (name the rule's id).
 

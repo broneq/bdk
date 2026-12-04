@@ -14,7 +14,7 @@ import { readPartFiles } from "../store/parts.ts";
 /** What the plan slice needs from the OS: the configuration's and the file system. */
 export type PlanDeps = ConfigDeps;
 
-const MISSING = { settings: ".bdk/settings.yaml", openspec: "openspec/" } as const;
+const MISSING = { settings: ".bdk/settings.yaml" } as const;
 
 function limits(deps: PlanDeps): Limits {
   const config = loadConfig(deps);

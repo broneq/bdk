@@ -29,7 +29,7 @@ Done when you know the Change (or the session) and its run directory `.bdk/runs/
 
 ## 2. Count with `bdk diagnostics report`
 
-Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" diagnostics report <change>`, adding `--session <id>` for a session id and `--transcripts <dir>` when the arguments give one. It finds every session of the Change in Claude Code's transcripts and prints, with a `<file>:<line>` citation for each:
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" diagnostics report <change>`, adding `--session <id>` for a session id and `--transcripts <dir>` when the arguments give one. It finds every session of the Change in Claude Code's transcripts (a session that names `.bdk/runs/<change>/`) and prints, with a `<file>:<line>` citation for each:
 
 - per session: start, end, wall time, and the host's cost (`cost-state`), or `$?` when the session had not ended;
 - per model, per stage (one per `Skill` call of the main conversation) and per agent: wall time, turns, tool calls, errors, tokens, and the cost share;

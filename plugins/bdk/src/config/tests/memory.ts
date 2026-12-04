@@ -29,4 +29,3 @@ export const ROOT = "/work/app";
 export const GLOBAL = "/home/me/.config/bdk/settings.yaml";
 export const PROJECT = `${ROOT}/.bdk/settings.yaml`;
 export const LOCAL = `${ROOT}/.bdk/settings.local.yaml`;
-export const OPENSPEC = `${ROOT}/openspec/config.yaml`;

@@ -141,12 +141,13 @@ describe("bin/bdk", () => {
         current: "v3-1-demo",
       }),
     );
-    write("openspec/changes/v3-1-demo/proposal.md", "# Proposal\n");
-    write("openspec/changes/v3-1-demo/design.md", "# Design\n");
+    write(
+      ".bdk/runs/v3-1-demo/issue.md",
+      "## Proposal\n\n## Acceptance scenarios\n\nNone.\n\n## Key decisions\n",
+    );
     write(".bdk/runs/v3-1-demo/design/verify-1.md", "Verdict: FAIL\n");
     const { status, stdout, stderr } = bdk(join(plugin, "bin", "bdk"), ["run", "status", "--json"]);
     rmSync(join(elsewhere, ".bdk"), { recursive: true });
-    rmSync(join(elsewhere, "openspec"), { recursive: true });
     expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
     expect(JSON.parse(stdout)).toEqual({
       mode: "interactive",
@@ -166,24 +167,6 @@ describe("bin/bdk", () => {
       parts: [],
       warnings: [],
     });
-  });
-
-  it("installs the schema shipped next to the bundle into the working directory", () => {
-    const shipped = join(PLUGIN, "openspec", "schemas", "bdk");
-    cpSync(join(PLUGIN, "openspec"), join(plugin, "openspec"), { recursive: true });
-    const { status, stdout, stderr } = bdk(join(plugin, "bin", "bdk"), ["openspec", "install"]);
-    const installed = join(elsewhere, "openspec", "schemas", "bdk");
-    const same = ["schema.yaml", "templates/part.md"].map(
-      (path) =>
-        readFileSync(join(installed, path), "utf8") === readFileSync(join(shipped, path), "utf8"),
-    );
-    rmSync(join(elsewhere, "openspec"), { recursive: true });
-    rmSync(join(plugin, "openspec"), { recursive: true });
-    expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
-    expect(stdout).toMatch(
-      /^Installed the BDK OpenSpec schema in openspec\/schemas\/bdk: \d+ added/,
-    );
-    expect(same).toEqual([true, true]);
   });
 
   it("exits 3 with one repair line when the bundle is missing", () => {
@@ -220,7 +203,6 @@ describe("bin/bdk config", () => {
     const dir = project({
       ".bdk/settings.yaml": "languages: [typescript]\n",
       ".bdk/settings.local.yaml": "execution:\n  lead: foreground\n",
-      "openspec/config.yaml": "schema: spec-driven\n",
       "src/deep/.keep": "",
     });
     const { status, stdout, stderr } = config(join(dir, "src", "deep"), ["show"]);
@@ -241,7 +223,6 @@ describe("bin/bdk config", () => {
   it("rejects an invalid value naming its key, and sets a valid one", () => {
     const dir = project({
       ".bdk/settings.yaml": "plan:\n  part:\n    max-files: many\n",
-      "openspec/x": "",
     });
     const checked = config(dir, ["check"]);
     expect(checked.status).toBe(1);

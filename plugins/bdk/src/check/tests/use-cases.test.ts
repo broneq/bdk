@@ -55,7 +55,6 @@ function project(
 ) {
   const files = memory({
     [`${ROOT}/.bdk/settings.yaml`]: settings,
-    [`${ROOT}/openspec/config.yaml`]: "schema: spec-driven\n",
     [`${ROOT}/${RUN}/state.json`]: "{}",
   });
   const git = fakeGit(answers);

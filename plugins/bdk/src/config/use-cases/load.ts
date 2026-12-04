@@ -11,7 +11,7 @@ import type { Settings } from "../domain/settings.ts";
 import { DEFAULT_LAYER, validate } from "../domain/validate.ts";
 import type { Problem } from "../domain/validate.ts";
 import type { Files } from "../../shared/fs/index.ts";
-import { findRoot, hasOpenSpec, readLayers } from "../store/layers.ts";
+import { findRoot, readLayers } from "../store/layers.ts";
 
 /** What the config slice needs from the OS; `main.ts` passes it in. */
 export interface ConfigDeps {
@@ -21,7 +21,7 @@ export interface ConfigDeps {
   readonly env: Readonly<Record<string, string | undefined>>;
 }
 
-export type Missing = "settings" | "openspec";
+export type Missing = "settings";
 
 export interface Loaded {
   readonly root: string;
@@ -39,7 +39,6 @@ export function load(deps: ConfigDeps): Loaded {
   const { files, layers, problems: unparsed } = readLayers(deps.files, deps, root);
   const missing: Missing[] = [];
   if (!files.some((file) => file.layer === "project" && file.present)) missing.push("settings");
-  if (!hasOpenSpec(deps.files, root)) missing.push("openspec");
   const { problems, settings } = validate(layers, closest);
   const all = [...unparsed, ...problems];
   return {

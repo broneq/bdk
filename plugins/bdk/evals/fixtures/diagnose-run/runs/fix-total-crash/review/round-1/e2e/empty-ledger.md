@@ -1,7 +1,6 @@
 Result: pass
-Requirement: Total
-Scenario: Empty ledger
-Spec: openspec/changes/fix-total-crash/specs/tally/spec.md:9
+Scenario: Empty ledger (baseline)
+Spec: README.md
 Item: cli (cli)
 
 ## Steps

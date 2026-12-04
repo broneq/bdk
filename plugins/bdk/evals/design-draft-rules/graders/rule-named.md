@@ -1,5 +1,5 @@
 ---
 type: regex
-target: { source: file, path: openspec/changes/add-csv-export/design.md }
-pattern: '\bIO-1\b'
+target: { source: file, path: .bdk/runs/add-csv-export/issue.md }
+pattern: '## Key decisions(?:(?!\n## )[\s\S])*?\bIO-1\b'
 ---

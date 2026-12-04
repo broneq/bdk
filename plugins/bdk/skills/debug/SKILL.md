@@ -1,8 +1,8 @@
 ---
 name: debug
-description: 'Fixes a reported bug end to end - diagnose-bug reproduces it on the product and writes a one-part fix Change, a gate (policy.gates.design) approves the fix, commit puts the Change on its branch, /bdk:execute builds it test-first (the reproduction test red, the fix, green, conform), and /bdk:auto-review reviews the fix Change; writes debug/result.md under .bdk/runs and resumes from the files. Use when the user reports a bug, an error message, a traceback, steps to reproduce or unexpected behaviour and wants it fixed, or asks to debug something - also when the fix may turn out to be one line: a reported symptom is diagnosed and fixed with a test, not edited directly.'
+description: 'Fixes a reported bug end to end - diagnose-bug reproduces it on the product and writes a one-part fix Change (its issue and plan part), a gate (policy.gates.design) approves the fix and syncs the issue, the fix gets its own branch, /bdk:execute builds it test-first (the reproduction test red, the fix, green, conform), and /bdk:auto-review reviews the fix Change; writes debug/result.md under .bdk/runs and resumes from the files. Use when the user reports a bug, an error message, a traceback, steps to reproduce or unexpected behaviour and wants it fixed, or asks to debug something - also when the fix may turn out to be one line: a reported symptom is diagnosed and fixed with a test, not edited directly.'
 argument-hint: "[<bug report> | <issue> | <change>]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git branch *) Bash(git switch *) Bash(git log *) Read Write Glob Grep Skill Agent SendMessage ToolSearch AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git branch *) Bash(git switch *) Bash(git log *) Read Write Edit Glob Grep Skill Agent SendMessage ToolSearch AskUserQuestion
 ---
 
 Current BDK configuration of this project:
@@ -13,16 +13,15 @@ Arguments: $ARGUMENTS
 
 # Debug
 
-Fix a reported bug the way any Change is built: reproduced and diagnosed first, then built test-first, then reviewed. You compose blocks and stages and apply the gate; you never do their work. Do not reproduce, read code for a cause, write or edit a test, code or the Change, write a commit message, or review anything yourself. The only files you write are `.bdk/runs/<change>/debug/gate.md` and `.bdk/runs/<change>/debug/result.md`. Run each command on its own, without `;`, `&&` or pipes.
+Fix a reported bug the way any Change is built: reproduced and diagnosed first, then built test-first, then reviewed. You compose blocks and stages and apply the gate; you never do their work. Do not reproduce, read code for a cause, write or edit a test, code or the Change, write a commit message, or review anything yourself. The only files you write are `.bdk/runs/<change>/debug/gate.md`, `debug/gate-comment.md` and `debug/result.md`, and `issue.md` only to merge a body changed on the tracker (step 4). Run each command on its own, without `;`, `&&` or pipes.
 
 The blocks and stages, each invoked with the Skill tool and followed to its end:
 
-- **diagnose-bug** `<report> [--name <change>]`: reproduces the bug, finds the root cause, writes the fix Change and `debug/diagnosis.md`.
-- **commit** `only openspec/changes/<change>/: the fix Change <change>`.
+- **diagnose-bug** `<report> [--name <change>]`: reproduces the bug, finds the root cause, writes the fix Change (`issue.md` and `plan/parts/01.md` under `.bdk/runs/<change>/`, the issue created on the tracker when the report was not one) and `debug/diagnosis.md`.
 - **execute** `<change>`: a `bdk:lead` builds the part (the reproduction test seen red, the fix, the test green, conform) and commits it; writes `execute/result.md`.
 - **auto-review** `<change>`: review rounds of the fix Change, triage, fixes; writes `review/result.md`.
 
-**A block's end is not the run's end.** `diagnose-bug` and `commit` end with their own reply, written for a user who ran them alone. Inside `/bdk:debug` that reply ends the block only: give it in a line or two at most, and go on with the next step in the same turn. Stop only where this skill says to stop.
+**A block's end is not the run's end.** `diagnose-bug` ends with its own reply, written for a user who ran it alone. Inside `/bdk:debug` that reply ends the block only: give it in a line or two at most, and go on with the next step in the same turn. Stop only where this skill says to stop.
 
 `execute` and `auto-review` may start their lead in the background and end the turn; their result arrives as a notification. When it has arrived and the stage has replied, come back here and go on with the next step: the files say where you are.
 
@@ -47,7 +46,7 @@ Done when you hold the report or the Change, the gate setting and the base.
 | 1 | no `R/debug/diagnosis.md` | step 3 |
 | 2 | `diagnosis.md` not `Status: ready` | step 3's outcome for that status |
 | 3 | no `R/debug/gate.md` | step 4 |
-| 4 | `git status --porcelain -- openspec/changes/<change>/` lists files | step 5 |
+| 4 | `git branch --show-current` prints the base or nothing | step 5 |
 | 5 | no `R/execute/result.md`, or it is not `Status: done` | step 6 |
 | 6 | no `R/review/result.md` | step 7 |
 | 7 | otherwise | step 8 |
@@ -60,19 +59,19 @@ Run **diagnose-bug** with the report (and `--name <change>` when given). It may 
 
 - `Status: ready`: step 4, without ending your turn.
 - `Status: not-reproduced`: stop. Reply that the bug did not reproduce, what was run (`debug/reproduction.md`), and what would help; nothing was changed.
-- `Status: too-large`: stop. Reply with the root cause and that the fix Change holds the proposal, the spec delta and `design.md` but needs the pipeline: `/bdk:design <change>`, then `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`.
+- `Status: too-large`: stop. Reply with the root cause and that the fix Change holds the issue's proposal, the reproduction scenario and the key decisions but needs the pipeline: `/bdk:design <change>`, then `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`.
 - `Status: blocked` or no file: stop with its reason and `/bdk:debug <change>` to retry once the cause is known.
 
 Done when the diagnosis is ready, or you stopped.
 
 ## 4. Gate
 
-Read `R/debug/diagnosis.md` and the part `openspec/changes/<change>/plan/parts/01.md` (its goal and tasks).
+Read `R/debug/diagnosis.md` and the part `R/plan/parts/01.md` (its goal and tasks).
 
 - `policy.gates.design: auto`: approve without asking.
 - `manual`: ask with one `AskUserQuestion` call (load it with `ToolSearch` query `select:AskUserQuestion` when it is listed only by name), header `Fix gate`: fix `<change>` as diagnosed? Name the root cause, the reproduction scenario, the part's tasks, and each `Related:` line of the diagnosis as not fixed by this Change. Options: `Fix` (recommended) and `Stop` (the user says what to change in a note or in "Other").
   - Fix: approved.
-  - Stop, or a change requested: write nothing, commit nothing; reply that the fix Change is left for review (`openspec/changes/<change>/`) and that `/bdk:debug <change>` continues after the user's edits or approval. End your turn.
+  - Stop, or a change requested: write nothing, sync nothing; reply that the fix Change is left for review (`R/issue.md`, `R/plan/parts/01.md`) and that `/bdk:debug <change>` continues after the user's edits or approval. End your turn.
   - When `AskUserQuestion` is not available: ask in your reply, naming the same, and end your turn without the gate file. When the user approves in the conversation, write it then.
 
 On approval write `R/debug/gate.md`:
@@ -83,15 +82,22 @@ By: user
 Diagnosis: debug/diagnosis.md
 ```
 
-`By:` is `user`, or `policy.gates.design auto`. Done when the gate file exists, or you asked and ended your turn.
+`By:` is `user`, or `policy.gates.design auto`. Then write `R/debug/gate-comment.md` (`Fix approved by <By:>.`, the root cause and the reproduction scenario's name) and put the approved spec on the issue:
+
+`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --comment-file .bdk/runs/<change>/debug/gate-comment.md`
+
+- `env/body-changed`: merge `R/issue.remote.md` into `R/issue.md` with Edit (keep the run's edits, take the tracker's other edits), and run the same command again.
+- `env/tracker-not-github`: put the body and the comment on the issue as `tracker.instructions` of the configuration say.
+- Any other error: quote it, and say that `/bdk:close` syncs the body later; go on.
+
+Done when the gate file exists and the issue is synced, or you asked and ended your turn.
 
 ## 5. Put the Change on its branch
 
 1. `git branch --show-current`. When it prints the base or nothing, run `git switch -c <change>`: the fix's commits never land on the base. When that branch exists already, stop and name it: `/bdk:debug` runs on the fix's own branch then. On any other branch, stay: the fix belongs to that branch.
-2. Run **commit** with the arguments `only openspec/changes/<change>/: the fix Change <change>`.
-3. `git status --porcelain` must print nothing now; otherwise stop and name what is left, since `execute` needs a clean tree.
+2. `git status --porcelain` must print nothing; otherwise stop and name what is left, since `execute` needs a clean tree. The fix Change itself is under the ignored `.bdk/runs/`.
 
-Done when the Change is committed on the fix's branch and the tree is clean.
+Done when you are on the fix's branch and the tree is clean.
 
 ## 6. Build the fix
 
@@ -121,9 +127,9 @@ Status: done
 - Root cause: bin/tally.js:15 `add` stores the text, so `total` sums strings
 
 ## Fix
-- Test: tally / Requirement: Total / Scenario: Total after an add -> test/tally.test.js; red seen; green seen
+- Test: Scenario: Total after an add -> test/tally.test.js; red seen; green seen
 - Changed files: bin/tally.js, test/tally.test.js
-- Commits: 3f2c1a0 fix(tally): store parsed amounts; 9b1e7d2 docs(openspec): fix Change fix-total-crash
+- Commits: 3f2c1a0 fix(tally): store parsed amounts
 
 ## Review
 - Status: done
@@ -148,4 +154,4 @@ Done when the result exists and its first line is the status.
 
 ## 9. Reply
 
-Reply with the status line, the result path, the root cause in one line, each related defect as not fixed, the reproduction test and whether it was seen red then green, and the review outcome. On `Status: done` name the next step `/bdk:close <change>`, which checks the specs, archives the Change and opens the pull request; on `Status: blocked` each blocker with its command. Never say the bug is fixed while the part or the review is blocked.
+Reply with the status line, the result path, the root cause in one line, each related defect as not fixed, the reproduction test and whether it was seen red then green, and the review outcome. On `Status: done` name the next step `/bdk:close <change>`, which checks the product against the issue, opens the pull request and closes the issue; on `Status: blocked` each blocker with its command. Never say the bug is fixed while the part or the review is blocked.

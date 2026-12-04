@@ -4,8 +4,8 @@
 //
 // `pnpm run` puts the workspace `node_modules/.bin` directories first on PATH, and a run inherits
 // them. A pnpm shim there points into `node_modules/.pnpm/`, which the run's sandbox cannot read
-// under the home directory, so a case calling `openspec` would fail. The run gets PATH without
-// them and finds a global `openspec` instead.
+// under the home directory, so a case calling a tool through such a shim would fail. The run gets
+// PATH without them and finds the global tools instead.
 //
 // The sandbox also denies reads under /Users except the directories on PATH, so the shell
 // prefix of the `git` host workaround (CLAUDE_CODE_SHELL_PREFIX) is unreadable in a run unless
@@ -15,14 +15,11 @@
 // clean HOME of the README's host limits. The sandbox denies that request and reports it in the
 // command's output although the command worked, so the run gets the check off.
 import { spawnSync } from "node:child_process";
-import { accessSync, constants, realpathSync } from "node:fs";
-import { homedir } from "node:os";
-import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(import.meta.dirname, "..");
 const CLAUDE = join(ROOT, "..", "..", "node_modules", ".bin", "claude");
-const README = "evals/README.md, Host limits";
 
 /**
  * PATH without any `node_modules/.bin` directory, every other entry kept in its order, and the
@@ -46,37 +43,8 @@ export function runEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   };
 }
 
-/** Why a run cannot start `openspec` from this PATH, or undefined when it can. */
-export function openspecWarning(path: string, home: string): string | undefined {
-  const found = path
-    .split(delimiter)
-    .filter((entry) => entry !== "")
-    .map((entry) => join(resolve(entry), "openspec"))
-    .find(executable);
-  if (found === undefined) {
-    return `warning: no openspec on PATH; cases that call openspec will fail. Install @fission-ai/openspec globally outside your home directory (${README}).`;
-  }
-  const real = realpathSync(found);
-  const fromHome = relative(realpathSync(home), real);
-  if (fromHome.split(sep)[0] !== ".." && !isAbsolute(fromHome)) {
-    return `warning: openspec on PATH (${real}) lies under your home directory, which a run cannot read; cases that call openspec will fail (${README}).`;
-  }
-  return undefined;
-}
-
-function executable(file: string): boolean {
-  try {
-    accessSync(file, constants.X_OK);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const env = runEnv(process.env);
-  const warning = openspecWarning(env.PATH ?? "", homedir());
-  if (warning !== undefined) console.error(warning);
   const { status, error } = spawnSync(
     CLAUDE,
     ["plugin", "eval", ".", "--scaffold", ...process.argv.slice(2)],

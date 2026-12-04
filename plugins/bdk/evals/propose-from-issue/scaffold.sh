@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# tiny-ledger configured for BDK, plus issue 42 and the offline gh stand-in (fixtures/bin/gh) in
-# .git/bdk-eval/, which the run reaches through the relative PATH entry .git/bdk-eval/bin.
+# tiny-ledger configured for BDK (the GitHub tracker acme/tiny-ledger), plus issue 42 and the
+# offline gh stand-in (fixtures/bin/gh) in .git/bdk-eval/, which the run reaches through the
+# relative PATH entry .git/bdk-eval/bin.
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/tiny-ledger-bdk.sh"
 

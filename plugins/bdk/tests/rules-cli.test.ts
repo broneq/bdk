@@ -45,7 +45,6 @@ beforeAll(async () => {
   );
   write(join(project, ".bdk", "settings.local.yaml"), "rules:\n  BDK-CQ-4: {enabled: false}\n");
   write(join(project, "docs", "ui-1.md"), "---\ntitle: UI\n---\n\nUse the design tokens.\n");
-  write(join(project, "openspec", "config.yaml"), "schema: spec-driven\n");
 });
 
 afterAll(() => {

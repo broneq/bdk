@@ -22,7 +22,7 @@ function diagram(changes: Partial<DrawnDiagram> = {}): DrawnDiagram {
 }
 
 const page = "docs/bdk/concepts/x.md";
-const flowchart = { line: 3, code: "flowchart TB\n  A -->|archived, openspec/ uncommitted| B" };
+const flowchart = { line: 3, code: "flowchart TB\n  A -->|PR opened, issue still open| B" };
 const sequence = {
   line: 20,
   code: [
@@ -65,7 +65,7 @@ describe("diagramProblems: fit", () => {
   });
 
   it("fails a diagram it cannot measure, with no fit or label findings", () => {
-    const labels = [{ text: "archived, openspec/ uncommitted", lines: 2 }];
+    const labels = [{ text: "PR opened, issue still open", lines: 2 }];
     expect(
       diagramProblems(
         page,
@@ -98,16 +98,16 @@ describe("diagramProblems: fit", () => {
 describe("diagramProblems: label lines", () => {
   it("passes a flowchart label drawn on the lines its author wrote", () => {
     const labels = [
-      { text: "archived, openspec/ uncommitted", lines: 1 },
+      { text: "PR opened, issue still open", lines: 1 },
       { text: "Agent bdk:implementer<br/>/bdk:implement-part", lines: 2 },
     ];
     expect(diagramProblems(page, [flowchart], [diagram({ labels })])).toEqual([]);
   });
 
   it("names a flowchart label Mermaid broke into more lines than its source has", () => {
-    const labels = [{ text: "archived, openspec/ uncommitted", lines: 2 }];
+    const labels = [{ text: "PR opened, issue still open", lines: 2 }];
     expect(diagramProblems(page, [flowchart], [diagram({ labels })])).toEqual([
-      'docs/bdk/concepts/x.md:3: label "archived, openspec/ uncommitted" shows 2 lines, its source 1',
+      'docs/bdk/concepts/x.md:3: label "PR opened, issue still open" shows 2 lines, its source 1',
     ]);
   });
 

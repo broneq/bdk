@@ -21,7 +21,6 @@ let project: string;
 
 beforeEach(() => {
   project = mkdtempSync(join(tmpdir(), "bdk-check-"));
-  mkdirSync(join(project, "openspec"));
   mkdirSync(join(project, RUN), { recursive: true });
 });
 

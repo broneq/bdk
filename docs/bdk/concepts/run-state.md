@@ -1,6 +1,6 @@
 # Run state and artifacts - the files every stage writes and reads
 
-Every step writes a file, so a stage can resume and a later stage can read an earlier one. This page shows what lands in `openspec/changes/<change>/` and `.bdk/runs/<change>/`, who writes it and who reads it.
+Every step writes a file, so a stage can resume and a later stage can read an earlier one. This page shows what lands in `.bdk/runs/<change>/`, who writes it and who reads it.
 
 Notation in the diagrams: see the [glossary](./glossary.md#notation-in-the-diagrams).
 
@@ -13,34 +13,35 @@ BDK keeps no memory between commands: everything a later step needs is a file. T
 - **One writer per file.** Every file has one writer (the findings log has many, but each only appends), so parallel agents never overwrite each other, and the state of a Change is never the guess of one agent.
 - **A record of why.** Verifier reports, gate files, the findings log and the results keep what was checked, what was decided and by whom (you, or a setting); `/bdk:run`'s final report and the pull request body are built from them.
 
-`openspec/changes/<change>/` is the Change itself and is committed with it. `.bdk/runs/` is run state: git-ignored, local to your checkout.
+The spec of a Change is its issue in the tracker ([tracker specs](./tracker-specs.md)); `issue.md` is the run's local copy of its body. Everything under `.bdk/runs/` is git-ignored, local to your checkout: nothing of the spec is committed, and the pull request carries the code.
+
+A stage called without a Change name takes the `current` Change of `run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`; with none or several, it names what it found and stops.
 
 ## Where files live
 
 ```text
-openspec/changes/<change>/            C - committed with the Change
-  .openspec.yaml                      propose (skip_specs for no-behaviour Changes)
-  proposal.md                         propose / /bdk:diagnose-bug
-  scope-log.md                        propose, /bdk:design-draft (append only)
-  specs/<capability>/spec.md          /bdk:design-draft / /bdk:diagnose-bug
-  design.md                           /bdk:design-draft / /bdk:diagnose-bug
-  plan/parts/NN.md                    /bdk:plan-draft / /bdk:diagnose-bug (01 only)
-openspec/changes/archive/<date>-<change>/   openspec archive, in /bdk:close
-openspec/specs/<capability>/spec.md   main specs: openspec archive merges the deltas
-
 .bdk/runs/                            git-ignored run state
   run.json                            /bdk:run (only writer)
   <change>/                           R
     state.json                        execute lead (only writer)
-    source/issue.md                   propose (the source, word for word)
-    issue.md, issue.json              bdk tracker (the local copy of the change's issue)
+    issue.md                          bdk tracker; propose writes ## Proposal,
+                                      /bdk:design-draft the scenarios and key decisions
+                                      (/bdk:diagnose-bug all three for a bug)
+    issue.json                        bdk tracker (only writer)
     issue.remote.md                   bdk tracker sync (GitHub's body, on a conflict)
+    source/issue.md                   propose (the source, word for word)
+    source/proposal.md                propose or /bdk:diagnose-bug without an issue
+                                      (the body of the new issue)
+    scope-log.md                      propose, /bdk:design-draft (append only)
     explore/index.md                  propose, /bdk:design
     explore/propose-recon.md          /bdk:recon (in propose)
     explore/design.md                 explore
     design/intent.html                /bdk:design-draft (intent page mode)
     design/verify-N.md                /bdk:verify-design
-    design/gate.md                    /bdk:design
+    design/split.json, sub-<key>.md   /bdk:design-draft (a proposed split)
+    design/gate.md                    /bdk:design (of a sub-issue: at its parent's split)
+    design/gate-comment.md            /bdk:design (the gate summary on the issue)
+    plan/parts/NN.md                  /bdk:plan-draft / /bdk:diagnose-bug (01 only)
     plan/verify-N.md                  /bdk:verify-plan
     execute/part-NN.md                /bdk:implement-part
     execute/conform-NN.md             /bdk:conform-part
@@ -60,13 +61,14 @@ openspec/specs/<capability>/spec.md   main specs: openspec archive merges the de
     review/round-N/fixes/result.md    execute lead (fix pass)
     review/result.md                  /bdk:auto-review
     close/spec-conformance.md         /bdk:spec-conformance
-    close/pr-body.md, pr.md           /bdk:close
+    close/pr-body.md, comment.md, pr.md   /bdk:close
     debug/reproduction.md, diagnosis.md, scratch/   /bdk:diagnose-bug
-    debug/gate.md, result.md          /bdk:debug
+    debug/gate.md, gate-comment.md, result.md   /bdk:debug
     diagnostics.md                    /bdk:diagnose-run (after the run)
   setup/project-map.md                /bdk:explore-project (in /bdk:setup)
   pr-<N>/                             /bdk:pr-review
-    pr.md, previous.json (--verify), result.md, worktree/, review/round-k/{groups.json, previous.json, findings.jsonl, review.md, review.json, posted.md}
+    pr.md, previous.json (--verify), result.md, worktree/,
+    issue.md, issue.json (bdk tracker fetch of the linked issue), review/round-k/{groups.json, previous.json, findings.jsonl, review.md, review.json, posted.md}
 ```
 
 ## Who reads each file later, and why
@@ -76,15 +78,19 @@ openspec/specs/<capability>/spec.md   main specs: openspec archive merges the de
 | `run.json` | `/bdk:run` only | `/bdk:run` to continue the queue, `bdk run status`, `/bdk:execute`, `/bdk:auto-review` and `/bdk:close` to check the queued stage | the queue and its current Change | `/bdk:run` without arguments asks what to run; the stages skip their queue check |
 | `state.json` | the execute lead only | the lead on a restart, `bdk run status` | each part's status (`pending`, `done`, `blocked`) and attempts, and each started wave's base commit and wave check status | every part counts as pending again, so the next `/bdk:execute` builds the done parts again too |
 | `setup/project-map.md` | `/bdk:explore-project` | `/bdk:setup` | how the project builds, tests and runs: rules, hooks, wrappers, suite setup, side effects, CI | rewritten by the next `/bdk:setup` run |
-| `source/issue.md` | `/bdk:propose`, once | `/bdk:recon`, `/bdk:design-draft`, every verifier (`/bdk:verify-design`, `/bdk:verify-plan`, `/bdk:review-integration`, `/bdk:spec-conformance`) | the issue or intent word for word: the reference the `## Acceptance` of `proposal.md` is checked against | the verifiers check against `## Acceptance` and `scope-log.md` alone |
-| `issue.md`, `issue.json`, `issue.remote.md` | `bdk tracker` (`issue.md` also the run, which edits it) | `bdk tracker sync` and `bdk tracker split`, the stages that work from the spec | the local copy of the change's issue and the base a write is compared against ([tracker specs](./tracker-specs.md#the-local-copy)) | the next `bdk tracker sync` stops with `env/no-local-copy`: fetch the issue again |
+| `source/issue.md` | `/bdk:propose`, once | `/bdk:recon`, `/bdk:design-draft`, every verifier (`/bdk:verify-design`, `/bdk:verify-plan`, `/bdk:review-integration`, `/bdk:spec-conformance`) | the issue or intent word for word: the reference the `### Acceptance` of `issue.md` is checked against | the verifiers check against `### Acceptance` and `scope-log.md` alone |
+| `issue.md` | `bdk tracker fetch` or `bdk tracker create`; then `/bdk:propose` (`## Proposal`), `/bdk:design-draft` (`## Acceptance scenarios`, `## Key decisions`), a fix part that corrects a scenario | every stage after propose, `bdk run status` (which sections exist), `bdk tracker sync` (the body it writes back) | the spec of the Change: the issue body the run works from and edits in place ([tracker specs](./tracker-specs.md)) | `bdk run status` puts the Change back to propose; `bdk tracker fetch` brings back the body the tracker holds, without the edits not synced yet |
+| `issue.json`, `issue.remote.md` | `bdk tracker` only | `bdk tracker sync` and `bdk tracker split`, `/bdk:close` (the issue number) | what the tracker held at the last read or write, the base a write is compared against, and the tracker's body on a conflict ([tracker specs](./tracker-specs.md#the-local-copy)) | the next `bdk tracker sync` stops with `env/no-local-copy`: fetch the issue again |
 | `scope-log.md` | `/bdk:propose`, `/bdk:design-draft` (append only) | the drafters, every verifier, the design gate, `/bdk:run`, `/bdk:close` (the `Scope changes` part of the PR body) | every change of scope with its stage, AC, before and after, why, options and who decided; an AC changes only through an entry `By: user`, and an open `By: needs-user` entry stops the Change for you | a changed AC has no record, so every verifier reports it as dropped |
 | `explore/propose-recon.md` | `bdk:explorer` (`/bdk:recon`, in propose) | propose's decision round, `/bdk:explore`, `/bdk:design-draft` | whether each conditional or unclear AC holds in the code, with `file:line`, no recommendation | the decision round has no facts; recon runs again with the next `/bdk:propose` |
-| `explore/design.md` | `/bdk:explore` | `/bdk:design-draft`, `/bdk:verify-design` | the code map the design is grounded in, with front matter (question, summary, stage, files) | not regenerated once `design.md` exists; the drafter reads the code itself |
+| `explore/design.md` | `/bdk:explore` | `/bdk:design-draft`, `/bdk:verify-design` | the code map the design is grounded in, with front matter (question, summary, stage, files) | not regenerated once `issue.md` holds `## Key decisions`; the drafter reads the code itself |
 | `explore/index.md` | `/bdk:propose`, `/bdk:design` (rewritten whole) | the drafters | one line per explore file: its question and summary, so a reader opens only the one it needs | rebuilt by the next propose or design run |
 | `design/intent.html` | `bdk:designer` (`/bdk:design-draft` in intent page mode) | you, at the design gate | every change of the intent and the AC since propose on one page: struck intent, the AC before and after, a card per change, the flow before and after; its `bdk-scope-log` meta names the last log entry it shows | written again at the next gate |
 | `design/verify-N.md`, `plan/verify-N.md` | `bdk:verifier` (a new number per pass) | `bdk run status` (the last one's `Verdict:` line), the drafter (a `FAIL` puts it in fix mode), `/bdk:plan` (needs the last design report to pass) | the check's verdict with evidence; their count is the `policy.budgets.verifier` budget | the previous report becomes the last one |
-| `design/gate.md` | `/bdk:design` only, on approval | `/bdk:design` (nothing left to run), `/bdk:run` (the design is approved) | the record of who approved which verified design, and with `Scope log: SL-n` the last scope change approved with it | the gate is asked again |
+| `design/gate.md` | `/bdk:design` only, on approval, after the tracker sync (for a sub-issue, at the parent's split, naming `Parent: <change>`) | `/bdk:design` (nothing left to run), `bdk run status` (the design is done only when it, or `debug/gate.md` of a bug fix, says `Gate: approved`), `/bdk:run`, `/bdk:plan` and the plan blocks (`Parent:` names the issue whose key decisions bind a sub-issue) | the record of who approved which verified design, and with `Scope log: SL-n` the last scope change approved with it | the gate is asked again |
+| `design/gate-comment.md`, `debug/gate-comment.md` | `/bdk:design`, `/bdk:debug`, on approval | `bdk tracker sync` (the gate summary comment on the issue) | what the gate approved, for the issue's audit trail | nothing reads it again |
+| `design/split.json` and `design/sub-<key>.md` per sub-issue | `bdk:designer` (`/bdk:design-draft`), when it proposes a split | `/bdk:verify-design`, the design gate, `bdk tracker split` on approval, `bdk run status` (once the gate approves: done, split into sub-issues), `/bdk:plan` (names the sub-issues instead), `/bdk:run` (queues them) | the sub-issues of a change too large for one pull request, with their blockers ([sub-issues](./tracker-specs.md#sub-issues)) | `bdk run status` puts the Change back to plan |
+| `plan/parts/NN.md` | `/bdk:plan-draft` (`/bdk:diagnose-bug` writes `01`) | `bdk plan check`, `/bdk:verify-plan`, the execute lead, `bdk run status` | the work in parts, one agent each ([how a plan is cut](./stages.md#how-a-plan-is-cut)) | `bdk run status` puts the Change back to plan |
 | `execute/part-NN.md` | `bdk:implementer` | the lead, `/bdk:conform-part`, the implementer's retry | what was built, the checks, a blocker with its evidence | the conformer refuses the part; a retry starts without the hint |
 | `execute/conform-NN.md` | `bdk:conformer` | the lead (commits only on `PASS`), the implementer's retry | the gate before a part's commit | the part is conformed again |
 | `execute/wave-N.md` | `bdk:implementer` repairing a red wave check | the lead (commits the repair only on `Status: done`), `/bdk:execute` (a wave blocker) | what two parts broke together and how it was repaired | the lead runs the wave check again on the next `/bdk:execute` |
@@ -97,7 +103,8 @@ openspec/specs/<capability>/spec.md   main specs: openspec archive merges the de
 | `review/round-N/review.md` | `bdk findings report` | `bdk run status`, `/bdk:auto-review` | marks the round finished | the round counts as unfinished and runs again |
 | `review/round-N/fixes/` | `/bdk:plan-fixes`, then the execute lead | `/bdk:auto-review`, the next round's grouping | the fix parts and their build | the fixes are planned again |
 | `review/result.md` | `/bdk:auto-review` only | `/bdk:close` (the review's decisions taken without the user, and deferred findings, in the PR), `/bdk:debug` | the review's outcome | the pull request body and the final report lose the review's decisions, and the body its deferred findings |
-| `close/spec-conformance.md` | `bdk:verifier` (replaced per pass) | `bdk run status`, `/bdk:close` | the check that the specs match the product before the archive | the check runs again |
+| `close/spec-conformance.md` | `bdk:verifier` (replaced per pass) | `bdk run status`, `/bdk:close` | the check that the issue's spec matches the product before the pull request | the check runs again |
+| `close/pr-body.md`, `close/comment.md` | `/bdk:close` | `gh pr create`, `bdk tracker sync` (the closing comment on the issue) | the pull request body and the issue's closing summary | written again by the next `/bdk:close` |
 | `close/pr.md` | `/bdk:close`, last | `bdk run status` (the Change is done), `/bdk:run` (done; a blocker merged) | the pull request's URL, base and branch | the Change is not done; `/bdk:close` finds the open PR again |
 | `diagnostics.md` | `bdk:analyst` (replaced per run of `/bdk:diagnose-run`) | you | where the run's time and cost went, and its waste, each cited | nothing reads it; run `/bdk:diagnose-run` again |
 
@@ -114,17 +121,17 @@ Verdict: FAIL
 Closed: M2
 
 ## Must address
-- M1 design.md "Export": streams nothing on an empty query.
+- M1 issue.md "D2": the export streams nothing on an empty query.
   Evidence: src/users/repo.ts:42
 
 ## Should consider
 - S1 ...
 
 ## Checked
-- Every spec scenario has an answer in the design.
+- Every acceptance scenario has an answer in the key decisions.
 ```
 
-- `FAIL` if and only if `Must address` holds an item; every such item has an `Evidence:` line (a file and line, a spec scenario, or a command and its output).
+- `FAIL` if and only if `Must address` holds an item; every such item has an `Evidence:` line (a file and line, an acceptance scenario, or a command and its output).
 - IDs (`M1`, `S1`) stay stable across passes over the same artifact: a later report keeps the ID of each problem still open, numbers a new one on, and lists the fixed ones under `Closed:`.
 - `Checked` names what holds, so the verdict's coverage is visible.
 
@@ -134,26 +141,28 @@ An implementer report has `## Acceptance tests` (each scenario, its test, red se
 
 ```mermaid
 flowchart TB
-  PR["/bdk:propose"] --> P[("C/proposal.md,<br/>C/scope-log.md,<br/>R/source/issue.md")]
+  PR["/bdk:propose"] --> P[("R/issue.md: Proposal,<br/>R/scope-log.md,<br/>R/source/issue.md")]
   PR -->|"/bdk:recon"| RE[("R/explore/<br/>propose-recon.md")]
   RE --> EX["/bdk:explore"]
   P --> EX
   EX --> EM[("R/explore/design.md")]
   EM --> DD["/bdk:design-draft"]
-  DD --> SD[("C/specs, C/design.md")]
+  DD --> SD[("R/issue.md: scenarios,<br/>key decisions;<br/>a split: R/design/split.json")]
   SD --> VD["/bdk:verify-design"]
   VD --> VR[("R/design/verify-N.md")]
   VR -->|"FAIL: Must address"| DD
   VR -->|"PASS"| DG["/bdk:design gate,<br/>R/design/intent.html<br/>when the scope changed"]
   DG --> GM[("R/design/gate.md<br/>Scope log: SL-n")]
-  SD --> PD["/bdk:plan-draft"]
-  PD --> PP[("C/plan/parts/NN.md")]
+  DG -->|"bdk tracker sync"| IS[("the issue")]
+  DG -.->|"split: bdk tracker split"| SUB[("sub-issues, each<br/>a run directory")]
+  GM --> PD["/bdk:plan-draft"]
+  PD --> PP[("R/plan/parts/NN.md")]
   PP --> VP["/bdk:verify-plan"]
   VP --> PV[("R/plan/verify-N.md")]
   PV -->|"FAIL: Must address"| PD
 ```
 
-Cylinders are files, boxes are the blocks that write or read them. `bdk run status` reads the last `verify-N.md` of both loops; `/bdk:run` reads `gate.md`. `source/issue.md` and `scope-log.md` are also read by `/bdk:verify-plan`, `/bdk:review-integration` and `/bdk:spec-conformance`, which check every AC against them. `design/intent.html` is written only when the log holds a change after propose.
+Cylinders are files, boxes are the blocks that write or read them. `bdk run status` reads the last `verify-N.md` of both loops and `gate.md`; `/bdk:run` reads `gate.md`. On approval the gate writes `gate-comment.md`, writes the issue back to the tracker with `bdk tracker sync`, creates the sub-issues of an approved split, and writes `gate.md` last, so a failed sync leaves the design unapproved. Each sub-issue gets its own run directory `.bdk/runs/<change>-<key>/`, fetched, with an approved `design/gate.md` naming `Parent: <change>`, so it starts at the plan. `source/issue.md` and `scope-log.md` are also read by `/bdk:verify-plan`, `/bdk:review-integration` and `/bdk:spec-conformance`, which check every AC against them. `design/intent.html` is written only when the log holds a change after propose.
 
 ## Execute
 
@@ -163,7 +172,7 @@ sequenceDiagram
   participant I as implementer
   participant F as conformer
   participant R as files in R
-  L->>R: read C/plan/parts, state.json
+  L->>R: read plan/parts, state.json
   loop each wave N, until a part<br/>or a wave is blocked
     L->>R: write state.json<br/>(wave N base)
     Note over L,R: each part of the wave in turn,<br/>in the main checkout
@@ -217,14 +226,17 @@ sequenceDiagram
   participant V as verifier
   participant FS as files
   participant G as git, GitHub
+  CL->>G: commit what is left
   CL->>V: /bdk:spec-conformance
-  V->>FS: read deltas, main specs,<br/>diff, the latest e2e/verdict.md
+  V->>FS: read issue.md, diff,<br/>the latest e2e/verdict.md
   V->>FS: write close/<br/>spec-conformance.md
   V-->>CL: Verdict line
-  CL->>G: archive, commit, push
-  CL->>FS: read decisions of proposal.md,<br/>design.md, review/result.md
+  CL->>G: push
+  CL->>FS: read issue.md, scope-log.md,<br/>review/result.md
   CL->>FS: write close/pr-body.md
   CL->>G: gh pr create
+  CL->>FS: write close/comment.md
+  CL->>G: bdk tracker sync --state closed
   CL->>FS: write close/pr.md (last)
   Note over CL,G: bdk run status: done
 ```
@@ -235,19 +247,21 @@ sequenceDiagram
 
 ```mermaid
 flowchart TB
-  R1{{"proposal.md?"}}
-  R1 -->|"yes"| R2{{"design.md and last<br/>design/verify-N.md PASS?"}}
-  R2 -->|"yes"| R3{{"plan parts and last<br/>plan/verify-N.md PASS?"}}
+  R1{{"issue.md with<br/>## Proposal?"}}
+  R1 -->|"yes"| R2{{"design/ or debug/gate.md<br/>Gate: approved?"}}
+  R2 -->|"yes"| RS{{"design/split.json?"}}
+  RS -->|"no"| R3{{"plan parts and last<br/>plan/verify-N.md PASS?"}}
   R3 -->|"yes"| R4{{"every part and<br/>every wave done<br/>in state.json?"}}
   R4 -->|"yes"| R5{{"review round with report,<br/>no undecided blocker,<br/>no fix decision<br/>in the last round?"}}
-  R5 -->|"yes"| R6{{"/bdk:spec-conformance<br/>PASS, archived,<br/>close/pr.md?"}}
-  R6 -->|"yes"| S7["done"]
+  R5 -->|"yes"| R6{{"/bdk:spec-conformance<br/>PASS and close/pr.md?"}}
+  R6 -->|"yes"| S7["done:<br/>PR opened"]
+  RS -->|"yes"| S8["done:<br/>split into sub-issues"]
   R1 -->|"no"| S1["propose"]
-  R2 -->|"no"| S2["design"]
+  R2 -->|"no"| S2["design<br/>sections, verify<br/>or gate missing"]
   R3 -->|"no"| S3["plan"]
   R4 -->|"no"| S4["execute"]
   R5 -->|"no"| S5["auto-review<br/>first-round, repeat-round,<br/>triage or fix"]
-  R6 -->|"no"| S6["close<br/>/bdk:spec-conformance,<br/>archive or pr"]
+  R6 -->|"no"| S6["close<br/>/bdk:spec-conformance<br/>or pr"]
   S1 ~~~ S2 ~~~ S3 ~~~ S4 ~~~ S5 ~~~ S6
 ```
 

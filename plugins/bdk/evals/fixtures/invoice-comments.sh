@@ -39,10 +39,7 @@ cat > .gitignore <<'TXT'
 /api-docs/
 TXT
 
-mkdir -p .bdk src bin docs/adr openspec/specs
-cat > openspec/config.yaml <<'YAML'
-schema: bdk
-YAML
+mkdir -p .bdk src bin docs/adr
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]

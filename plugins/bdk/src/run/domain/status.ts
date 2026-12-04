@@ -1,5 +1,5 @@
 // The resume table of "Autopilot continuation" (`docs/bdk/concepts/run-state.md`) as pure rules: what a
-// Change's files say, in, and the open stage, out. The store gathers the snapshot.
+// Change's run files say, in, and the open stage, out. The store gathers the snapshot.
 
 export const STAGES = [
   "propose",
@@ -18,7 +18,6 @@ export const STEPS = [
   "triage",
   "fix",
   "spec-conformance",
-  "archive",
   "pr",
 ] as const;
 export type Step = (typeof STEPS)[number];
@@ -63,15 +62,20 @@ export interface Fold {
 
 /** What the files of one Change say, gathered by the store. */
 export interface ChangeSnapshot {
-  /** The OpenSpec Change directory, undefined when neither it nor an archived copy exists. */
-  readonly openspec:
+  /** The sections of the local copy `issue.md`, undefined when it does not exist. */
+  readonly issue:
     | {
-        readonly archived: boolean;
         readonly proposal: boolean;
-        readonly design: boolean;
-        readonly planParts: number;
+        readonly scenarios: boolean;
+        readonly decisions: boolean;
       }
     | undefined;
+  /** `design/gate.md`, or `debug/gate.md` of a bug fix, says `Gate: approved`. */
+  readonly gateApproved: boolean;
+  /** `design/split.json` exists: the Change was split into sub-issues at its design gate. */
+  readonly split: boolean;
+  /** The part files in `plan/parts/`. */
+  readonly planParts: number;
   readonly designVerify: Report | undefined;
   readonly planVerify: Report | undefined;
   readonly parts: readonly Part[];
@@ -95,6 +99,25 @@ export interface Derived {
 }
 
 const VERDICT = /^[\s#>*_]*verdict[\s*_]*:[\s*_]*(pass|fail)\b/i;
+
+const GATE = /^[\s#>*_]*gate[\s*_]*:[\s*_]*approved\b/im;
+
+/** A gate file approves when a line reads `Gate: approved`, Markdown marks aside. */
+export function approves(text: string): boolean {
+  return GATE.test(text);
+}
+
+/** The level-2 headings of a Markdown text outside fenced code blocks, trimmed. */
+export function sections(text: string): Set<string> {
+  const found = new Set<string>();
+  let fenced = false;
+  for (const line of text.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const match = fenced ? null : /^##\s+(.+?)\s*#*\s*$/.exec(line);
+    if (match?.[1] !== undefined) found.add(match[1].toLowerCase());
+  }
+  return found;
+}
 
 /** A report passes when its first verdict line reads `Verdict: PASS`, Markdown marks aside. */
 export function passes(text: string): boolean {
@@ -128,16 +151,23 @@ function stage(
 
 /** The resume table: rows checked in order, the first match wins; no match is `done`. */
 export function derive(change: ChangeSnapshot): Derived {
-  const { openspec } = change;
-  if (openspec === undefined) return stage("propose", 1, "no OpenSpec Change directory");
-  if (!openspec.proposal) return stage("propose", 1, "no proposal.md");
+  const { issue } = change;
+  if (issue === undefined) return stage("propose", 1, "no issue.md");
+  if (!issue.proposal) return stage("propose", 1, "issue.md has no ## Proposal");
 
-  if (!openspec.design) return stage("design", 2, "no design.md");
-  if (change.designVerify === undefined) return stage("design", 2, "no design/verify-N.md");
-  if (!change.designVerify.pass)
-    return stage("design", 2, `design/${change.designVerify.name} does not pass`);
+  if (!change.gateApproved) {
+    if (!issue.scenarios) return stage("design", 2, "issue.md has no ## Acceptance scenarios");
+    if (!issue.decisions) return stage("design", 2, "issue.md has no ## Key decisions");
+    if (change.designVerify === undefined) return stage("design", 2, "no design/verify-N.md");
+    if (!change.designVerify.pass)
+      return stage("design", 2, `design/${change.designVerify.name} does not pass`);
+    return stage("design", 2, "no gate file approves the design");
+  }
+  if (change.split) {
+    return { stage: "done", step: null, row: null, round: null, reason: "split into sub-issues" };
+  }
 
-  if (openspec.planParts === 0) return stage("plan", 3, "no plan part in plan/parts/");
+  if (change.planParts === 0) return stage("plan", 3, "no plan part in plan/parts/");
   if (change.planVerify === undefined) return stage("plan", 3, "no plan/verify-N.md");
   if (!change.planVerify.pass)
     return stage("plan", 3, `plan/${change.planVerify.name} does not pass`);
@@ -179,7 +209,6 @@ export function derive(change: ChangeSnapshot): Derived {
     return stage("close", 9, "no close/spec-conformance.md", "spec-conformance");
   if (!change.specConformance)
     return stage("close", 9, "close/spec-conformance.md does not pass", "spec-conformance");
-  if (!openspec.archived) return stage("close", 9, "Change not archived", "archive");
   if (!change.pr) return stage("close", 9, "no close/pr.md", "pr");
-  return { stage: "done", step: null, row: null, round: null, reason: "archived, PR opened" };
+  return { stage: "done", step: null, row: null, round: null, reason: "PR opened" };
 }

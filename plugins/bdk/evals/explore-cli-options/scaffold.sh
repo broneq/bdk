@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ledger-proposal.sh plus an upload CLI whose options only its --help prints (the text is packed),
-# and a proposal that uploads the export to a folder with it.
+# and a proposal (the run's issue.md) that uploads the export to a folder with it.
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/ledger-proposal.sh"
 
@@ -19,7 +19,7 @@ process.exit(1);
 JS
 chmod +x bin/upload.js
 
-p=openspec/changes/add-csv-export/proposal.md
+p=.bdk/runs/add-csv-export/issue.md
 awk '{ print } /and a header row\.$/ { print "- After the export, the file is uploaded to the accounting folder of the team share with the `node bin/upload.js` CLI of the project." }' "$p" > "$p.new"
 mv "$p.new" "$p"
 git add .

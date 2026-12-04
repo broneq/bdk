@@ -1,5 +1,5 @@
 ---
-description: "plan-fixes plans both fix decisions of round 1 of add-total: the error message missing from the spec delta as a task on the delta file (no product decision: the proposal settles it) and the TALLY_LEDGER path fix in bin/tally.js; nothing is left not planned."
+description: "plan-fixes plans both fix decisions of round 1 of add-total: the error message missing from the issue's scenarios as a task on .bdk/runs/add-total/issue.md (no product decision: the proposal settles it) and the TALLY_LEDGER path fix in bin/tally.js; nothing is left not planned."
 tags: [block]
 max_turns: 40
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Write]

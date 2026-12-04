@@ -66,7 +66,7 @@ Detect, in step 3, whatever the user later answers (the report needs both):
 
 Ask, in step 4, only when the web app's package is a Node package (it has a `package.json`) and it has no Playwright, or no build and no Chrome were found: "Install Playwright for the E2E tester?", recommended first "Install @playwright/test 1.63.0 (and Chromium)", second "Do not install; the tester installs Playwright for each run". Among the E2E questions this one goes first. A web app without `package.json` (Django templates, Rails) gets no question: the tester's own install covers it.
 
-Install, in step 10, after a yes, with the package manager of the lockfile, in the web app's package:
+Install, in step 9, after a yes, with the package manager of the lockfile, in the web app's package:
 
 | Package manager | Add the package | Install Chromium (when no build was found) |
 |---|---|---|

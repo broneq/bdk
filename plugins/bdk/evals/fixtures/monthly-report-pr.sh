@@ -3,7 +3,8 @@
 # repository inside the workspace (.git/bdk-eval/remote.git) holding `main`, the branch
 # `monthly-report` and `refs/pull/7/head`, so `git fetch origin pull/7/head` works offline. The
 # user's checkout is on `main` without the branch and without run files, and the offline gh
-# stand-in answers pull request 7 from .git/bdk-eval/prs/7.json. The two seeded bugs of
+# stand-in answers pull request 7 from .git/bdk-eval/prs/7.json and the issue it resolves, 12,
+# from .git/bdk-eval/issues/12.json. The two seeded bugs of
 # monthly-report.sh are on the pull request's head. See ../README.md, "Shared fixtures".
 set -euo pipefail
 
@@ -39,7 +40,7 @@ cat > .git/bdk-eval/prs/7.json <<JSON
   "headRefName": "monthly-report",
   "headRefOid": "$head",
   "title": "feat(ledger): monthly report",
-  "body": "Adds \`ledger report <file>\`, which prints the total of each month in currency units with two decimals. Implements the OpenSpec Change \`monthly-report\` (two plan parts: parse entries in cents, then the report).",
-  "closingIssuesReferences": []
+  "body": "Adds \`ledger report <file>\`, which prints the total of each month in currency units with two decimals. Resolves #12 (two plan parts: parse entries in cents, then the report).",
+  "closingIssuesReferences": [{ "number": 12, "url": "https://github.com/bdk-eval/repo/issues/12", "repository": { "name": "repo", "owner": { "login": "bdk-eval" } } }]
 }
 JSON

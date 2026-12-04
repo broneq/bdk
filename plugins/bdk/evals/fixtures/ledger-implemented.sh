@@ -68,10 +68,10 @@ cat > "$run/execute/part-01.md" <<'MD'
 Status: done
 
 ## Acceptance tests
-- ledger-export / CSV text / No entries -> src/csv.test.js "no entries gives the header and a zero total"; red seen; green seen
-- ledger-export / CSV text / Amount in cents -> src/csv.test.js "amounts in cents are written as decimal units"; red seen; green seen
-- ledger-export / CSV text / Description with a comma -> src/csv.test.js "a description with a comma is quoted"; red seen; green seen
-- ledger-export / CSV text / Total line -> src/csv.test.js "the last line is the total"; red seen; green seen
+- Scenario: No entries -> src/csv.test.js "no entries gives the header and a zero total"; red seen; green seen
+- Scenario: Amount in cents -> src/csv.test.js "amounts in cents are written as decimal units"; red seen; green seen
+- Scenario: Description with a comma -> src/csv.test.js "a description with a comma is quoted"; red seen; green seen
+- Scenario: Total line -> src/csv.test.js "the last line is the total"; red seen; green seen
 
 ## Changed files
 - src/csv.js

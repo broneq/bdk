@@ -66,7 +66,7 @@ describe("docsImpact", () => {
     for (const path of [
       "plugins/bdk/tests/cli.test.ts",
       "plugins/bdk/evals/x/case.yaml",
-      "openspec/specs/x/spec.md",
+      "package.json",
       "docs/adr/0004-x.md",
       ".github/workflows/pr.yml",
     ]) {

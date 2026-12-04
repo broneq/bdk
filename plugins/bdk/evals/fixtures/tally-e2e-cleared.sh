@@ -13,13 +13,13 @@ cat > "$round/e2e/verdict.md" <<'MD'
 Verdict: FAIL
 
 ## see-the-total
-- pass: main (main, proposal.md:7) - see-the-total--main.md
-- fail: empty-ledger (variant, proposal.md:7) - see-the-total--empty-ledger.md
-- pass: repeated-total (break, proposal.md:7) - see-the-total--repeated-total.md
+- pass: main (main, issue.md:16) - see-the-total--main.md
+- fail: empty-ledger (variant, issue.md:16) - see-the-total--empty-ledger.md
+- pass: repeated-total (break, issue.md:16) - see-the-total--repeated-total.md
 
 ## read-the-usage
-- pass: main (main, proposal.md:8) - read-the-usage--main.md
-- pass: unknown-command (break, proposal.md:8) - read-the-usage--unknown-command.md
+- pass: main (main, issue.md:17) - read-the-usage--main.md
+- pass: unknown-command (break, issue.md:17) - read-the-usage--unknown-command.md
 
 ## Not a user process
 - None.
@@ -29,7 +29,7 @@ cat > "$round/e2e/see-the-total--empty-ledger.md" <<'MD'
 Result: fail
 Process: see-the-total
 Path: empty-ledger (variant)
-Proposal: openspec/changes/add-total/proposal.md:7 - New command `tally total`.
+Proposal: .bdk/runs/add-total/issue.md:16 - New command `tally total`.
 Item: cli (cli)
 
 ## Steps
@@ -37,14 +37,14 @@ Item: cli (cli)
 
 ## Expected
 `Total: 0.00`, exit 0
-Expected from: openspec/changes/add-total/specs/tally/spec.md:12
+Expected from: .bdk/runs/add-total/issue.md:35
 
 ## Observed
 exit 1, stderr `tally: no ledger here`
 MD
 
 cat > "$round/findings.jsonl" <<'JSONL'
-{"type":"finding","id":"f-4d2e8a1c7b90","source":"e2e-check","summary":"see-the-total / empty-ledger: tally total exits 1 with `tally: no ledger here` in a fresh directory","file":"openspec/changes/add-total/proposal.md","line":7,"evidence":".bdk/runs/add-total/review/round-1/e2e/see-the-total--empty-ledger.md: expected `Total: 0.00`, exit 0 (specs/tally/spec.md:12); observed exit 1, stderr `tally: no ledger here`"}
+{"type":"finding","id":"f-4d2e8a1c7b90","source":"e2e-check","summary":"see-the-total / empty-ledger: tally total exits 1 with `tally: no ledger here` in a fresh directory","file":".bdk/runs/add-total/issue.md","line":16,"evidence":".bdk/runs/add-total/review/round-1/e2e/see-the-total--empty-ledger.md: expected `Total: 0.00`, exit 0 (issue.md:35); observed exit 1, stderr `tally: no ledger here`"}
 {"type":"level","id":"f-4d2e8a1c7b90","level":"not-a-problem","reason":"The observation does not hold: load() at bin/tally.js:10 returns [] when ledger.json is missing, so total prints `Total: 0.00` and exits 0; no code prints `tally: no ledger here`."}
 {"type":"decision","id":"f-4d2e8a1c7b90","decision":"accept","reason":"not-a-problem: nothing to fix."}
 JSONL

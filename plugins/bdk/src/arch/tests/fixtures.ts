@@ -83,7 +83,6 @@ export function project(tree: Record<string, string>): ArchDeps & {
 } {
   const files = memory({
     [`${ROOT}/.bdk/settings.yaml`]: "",
-    [`${ROOT}/openspec/config.yaml`]: "schema: bdk\n",
     ...Object.fromEntries(Object.entries(tree).map(([path, text]) => [`${ROOT}/${path}`, text])),
   });
   return { files, cwd: ROOT, home: "/home/me", env: {} };

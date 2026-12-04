@@ -100,10 +100,7 @@ function count(deps: DiagnosticsDeps, input: ReportInput, dir: string): ReportRe
       const text = readMainText(deps.files, dir, id);
       if (text !== undefined && namesChange(text, change)) texts.set(id, text);
     }
-    if (texts.size === 0)
-      warnings.push(
-        `no session in ${dir} names .bdk/runs/${change}/ or openspec/changes/${change}`,
-      );
+    if (texts.size === 0) warnings.push(`no session in ${dir} names .bdk/runs/${change}/`);
   }
 
   const sessions = [...texts]

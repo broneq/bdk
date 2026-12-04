@@ -1,8 +1,8 @@
 ---
 name: diagnose-bug
-description: 'Turns a bug report into a fix contract backed by evidence - reproduces the bug on the product as a user would (a tools.e2e item, or the public interface the report names), finds the root cause in the code, and writes a one-part OpenSpec fix Change (proposal, a spec delta with the reproduction as a scenario, design.md with the root cause, plan/parts/01.md) plus debug/diagnosis.md under .bdk/runs. Writes no Change when the bug does not reproduce, and no plan part when the fix is too large for one. Never edits code or tests. Use when asked to diagnose, reproduce or find the cause of a bug, to prepare a fix without making it, or when /bdk:debug reaches the diagnosis.'
+description: 'Turns a bug report into a fix contract backed by evidence - reproduces the bug on the product as a user would (a tools.e2e item, or the public interface the report names), finds the root cause in the code, and writes a one-part fix Change under .bdk/runs (issue.md with the proposal, the reproduction as an acceptance scenario and the root cause as a key decision, created on the tracker when the report is not an issue; plan/parts/01.md) plus debug/diagnosis.md. Writes no Change when the bug does not reproduce, and no plan part when the fix is too large for one. Never edits code or tests. Use when asked to diagnose, reproduce or find the cause of a bug, to prepare a fix without making it, or when /bdk:debug reaches the diagnosis.'
 argument-hint: "[<bug report> | <issue>] [--name <change>]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(openspec *) Bash(gh issue view *) Bash(git status *) Bash(mkdir -p *) Bash(cd *) Bash(curl *) Read Write Edit Glob Grep AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(mkdir -p *) Bash(cd *) Bash(curl *) Read Write Edit Glob Grep AskUserQuestion
 ---
 
 Current BDK configuration of this project:
@@ -13,17 +13,17 @@ Arguments: $ARGUMENTS
 
 # Diagnose a bug
 
-Reproduce the reported bug on the product first, then find why it happens, then write the fix as a one-part Change that `/bdk:execute` can build test-first. You write only the fix Change under `openspec/changes/<change>/` and files under `.bdk/runs/<change>/debug/`: never code, tests, main specs or another Change. Run `bdk` always as `"${CLAUDE_PLUGIN_ROOT}/bin/bdk"`, each command on its own, without `;`, `&&` or pipes. Read and search with Read, Glob and Grep.
+Reproduce the reported bug on the product first, then find why it happens, then write the fix as a one-part Change that `/bdk:execute` can build test-first. You write only the fix Change and its files under `.bdk/runs/<change>/`: never code, tests, docs or another Change. Run `bdk` always as `"${CLAUDE_PLUGIN_ROOT}/bin/bdk"`, each command on its own, without `;`, `&&` or pipes. Read and search with Read, Glob and Grep.
 
 When the block above says `BDK not configured: run /bdk:setup` or `BDK configuration invalid`, write nothing, reply with that line and stop. If it shows the command instead of its output, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" config show` first.
 
 ## 1. Read the report
 
-- An issue reference (`#42`, `42`, an issue URL): `gh issue view <ref> --json number,title,body,labels,state,url` (`#42` as `42`). When it fails, quote the error and stop.
+- An issue reference (`#42`, `42`, an issue URL): name the Change first (below), then `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <ref> --run <change>`, and read the report from `.bdk/runs/<change>/issue.md`. When it fails, quote the error and stop. With `tracker.kind` other than `github`, read the issue as `tracker.instructions` say.
 - Any other text: the report as the user wrote it.
 - The report must hold a symptom you can observe: what the user did and what went wrong. Without one, ask for it (`AskUserQuestion` when available, else in your reply) and write nothing until it comes.
 
-Name the Change: `--name <change>` or a name the user gives; else `fix-<slug>` (two to four kebab-case words of the symptom), from an issue `<number>-fix-<slug>`. When `openspec/changes/<change>/` exists, stop and name it: it is another fix in progress. The run directory `R` is `.bdk/runs/<change>/debug/`; run `mkdir -p` for it.
+Name the Change: `--name <change>` or a name the user gives; else `fix-<slug>` (two to four kebab-case words of the symptom), from an issue `<number>-fix-<slug>`. When `.bdk/runs/<change>/issue.md` exists before your fetch, stop and name it: it is another fix in progress. `C` is `.bdk/runs/<change>/`, the run directory `R` is `C/debug/`; run `mkdir -p` for it.
 
 Done when you hold the symptom (input, action, expected, observed as reported) and the Change name.
 
@@ -46,13 +46,13 @@ Way in: tools.e2e cli (node bin/tally.js)
 2. `node /abs/project/bin/tally.js total` -> exit 1
 
 ## Expected
-`Total: 5.00`, exit 0 (spec tally, Requirement: Total)
+`Total: 5.00`, exit 0 (README.md:6)
 
 ## Observed
 exit 1, stderr `TypeError: total.toFixed is not a function` at bin/tally.js:20
 ```
 
-The first line is `Result: reproduced` or `Result: not-reproduced`. Expected comes from the main spec when one states it (`openspec/specs/**/spec.md`), else from the report.
+The first line is `Result: reproduced` or `Result: not-reproduced`. Expected comes from what the project states (an acceptance test, an ADR, the docs; name it), else from the report.
 
 When the observed behaviour matches the expected one, the bug did not reproduce: write `R/diagnosis.md` with `Status: not-reproduced` and the steps you ran, create no Change, and go to step 7.
 
@@ -76,12 +76,15 @@ Done when you know whether the fix is one part.
 
 ## 5. Write the fix Change
 
-Run `openspec new change <change> --schema bdk`. For each artifact run `openspec instructions <artifact> --change <change>`, follow its `<instruction>`, fill its `<template>` without the template's comments, and write the file with Write.
+The spec of the fix is the issue's body, three sections:
 
-- **proposal.md**: under Why, the bug in one or two sentences, the issue first when there is one (`Tracks #42.`), and the reproduction (`.bdk/runs/<change>/debug/reproduction.md`). What Changes: the fix in a few bullets. Capabilities: the capability whose behaviour is broken, under Modified when a main spec holds it, else under New.
-- **Spec delta** `specs/<capability>/spec.md`: it always holds the reproduction as a scenario with its exact input and expected output, so the implementer tests it and the review's E2E check drives it. It holds no scenario for a related defect. When a main spec requirement covers the behaviour, copy that requirement whole under `## MODIFIED Requirements` and add the scenario, or keep it unchanged when one of its scenarios already states this exact case. When none does, add the requirement under `## ADDED Requirements`. Never change what the spec promised to fit the code.
-- **design.md**: Context with the reproduction (way in, steps, observed); Decisions with D1 the root cause (file and line, the data that goes wrong and where it comes from) and D2 the fix with the alternatives considered; the call sites the fix reaches and why each stays correct; Risks, with each related defect as `[Related, not fixed: <what, where>] -> its own Change`. Neither Goals nor D2 covers a related defect.
-- **plan/parts/01.md** (not when too large):
+- `## Proposal`: the bug in one or two sentences and the reproduction (`.bdk/runs/<change>/debug/reproduction.md`); `### Intent` quoting the report's symptom word for word; `### Acceptance` with `AC-1`, the expected behaviour of the reproduction; `### What changes`: the fix in a few bullets; `### Out of scope`: each related defect.
+- `## Acceptance scenarios`: one `### <name>` scenario, the reproduction with its exact input and expected output (`- WHEN` / `- AND` / `- THEN` lines), so the implementer tests it and the review's E2E check drives it. None for a related defect. Never change what the project promised to fit the code.
+- `## Key decisions`: `### D1: <root cause>` (file and line, the data that goes wrong and where it comes from); `### D2: <fix>` with the alternatives considered, the call sites the fix reaches and why each stays correct; `### Risks`, with each related defect as `[Related, not fixed: <what, where>] -> its own Change`. Neither D2 nor the scenario covers a related defect.
+
+From an issue: save the fetched `C/issue.md` to `C/source/issue.md` word for word, then replace `issue.md` with the body (Write); the tracker sees it at the fix gate. From any other report: write the body to `C/source/proposal.md` and create the issue: `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker create --title "<the bug, one line>" --body-file .bdk/runs/<change>/source/proposal.md --run <change>` (it writes `issue.md` and `issue.json`). Run it without asking: the spec of a Change is its issue (ADR-0028), so the report the user handed you is the consent to file it, as an intent is for `/bdk:propose`. When it fails, quote the error and stop with `Status: blocked`. With `tracker.kind` other than `github`, create it as `tracker.instructions` say.
+
+Then, unless too large, write `C/plan/parts/01.md`:
 
 ```markdown
 ---
@@ -100,25 +103,25 @@ files:
 
 ## Acceptance scenarios
 
-- `tally` / Requirement: Total / Scenario: Total after an add
+- Scenario: Total after an add
 
 ## Tasks
 
 1. Store the parsed amount in `add` instead of the text it was given
    - File: bin/tally.js, test/tally.test.js
    - Interface: none
-   - Verified by: tally / Requirement: Total / Scenario: Total after an add; a test in test/tally.test.js that runs `tally add 5` then `tally total` in a scratch directory and expects `Total: 5.00`, exit 0
+   - Verified by: Scenario: Total after an add; a test in test/tally.test.js that runs `tally add 5` then `tally total` in a scratch directory and expects `Total: 5.00`, exit 0
 ```
 
-  Each task changes one thing; the first task's `Verified by:` names the test that reproduces the bug with the reproduction's exact input, so the implementer sees it red before the fix. `files` lists every file the tasks touch, tests included. The only acceptance scenario is the reproduction scenario, and no task only pins behaviour that already works (a scenario that passes today): the implementer must see every acceptance test red, and such a test cannot fail, so it would block the fix. A related defect gets no scenario and no task either, even when its test would fail today: it is named in `design.md` and `diagnosis.md`, not fixed here.
+Each task changes one thing; the first task's `Verified by:` names the test that reproduces the bug with the reproduction's exact input, so the implementer sees it red before the fix. `files` lists every file the tasks touch, tests included. The only acceptance scenario is the reproduction scenario, and no task only pins behaviour that already works (a scenario that passes today): the implementer must see every acceptance test red, and such a test cannot fail, so it would block the fix. A related defect gets no scenario and no task either, even when its test would fail today: it is named in `issue.md` and `diagnosis.md`, not fixed here.
 
-Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check openspec/changes/<change>/plan/parts`: exit 1 lists problems, fix them and run it again; exit 3 is an environment problem, pass it on and stop. Then `openspec validate <change>`: fix what it reports.
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts`: exit 1 lists problems, fix them and run it again; exit 3 is an environment problem, pass it on and stop.
 
-Done when the Change validates and, unless too large, its part passes `bdk plan check`.
+Done when `issue.md` holds the three sections, the issue exists on the tracker, and, unless too large, its part passes `bdk plan check`.
 
 ## 6. Record the diagnosis
 
-Run `git status --porcelain`. It must list only `openspec/changes/<change>/`: remove anything else the reproduction left in the repository, or name it when you cannot. `R/scratch/` stays: it is under the ignored `.bdk/runs/`.
+Run `git status --porcelain`. It must list nothing: remove anything the reproduction left in the repository, or name it when you cannot. `R/scratch/` stays: it is under the ignored `.bdk/runs/`.
 
 Write `R/diagnosis.md`:
 
@@ -127,12 +130,13 @@ Status: ready
 Change: fix-total-crash
 Reproduction: .bdk/runs/fix-total-crash/debug/reproduction.md
 Root cause: bin/tally.js:15 `add` pushes the text argument, so `total` sums strings and calls toFixed on a string
-Scenario: tally / Requirement: Total / Scenario: Total after an add
-Part: openspec/changes/fix-total-crash/plan/parts/01.md
+Issue: #12
+Scenario: Total after an add
+Part: .bdk/runs/fix-total-crash/plan/parts/01.md
 Next: /bdk:debug fix-total-crash
 ```
 
-After `Root cause:`, write one line `Related: <where (file:line, or the data)> <what goes wrong>; <why this fix leaves it>` per related defect you found in step 3, none when there is none; `Scenario:` names only the reproduction scenario. The first line is `Status: ready`, `too-large` (no `Part:` line; `Next: /bdk:design <change>`), `not-reproduced` (only `Reproduction:` and `Next:` with what would help reproduce it) or `blocked` (`Reason:` instead of `Root cause:`).
+After `Root cause:`, write one line `Related: <where (file:line, or the data)> <what goes wrong>; <why this fix leaves it>` per related defect you found in step 3, none when there is none; `Issue:` is the issue's number; `Scenario:` names only the reproduction scenario. The first line is `Status: ready`, `too-large` (no `Part:` line; `Next: /bdk:design <change>`), `not-reproduced` (only `Reproduction:` and `Next:` with what would help reproduce it) or `blocked` (`Reason:` instead of `Root cause:`).
 
 Done when `R/diagnosis.md` exists and its first line is the status.
 

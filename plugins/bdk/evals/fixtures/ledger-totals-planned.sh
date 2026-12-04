@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Shared fixture: tiny-ledger configured for BDK with the Change add-totals planned and
-# verified - two parts in one wave that both add a function at the end of src/ledger.js, so
-# the second builds on the first - written into the current directory. The execute cases
+# Shared fixture: tiny-ledger configured for BDK with the Change add-totals (issue 51, its local
+# copy in .bdk/runs/add-totals/, git-ignored) designed, planned and verified - two parts in one
+# wave that both add a function at the end of src/ledger.js, so the second builds on the first -
+# written into the current directory. Nothing of the Change is committed. The execute cases
 # start here. See ../README.md, "Shared fixtures".
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -11,93 +12,66 @@ bash "$here/tiny-ledger-bdk.sh"
 git config user.name "BDK eval"
 git config user.email "eval@example.invalid"
 
-change=openspec/changes/add-totals
-mkdir -p "$change/specs/ledger" "$change/plan/parts"
-cat > "$change/.openspec.yaml" <<'YAML'
-schema: bdk
-created: 2026-10-08
-YAML
+run=.bdk/runs/add-totals
+mkdir -p "$run/design" "$run/plan/parts"
 
-cat > "$change/proposal.md" <<'MD'
-# Proposal
-
-## Why
+cat > "$run/issue.md" <<'MD'
+## Proposal
 
 Users see one balance, but want to know how much came in and how much went out.
 
-## What Changes
+### Intent
+
+> Show the income and the expenses of the ledger.
+
+### Acceptance
+
+- AC-1: The income total is the sum of the income amounts.
+- AC-2: The expense total is the sum of the expense amounts, as a positive number.
+
+### What changes
 
 - `income(entries)`: the sum of the income amounts.
 - `expenses(entries)`: the sum of the expense amounts, as a positive number.
 
-## Capabilities
+### Out of scope
 
-### New Capabilities
+- None.
 
-None.
-
-### Modified Capabilities
-
-- `ledger`: income and expense totals.
-
-## Impact
+### Impact
 
 - `src/ledger.js` gains two exported functions, each with its own test file.
-MD
 
-cat > "$change/specs/ledger/spec.md" <<'MD'
-## ADDED Requirements
+## Acceptance scenarios
 
-### Requirement: Income total
+### Income of mixed entries
+- WHEN `income` is called with entries of amount 5, -2 and 3
+- THEN it returns 8
 
-`income(entries)` SHALL return the sum of the positive amounts of the entries, and 0 when there is none.
+### No income
+- WHEN `income` is called with an empty list
+- THEN it returns 0
 
-#### Scenario: Income of mixed entries
+### Expenses of mixed entries
+- WHEN `expenses` is called with entries of amount 5, -2 and -7
+- THEN it returns 9
 
-- **WHEN** `income` is called with entries of amount 5, -2 and 3
-- **THEN** it returns 8
+### No expenses
+- WHEN `expenses` is called with entries of amount 5 and 3
+- THEN it returns 0
 
-#### Scenario: No income
+## Key decisions
 
-- **WHEN** `income` is called with an empty list
-- **THEN** it returns 0
+### D1: Two functions next to `balance`
+`income(entries)` and `expenses(entries)` are exported from `src/ledger.js` after `balance`, each a `reduce` over the entries like `balance`. Each has its own test file, `src/income.test.js` and `src/expenses.test.js`, so the two parts touch only one shared file. Alternative: a new module `src/totals.js` - lost, the totals belong with `balance`.
 
-### Requirement: Expense total
-
-`expenses(entries)` SHALL return the sum of the negative amounts of the entries as a positive number, and 0 when there is none.
-
-#### Scenario: Expenses of mixed entries
-
-- **WHEN** `expenses` is called with entries of amount 5, -2 and -7
-- **THEN** it returns 9
-
-#### Scenario: No expenses
-
-- **WHEN** `expenses` is called with entries of amount 5 and 3
-- **THEN** it returns 0
-MD
-
-cat > "$change/design.md" <<'MD'
-# Design
-
-## Context
-
-`src/ledger.js` exports `balance(entries)`, the sum of `entry.amount`. Tests use `node:test` (`npm test` runs `node --test`).
-
-## Decisions
-
-### D1. Two functions next to `balance`
-
-`income(entries)` and `expenses(entries)` are exported from `src/ledger.js` after `balance`, each a `reduce` over the entries like `balance`. Each has its own test file, `src/income.test.js` and `src/expenses.test.js`, so the two parts touch only one shared file.
-
-Alternative: a new module `src/totals.js` - lost, the totals belong with `balance`.
-
-## Risks / Trade-offs
+### Risks
 
 - [Both parts change `src/ledger.js`] -> both append after `balance`; the execute lead builds them in part order, the second on the first.
 MD
+printf 'Gate: approved\nBy: user\n' > "$run/design/gate.md"
 
-cat > "$change/plan/parts/01.md" <<'MD'
+cat > "$run/plan/parts/01.md" <<'MD'
 ---
 id: "01"
 depends-on: []
@@ -114,18 +88,18 @@ files:
 
 ## Acceptance scenarios
 
-- `ledger` / Requirement: Income total / Scenario: Income of mixed entries
-- `ledger` / Requirement: Income total / Scenario: No income
+- Scenario: Income of mixed entries
+- Scenario: No income
 
 ## Tasks
 
 1. Add `income` after `balance`, at the end of `src/ledger.js`
    - File: src/ledger.js, src/income.test.js
    - Interface: income(entries: { amount: number }[]): number, exported from src/ledger.js
-   - Verified by: ledger / Requirement: Income total / Scenario: Income of mixed entries, Scenario: No income; src/income.test.js
+   - Verified by: Scenario: Income of mixed entries, Scenario: No income; src/income.test.js
 MD
 
-cat > "$change/plan/parts/02.md" <<'MD'
+cat > "$run/plan/parts/02.md" <<'MD'
 ---
 id: "02"
 depends-on: []
@@ -142,25 +116,30 @@ files:
 
 ## Acceptance scenarios
 
-- `ledger` / Requirement: Expense total / Scenario: Expenses of mixed entries
-- `ledger` / Requirement: Expense total / Scenario: No expenses
+- Scenario: Expenses of mixed entries
+- Scenario: No expenses
 
 ## Tasks
 
 1. Add `expenses` after `balance`, at the end of `src/ledger.js`, returning the sum of the negative amounts negated
    - File: src/ledger.js, src/expenses.test.js
    - Interface: expenses(entries: { amount: number }[]): number, exported from src/ledger.js
-   - Verified by: ledger / Requirement: Expense total / Scenario: Expenses of mixed entries, Scenario: No expenses; src/expenses.test.js
+   - Verified by: Scenario: Expenses of mixed entries, Scenario: No expenses; src/expenses.test.js
 MD
 
-git add .
-git commit --quiet -m "docs: plan add-totals"
-
-# The plan stage's verdict lives in the run directory, outside git.
-mkdir -p .bdk/runs/add-totals/plan
-cat > .bdk/runs/add-totals/plan/verify-1.md <<'MD'
+cat > "$run/plan/verify-1.md" <<'MD'
 Verdict: PASS
 
 ## Must address
 - None.
 MD
+
+# The issue as GitHub holds it after the design gate, and its local copy (run-issue.sh).
+mkdir -p .git/bdk-eval/issues
+node -e '
+const fs = require("node:fs");
+const body = fs.readFileSync(".bdk/runs/add-totals/issue.md", "utf8");
+const issue = { number: 51, title: "Income and expense totals", state: "OPEN", url: "https://github.com/acme/tiny-ledger/issues/51", labels: [], body };
+fs.writeFileSync(".git/bdk-eval/issues/51.json", `${JSON.stringify(issue, null, 2)}\n`);
+'
+bash "$here/lib/run-issue.sh" add-totals 51

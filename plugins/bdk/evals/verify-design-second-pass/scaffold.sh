@@ -5,13 +5,13 @@ cat > .bdk/runs/add-csv-export/design/verify-1.md <<'MD'
 Verdict: FAIL
 
 ## Must address
-- M1 design.md "D1": the export formats amounts with `formatAmount`, which no file defines; the formatter is `formatCents`.
+- M1 issue.md "D1": the export formats amounts with `formatAmount`, which no file defines; the formatter is `formatCents`.
   Evidence: src/format.js:2
 
 ## Should consider
-- S1 design.md "Risks": no word on a label that holds a line break.
+- S1 issue.md "Risks": no word on a label that holds a line break.
 
 ## Checked
 - `listEntries` exists with the range the design names (src/store.js:12).
-- The spec delta covers the one capability of the proposal.
+- The scenarios answer AC-1 and AC-2.
 MD

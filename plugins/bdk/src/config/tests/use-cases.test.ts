@@ -8,7 +8,7 @@ import type { ConfigDeps } from "../use-cases/load.ts";
 import { check } from "../use-cases/check.ts";
 import { set } from "../use-cases/set.ts";
 import { show } from "../use-cases/show.ts";
-import { GLOBAL, LOCAL, memory, OPENSPEC, PROJECT, ROOT } from "./memory.ts";
+import { GLOBAL, LOCAL, memory, PROJECT, ROOT } from "./memory.ts";
 
 // The config use cases against an in-memory file system (ADR-0008).
 
@@ -19,7 +19,7 @@ function deps(files: Record<string, string>, cwd = ROOT, env: Record<string, str
 }
 
 function configured(extra: Record<string, string> = {}) {
-  return deps({ [PROJECT]: "", [OPENSPEC]: "schema: spec-driven\n", ...extra });
+  return deps({ [PROJECT]: "", ...extra });
 }
 
 function usage(fn: () => unknown): CliError {
@@ -121,16 +121,16 @@ describe("show", () => {
     expect(error.hint).toMatch(/did you mean plan\.part\.max-tasks\?/);
   });
 
-  it("reports a project without settings or without openspec as not configured", () => {
-    expect(show(deps({ [OPENSPEC]: "" }).deps)).toEqual({
+  it("reports a project without settings as not configured", () => {
+    expect(show(deps({ [`${ROOT}/.git/HEAD`]: "" }).deps)).toEqual({
       status: "not-configured",
       root: ROOT,
       missing: ["settings"],
     });
-    expect(show(deps({ [PROJECT]: "" }).deps)).toMatchObject({ missing: ["openspec"] });
     expect(show(deps({ [GLOBAL]: "languages: [go]\n" }, ROOT).deps)).toMatchObject({
-      missing: ["settings", "openspec"],
+      missing: ["settings"],
     });
+    expect(show(deps({ [PROJECT]: "" }).deps)).toMatchObject({ status: "ok" });
   });
 
   it("reports an invalid configuration as a result", () => {

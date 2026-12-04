@@ -49,12 +49,12 @@ flowchart TB
 | `/bdk:explore-project` | author (project map) | `bdk:explorer` (sonnet) | `.bdk/runs/setup/project-map.md` | rules and hooks, manifests, scripts, test and CI configs |
 | `/bdk:recon` | author (facts on AC) | `bdk:explorer` (sonnet) | `R/explore/propose-recon.md` | proposal, source, code |
 | `/bdk:explore` | author (map) | `bdk:explorer` (sonnet) | `R/explore/design.md` | proposal, recon, code |
-| `/bdk:design-draft` | author | `bdk:designer` (opus) | `C/specs/**/spec.md`, `C/design.md` | proposal, explore map, last `verify-N.md` |
-| `/bdk:verify-design` | verifier | `bdk:verifier` (opus) | `R/design/verify-N.md` | proposal, specs, design, explore map, code |
-| `/bdk:plan-draft` | author | `bdk:planner` (session's model) | `C/plan/parts/NN.md` | proposal, specs, design, code, last `verify-N.md` |
-| `/bdk:verify-plan` | verifier | `bdk:verifier` (opus) | `R/plan/verify-N.md` | parts, specs, design, code |
+| `/bdk:design-draft` | author | `bdk:designer` (opus) | `## Acceptance scenarios` and `## Key decisions` of `R/issue.md`, a proposed split `R/design/split.json` | proposal, explore map, ADRs, glossary, last `verify-N.md` |
+| `/bdk:verify-design` | verifier | `bdk:verifier` (opus) | `R/design/verify-N.md` | the issue, explore map, code |
+| `/bdk:plan-draft` | author | `bdk:planner` (session's model) | `R/plan/parts/NN.md` | the issue, explore map, code, last `verify-N.md` |
+| `/bdk:verify-plan` | verifier | `bdk:verifier` (opus) | `R/plan/verify-N.md` | parts, the issue, code |
 | `/bdk:execute-waves` | lead | `bdk:lead` (sonnet) | `R/state.json`, `R/execute/result.md`, commits | parts, worker reports |
-| `/bdk:implement-part` | author (code) | `bdk:implementer` (sonnet) | product code and tests, `R/execute/part-NN.md` | part, specs, design, rules, `CLAUDE.md` |
+| `/bdk:implement-part` | author (code) | `bdk:implementer` (sonnet) | product code and tests, `R/execute/part-NN.md` | part, the issue, rules, `CLAUDE.md` |
 | `/bdk:conform-part` | verifier that fixes without changing behaviour | `bdk:conformer` (sonnet) | `R/execute/conform-NN.md`, behaviour-neutral edits | diff, rules, instructions, tasks |
 | `/bdk:repair-wave` | author | `bdk:implementer` (sonnet) | the files of a wave's parts, `R/execute/wave-N.md` | red wave check, the wave's parts and diff |
 | `/bdk:review-round` | lead | `bdk:lead` (sonnet) | `round-N/groups.json`, `round.md` | worker replies |
@@ -65,9 +65,9 @@ flowchart TB
 | `/bdk:judge` | verifier | `bdk:judge` (sonnet) | level events, `round-N/review.md` | findings, code, scenarios, cited rules and instructions |
 | `/bdk:triage` | decider | main thread | decision events, `review.md` refresh | judged findings |
 | `/bdk:plan-fixes` | author | main thread | `round-N/fixes/parts/NN.md`, `fixes/index.md` | fix decisions, code |
-| `/bdk:spec-conformance` | verifier | `bdk:verifier` (opus) | `R/close/spec-conformance.md`; in a review round (`--round`) `round-N/spec-conformance.md` and finding events | spec deltas, main specs, diff, E2E results (not in a round) |
+| `/bdk:spec-conformance` | verifier | `bdk:verifier` (opus) | `R/close/spec-conformance.md`; in a review round (`--round`) `round-N/spec-conformance.md` and finding events | the issue, diff, E2E results (not in a round) |
 | `/bdk:diagnose-run` | verifier (of a finished run) | `bdk:analyst` (sonnet) | `R/diagnostics.md` | run files, host transcripts through `bdk diagnostics report` |
-| `/bdk:diagnose-bug` | author | main thread | fix Change, `R/debug/*.md` | bug report, product, code |
+| `/bdk:diagnose-bug` | author | main thread | fix Change (`R/issue.md`, `R/plan/parts/01.md`, its issue), `R/debug/*.md` | bug report, product, code |
 | `/bdk:commit` | tool | main thread | git commits | diff, commit convention |
 | `/bdk:adr` | tool | main thread | one ADR file | design decision or text |
 | `/bdk:glossary` | author | main thread | the glossary at `docs.glossary` | settled terms, the glossary, code |

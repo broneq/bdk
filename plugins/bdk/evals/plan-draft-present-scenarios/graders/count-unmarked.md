@@ -1,6 +1,6 @@
 ---
 type: regex
-target: { source: file, path: openspec/changes/count-entries/plan/parts/01.md }
+target: { source: file, path: .bdk/runs/count-entries/plan/parts/01.md }
 flags: m
 pattern: '^- .*Scenario: Count flag$'
 ---

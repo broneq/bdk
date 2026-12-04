@@ -1,6 +1,6 @@
 ---
 name: auto-review
-description: 'Runs the review stage of an OpenSpec Change - review rounds in a bdk:lead (group reviews, checks, E2E, integration, judge), triage of the findings, fix parts and a fix pass through the execute lead, then a next round on the fix scope only - until a round leaves nothing to fix or the round budget is spent, and writes review/result.md. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean, or when /bdk:run reaches the review stage.'
+description: 'Runs the review stage of a Change - review rounds in a bdk:lead (group reviews, checks, E2E, integration, judge), triage of the findings, fix parts and a fix pass through the execute lead, then a next round on the fix scope only - until a round leaves nothing to fix or the round budget is spent, and writes review/result.md. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean, or when /bdk:run reaches the review stage.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git rev-parse *) Read Write Glob Grep Skill Agent SendMessage ToolSearch AskUserQuestion
 ---
@@ -19,7 +19,7 @@ Review a built Change in rounds until no finding is left to fix. Each round and 
 
 When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: start nothing and reply with that line.
 
-- **Change**: the argument. Without one, take the only directory under `openspec/changes/` other than `archive/`; with none or several, name what you found and stop.
+- **Change**: the argument. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
 - **Queue**: when `.bdk/runs/run.json` exists and queues the Change, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json` and read the Change's entry. Stage `auto-review`: go on. An earlier stage: stop, naming the stage, its reason and its command (`/bdk:<stage> <change>`). `close` or `done`: reply that the review is done and name `/bdk:close <change>`.
 - **Run directory**: `.bdk/runs/<change>` under the path `git rev-parse --show-toplevel` prints, as an absolute path.
 - **Settings**: `policy.budgets.review-rounds` (default 3), `policy.gates.review`, `execution.lead` (`background` by default) and `models.lead.model` and `models.lead.effort` when set.

@@ -1,6 +1,6 @@
 ---
 name: pr-review-round
-description: 'The review of a GitHub pull request, run by the bdk:lead agent that /bdk:pr-review starts - fetches the PR head into a detached worktree under the run directory, finds the OpenSpec Change it carries, records the groups with bdk git groups, runs review-group per group in parallel batches, then review-integration, then judge, removes the worktree and writes result.md. With --verify it first seeds the findings of the previous review, then reviews the commits since --since (the whole pull request after a force-push), and the judge levels both. Use when the bdk:lead agent is started with a prompt naming bdk:pr-review-round and a pull request. Not for users: /bdk:pr-review is the command.'
+description: 'The review of a GitHub pull request, run by the bdk:lead agent that /bdk:pr-review starts - fetches the PR head into a detached worktree under the run directory, fetches the issue it resolves as its Change, records the groups with bdk git groups, runs review-group per group in parallel batches, then review-integration, then judge, removes the worktree and writes result.md. With --verify it first seeds the findings of the previous review, then reviews the commits since --since (the whole pull request after a force-push), and the judge levels both. Use when the bdk:lead agent is started with a prompt naming bdk:pr-review-round and a pull request. Not for users: /bdk:pr-review is the command.'
 argument-hint: "<pr-number> --run-dir <absolute path> [--verify [--since <sha>]]"
 user-invocable: false
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(cd *) Bash(mkdir -p *) Bash(git *) Read Write Grep Glob Agent
@@ -53,7 +53,7 @@ Done when the worktree is at the head commit and you hold the pull request's ran
 
 ## 3. Find the Change
 
-Run `git -C <worktree> diff --name-only <range> -- openspec/changes/` with the pull request's range. Take the Change directories it touches: `openspec/changes/<name>/` or `openspec/changes/archive/<date>-<name>/`. Keep those that hold `proposal.md` in the worktree (Glob under the worktree). Exactly one: that is the Change, as a path relative to the worktree. None or several: the Change is `none`, and the brief alone states the intent.
+The spec of a Change is its issue, not a file of the pull request. Read `Linked issues` of the brief. Exactly one, with `tracker.kind` `github` in the configuration: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <issue> --run pr-<N>`, from the project root, not the worktree; it writes the issue's body to `<run dir>/issue.md`. When it succeeds, the Change is `<run dir>`, an absolute path. None, several, another tracker, or a fetch that fails: the Change is `none`, and the brief alone states the intent.
 
 Done when the Change is a path or `none`.
 
@@ -115,7 +115,7 @@ Status: done
 - Range: 1a2b3c..4d5e6f
 - Reviewed: 9a8b7c..4d5e6f
 - Head commit: 4d5e6f0123456789abcdef0123456789abcdef01
-- Change: openspec/changes/monthly-report
+- Change: /work/app/.bdk/runs/pr-7
 - Report: 6 findings. Level: 2 blocker, 1 should-fix, 1 nice-to-have, 2 not-a-problem, 0 unleveled.
 
 ## Blockers

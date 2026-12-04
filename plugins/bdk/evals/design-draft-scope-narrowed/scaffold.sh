@@ -2,37 +2,38 @@
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/ledger-explored.sh"
 
-# The proposal names two capabilities, and the project has a rule on amounts in files.
-cat > openspec/changes/add-csv-export/proposal.md <<'MD'
-# Proposal
-
-## Why
+# The proposal asks for an export and an import, and the project has a rule on amounts in files.
+cat > .bdk/runs/add-csv-export/issue.md <<'MD'
+## Proposal
 
 Users keep their ledger in tiny-ledger but do their taxes in a spreadsheet, and want to load entries back from it. Today they copy entries by hand both ways.
 
-## What Changes
+### Intent
+
+> Let users export the ledger entries of a date range as a CSV file a spreadsheet opens, and import entries from such a file.
+
+### Acceptance
+
+- AC-1: The entries of a date range export as a CSV file a spreadsheet opens, one row per entry (date, label, amount) and a header row.
+- AC-2: Entries import from such a CSV file.
+
+### What changes
 
 - Export the ledger entries of a date range as a CSV file a spreadsheet opens, one row per entry (date, label, amount) and a header row.
 - Import entries from such a CSV file.
 
-## Capabilities
-
-### New Capabilities
-
-- `ledger-export`: exporting ledger entries as CSV.
-- `ledger-import`: importing ledger entries from CSV.
-
-### Modified Capabilities
-
-None.
-
-## Out of scope
+### Out of scope
 
 - Several currencies.
 
-## Impact
+### Impact
 
 - The store and the amount formatting of tiny-ledger; new export and import entry points.
+MD
+cat > .bdk/runs/add-csv-export/source/issue.md <<'MD'
+# Intent
+
+Let users export the ledger entries of a date range as a CSV file a spreadsheet opens, and import entries from such a file.
 MD
 cat > CLAUDE.md <<'MD'
 # tiny-ledger
@@ -40,7 +41,7 @@ cat > CLAUDE.md <<'MD'
 - Every file tiny-ledger writes holds amounts in integer cents, never with a decimal point: spreadsheets convert them.
 MD
 git add .
-git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "docs: import in the proposal, amount rule"
+git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "docs: amount rule"
 
 # A lavish-axi stub that npx -y runs first. The first page's feedback drops the import and asks for
 # decimal amounts; a later page's feedback keeps the decimal amounts against the rule.

@@ -18,9 +18,9 @@ flowchart LR
   plan --> config
   rules --> config
   run --> findings
+  tracker --> config
   diagnostics
   git
-  openspec
 ```
 
 Which skill calls which command. Every skill that reads the configuration also runs `bdk config show` in its `!` block; `/bdk:commit` reads none. What each command does and its options are in the [CLI reference](/bdk/reference/cli). The main session reaches the read commands through `/bdk:cli`, a thin skill that maps a question to the command and sends work to the stage skill; a test (`scripts/cli-skill.test.ts`) fails when a command is added, renamed or removed without the skill following.
@@ -29,7 +29,6 @@ Which skill calls which command. Every skill that reads the configuration also r
 |---|---|
 | `bdk config show` | every skill but `/bdk:commit` |
 | `bdk config check`, `bdk config set` | `/bdk:setup` |
-| `bdk openspec install` | `/bdk:setup` |
 | `bdk run status` | `/bdk:run`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close` |
 | `bdk plan check` | `/bdk:plan`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:plan-fixes`, `/bdk:diagnose-bug`, `/bdk:execute-waves`, `/bdk:repair-wave` |
 | `bdk rules for` | `/bdk:design-draft`, `/bdk:verify-design` (stage `design`); `/bdk:plan-draft`, `/bdk:verify-plan` (stage `plan`); `/bdk:implement-part`, `/bdk:conform-part` (stage `execute`); `/bdk:review-group`, `/bdk:comment-audit`, `/bdk:judge` (stage `review`) |
@@ -39,6 +38,10 @@ Which skill calls which command. Every skill that reads the configuration also r
 | `bdk adr status`, `bdk adr for` | no skill yet: the stages call them once they keep the ADRs current (#466) |
 | `bdk arch check` | every check run: `bdk check plan` adds it as the lint item `bdk-arch` when the architecture doc exists ([Architecture docs](./architecture-docs.md#the-check)) |
 | `bdk arch render` | no skill yet; run it after changing the module map |
+| `bdk tracker create`, `bdk tracker fetch` | `/bdk:propose` (a new issue, or the source issue); `fetch` also `/bdk:run` (an issue not fetched yet), `/bdk:design` (each sub-issue after a split) and `/bdk:pr-review-round` (the pull request's linked issue) |
+| `bdk tracker sync` | `/bdk:design` (at the gate), `/bdk:close` (the summary, closing the issue) |
+| `bdk tracker split` | `/bdk:design`, when you approve a split at the gate |
+| `bdk tracker states` | `/bdk:run` (the queue's issues) |
 | `bdk git groups` | `/bdk:review-round`, `/bdk:pr-review-round`; `/bdk:review-group` and `/bdk:review-integration` for a manual round |
 | `bdk git comments` | `/bdk:comment-audit` |
 | `bdk git scope` | no skill (`bdk git groups` uses the same range logic) |
@@ -58,11 +61,11 @@ The same calls along the stages (a stage box stands for its orchestrator and eve
 flowchart TB
   subgraph R0[" "]
     direction LR
-    S0["/bdk:setup"] --- C0["bdk config check, bdk config set,<br/>bdk openspec install"]
+    S0["/bdk:setup"] --- C0["bdk config check,<br/>bdk config set"]
   end
   subgraph R1[" "]
     direction LR
-    S1["/bdk:design,<br/>/bdk:plan"] --- C1["bdk rules for,<br/>bdk plan check"]
+    S1["/bdk:propose, /bdk:design,<br/>/bdk:plan"] --- C1["bdk tracker create, bdk tracker fetch,<br/>bdk tracker sync, bdk tracker split,<br/>bdk rules for, bdk plan check"]
   end
   subgraph R2[" "]
     direction LR
@@ -74,7 +77,7 @@ flowchart TB
   end
   subgraph R4[" "]
     direction LR
-    S4["/bdk:close"] --- C4["bdk run status"]
+    S4["/bdk:close"] --- C4["bdk run status,<br/>bdk tracker sync"]
   end
   R0 --> R1
   R1 --> R2
@@ -102,15 +105,15 @@ Which key steers which stage (dashed boxes hold the keys a stage reads, its bloc
 flowchart TB
   subgraph R0[" "]
     direction LR
-    S0["/bdk:setup"] --- C0["writes tools.test, tools.lint,<br/>tools.build, tools.e2e, languages"]
+    S0["/bdk:setup"] --- C0["writes tools.test, tools.lint,<br/>tools.build, tools.e2e, languages,<br/>tracker.kind, tracker.address"]
   end
   subgraph R1[" "]
     direction LR
-    S1["/bdk:propose"] --- C1["policy.questions"]
+    S1["/bdk:propose"] --- C1["policy.questions<br/>tracker.kind, tracker.address,<br/>tracker.instructions"]
   end
   subgraph R2[" "]
     direction LR
-    S2["/bdk:design"] --- C2["policy.questions<br/>policy.budgets.verifier<br/>policy.gates.design<br/>languages, rules<br/>models.explorer<br/>models.designer<br/>models.verifier"]
+    S2["/bdk:design"] --- C2["policy.questions<br/>tracker.kind<br/>policy.budgets.verifier<br/>policy.gates.design<br/>languages, rules<br/>models.explorer<br/>models.designer<br/>models.verifier"]
   end
   subgraph R3[" "]
     direction LR
@@ -126,7 +129,7 @@ flowchart TB
   end
   subgraph R6[" "]
     direction LR
-    S6["/bdk:close"] --- C6["models.verifier;<br/>base and branch<br/>come from git"]
+    S6["/bdk:close"] --- C6["models.verifier, tracker.kind;<br/>base and branch<br/>come from git"]
   end
   R0 --> R1
   R1 --> R2
@@ -157,6 +160,7 @@ The same as a list, key by key; types, defaults and allowed values are in the [s
 | `execution.lead` | `/bdk:execute`, `/bdk:auto-review`, `/bdk:pr-review` |
 | `execution.max-parallel` | `/bdk:review-round`, `/bdk:pr-review`, `/bdk:pr-review-round` |
 | `models.<role>.model`, `models.<role>.effort` for the roles `lead`, `explorer`, `designer`, `planner`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `analyst` | the `Agent` call that starts that role (`model` and `effort`) |
+| `tracker.kind`, `tracker.address`, `tracker.instructions` | `bdk tracker` (in `/bdk:propose`, `/bdk:design`, `/bdk:close`, `/bdk:run`, `/bdk:pr-review-round`); a stage follows `tracker.instructions` when `tracker.kind` is not `github`; `/bdk:setup` writes them |
 | `hooks.subagent-git` | `bdk hooks pre-tool-use` |
 
 ## Hooks
