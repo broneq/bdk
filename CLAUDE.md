@@ -40,7 +40,7 @@ The repository holds five plugins, plus the pnpm workspace and toolchain, PR CI 
 
 v2 is gone from `main`; its source stays in git history (tag `v2.7.0`).
 
-- The `bdk` marketplace entry installs `plugins/bdk` from the `release` branch; until the first `bdk--v*` release is published (#213), installing it fails, and `v2.7.0` stays installable by its tag.
+- Every marketplace entry installs its plugin from the `release` branch, which the `release` workflow fills on each merged release PR (first releases: #213, `bdk--v3.0.0`); `v2.7.0` stays installable by its tag.
 - v2 tools come back one by one in their own tasks, rebuilt as v3 skills (`CONTRIBUTING.md`, "Adding a skill").
 
 ## Language
