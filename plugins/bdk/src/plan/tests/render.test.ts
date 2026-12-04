@@ -12,6 +12,7 @@ describe("renderCheck", () => {
     const result: CheckResult = {
       ok: false,
       limits: LIMITS,
+      issue: null,
       parts: [
         {
           id: "01",
@@ -74,6 +75,7 @@ describe("renderCheck", () => {
       renderCheck({
         ok: true,
         limits: LIMITS,
+        issue: null,
         parts: [
           {
             id: "01",
@@ -97,6 +99,7 @@ describe("renderCheck", () => {
       renderCheck({
         ok: false,
         limits: LIMITS,
+        issue: null,
         parts: [],
         waves: [],
         problems: [
@@ -105,6 +108,35 @@ describe("renderCheck", () => {
       }),
     ).toBe(
       "plan: 0 parts, 0 waves, 1 problem\nwaves: none\nparts: none\nproblems:\n  no-parts: the directory holds no part file NN.md\n",
+    );
+  });
+
+  it("names the issue and its scenario count after the summary", () => {
+    expect(
+      renderCheck({
+        ok: false,
+        limits: LIMITS,
+        issue: { path: ".bdk/runs/x/issue.md", scenarios: ["Count flag", "Empty ledger"] },
+        parts: [],
+        waves: [],
+        problems: [
+          {
+            check: "scenario-coverage",
+            parts: [],
+            message: 'scenario "Count flag" of .bdk/runs/x/issue.md is named by no part',
+          },
+        ],
+      }),
+    ).toBe(
+      [
+        "plan: 0 parts, 0 waves, 1 problem",
+        "issue: .bdk/runs/x/issue.md, 2 scenarios",
+        "waves: none",
+        "parts: none",
+        "problems:",
+        '  scenario-coverage: scenario "Count flag" of .bdk/runs/x/issue.md is named by no part',
+        "",
+      ].join("\n"),
     );
   });
 });

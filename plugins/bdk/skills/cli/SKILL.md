@@ -12,7 +12,7 @@ Questions you answer with a read command:
 - Which value a setting has and where it comes from, or whether the configuration is valid: `bdk config show [<key>]` and `bdk config check`.
 - Where the autopilot run stands, which Change is current, what stage each is in: `bdk run status`.
 - What a review round holds, by level and decision: `bdk findings list <log>`; the log is `.bdk/runs/<change>/review/round-<N>/findings.jsonl`.
-- Whether the plan parts of a Change fit the limits: `bdk plan check <dir>`.
+- Whether the plan parts of a Change fit the limits and name each scenario of its issue once: `bdk plan check <dir> --issue <issue.md>`.
 - Which rules a role reads for its stage and files: `bdk rules for`.
 - Which ADRs bind a set of paths, and whether the ADRs and their index are consistent: `bdk adr for --files <path>` and `bdk adr check`.
 - Whether the C4 architecture doc agrees with its module map and the source tree: `bdk arch check`.

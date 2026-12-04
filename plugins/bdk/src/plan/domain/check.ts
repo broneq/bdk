@@ -18,6 +18,7 @@ export const CHECKS = [
   "max-files",
   "max-bytes",
   "present-scenario",
+  "scenario-coverage",
   "unknown-dependency",
   "cycle",
 ] as const;
@@ -70,6 +71,11 @@ export const PROBLEMS: Readonly<Record<Check, ProblemDoc>> = {
     meaning: `A scenario the part marks \`${PRESENT_MARKER}\` has no \`Verified by:\` line that names it and ends \`${PRESENT_ENDING}\`, or a line with that ending also names a scenario of the part that is not marked. The implementer reads the ending as a test that passes before any code; without it, it stops the part when the test passes, and on an unmarked scenario it takes a missing behaviour for a present one.`,
     fix: `Give each present scenario a \`Verified by:\` line of its own in the task that adds its test (a task may hold several): the scenario, the test with its exact input and expected result, and the ending \`${PRESENT_ENDING}\`. Name the other scenarios of the task on a line without it. When the behaviour is not present after all, remove the marker.`,
   },
+  "scenario-coverage": {
+    meaning:
+      "Checked only with `--issue`. A scenario of the issue's `## Acceptance scenarios` (a `###` heading) is named by no part, or by more than one; a part's `Scenario:` line names no scenario of the issue; or the issue has no `## Acceptance scenarios` section. Names match exactly, so a scenario the design renamed leaves its old name unknown and its new one uncovered.",
+    fix: "Give each scenario of the issue to exactly one part, the part whose code makes it true, as a `- Scenario: <heading>` line under its `## Acceptance scenarios`, written as the heading is. Correct or remove a line that names no scenario of the issue. When the issue lacks the section, the design stage is not done: run `/bdk:design <change>`.",
+  },
   "unknown-dependency": {
     meaning:
       "`depends-on` names a part id that has no part file. The part gets no wave, and neither does any part that depends on it.",
@@ -81,6 +87,16 @@ export const PROBLEMS: Readonly<Record<Check, ProblemDoc>> = {
     fix: "Remove the edge that is not needed: `depends-on` lists only the parts whose output a part uses. When two parts truly need each other, move what both need into a part of its own that both depend on, or merge them.",
   },
 };
+
+/**
+ * The scenarios of the Change's issue, for the scenario-coverage check: the `###` headings of its
+ * `## Acceptance scenarios`, or `undefined` when the issue has no such section.
+ */
+export interface IssueScenarios {
+  /** The issue file as the user named it, for the messages. */
+  readonly path: string;
+  readonly names: readonly string[] | undefined;
+}
 
 export interface Problem {
   readonly check: Check;
@@ -196,11 +212,51 @@ function presentProblems(part: Part): string[] {
 const list = (ids: readonly string[]): string =>
   ids.length <= 1 ? (ids[0] ?? "") : `${ids.slice(0, -1).join(", ")} and ${String(ids.at(-1))}`;
 
-/** Checks the parts of one plan (any order) and the stray `.md` file names next to them. */
+/** The scenario-coverage problems of a plan against the scenarios of its issue. */
+function coverageProblems(
+  parts: readonly Part[],
+  issue: IssueScenarios,
+): { parts: string[]; message: string }[] {
+  if (issue.names === undefined) {
+    return [{ parts: [], message: `${issue.path} has no ## Acceptance scenarios section` }];
+  }
+  const known = new Set(issue.names);
+  const owners = new Map<string, string[]>();
+  const found: { parts: string[]; message: string }[] = [];
+  for (const part of parts) {
+    for (const name of new Set(part.scenarios.map((scenario) => scenario.name))) {
+      if (known.has(name)) owners.set(name, [...(owners.get(name) ?? []), part.id]);
+      else {
+        found.push({
+          parts: [part.id],
+          message: `Scenario: ${name} names no scenario of ${issue.path}`,
+        });
+      }
+    }
+  }
+  for (const name of new Set(issue.names)) {
+    const ids = owners.get(name) ?? [];
+    if (ids.length === 0) {
+      found.push({ parts: [], message: `scenario "${name}" of ${issue.path} is named by no part` });
+    } else if (ids.length > 1) {
+      found.push({
+        parts: ids,
+        message: `scenario "${name}" is named by parts ${list(ids)}; it belongs to exactly one part`,
+      });
+    }
+  }
+  return found;
+}
+
+/**
+ * Checks the parts of one plan (any order) and the stray `.md` file names next to them; with
+ * `issue`, also that the parts name each scenario of the issue exactly once.
+ */
 export function checkPlan(
   given: readonly Part[],
   strays: readonly string[],
   limits: Limits,
+  issue?: IssueScenarios,
 ): Checked {
   const parts = [...given].sort(byId);
   const problems: Problem[] = [];
@@ -230,6 +286,11 @@ export function checkPlan(
       }
     }
     for (const message of presentProblems(part)) add("present-scenario", [part.id], message);
+  }
+  if (issue !== undefined) {
+    for (const found of coverageProblems(parts, issue)) {
+      add("scenario-coverage", found.parts, found.message);
+    }
   }
 
   const known = new Set(parts.map((part) => part.id));

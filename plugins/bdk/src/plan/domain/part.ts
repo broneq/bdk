@@ -57,9 +57,10 @@ function show(value: unknown): string {
 
 /**
  * The lines of the level-2 section `title`, up to the next `#` or `##` heading, outside fenced
- * code blocks and without the deeper headings.
+ * code blocks; the deeper headings stay in. Undefined when the text has no such section.
  */
-function sectionLines(text: string, title: string): string[] {
+function sectionLines(text: string, title: string): string[] | undefined {
+  let found = false;
   let inSection = false;
   let fence: string | undefined;
   const lines: string[] = [];
@@ -74,23 +75,26 @@ function sectionLines(text: string, title: string): string[] {
     const heading = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
     if (heading !== null) {
       const level = heading[1]?.length ?? 0;
-      if (level <= 2) inSection = level === 2 && heading[2] === title;
-      continue;
+      if (level <= 2) {
+        inSection = level === 2 && heading[2] === title;
+        found ||= inSection;
+        continue;
+      }
     }
     if (inSection) lines.push(line);
   }
-  return lines;
+  return found ? lines : undefined;
 }
 
 /** The numbered list items under `## Tasks`, up to the next `#` or `##` heading. */
 export function countTasks(text: string): number {
-  return sectionLines(text, "Tasks").filter((line) => /^\d+[.)] /.test(line)).length;
+  return (sectionLines(text, "Tasks") ?? []).filter((line) => /^\d+[.)] /.test(line)).length;
 }
 
 /** The list items under `## Acceptance scenarios` that name a `Scenario: `. */
 export function readScenarios(text: string): Scenario[] {
   const scenarios: Scenario[] = [];
-  for (const line of sectionLines(text, "Acceptance scenarios")) {
+  for (const line of sectionLines(text, "Acceptance scenarios") ?? []) {
     const item = /^\s*[-*+]\s+(.*?)\s*$/.exec(line)?.[1];
     const at = item?.lastIndexOf("Scenario: ") ?? -1;
     if (item === undefined || at === -1) continue;
@@ -104,9 +108,21 @@ export function readScenarios(text: string): Scenario[] {
 
 /** The text after `Verified by:` of every list item under `## Tasks` that starts with it. */
 export function readVerifiedBy(text: string): string[] {
-  return sectionLines(text, "Tasks").flatMap((line) => {
+  return (sectionLines(text, "Tasks") ?? []).flatMap((line) => {
     const rest = /^\s*[-*+]\s+Verified by:\s*(.*?)\s*$/.exec(line)?.[1];
     return rest === undefined ? [] : [rest];
+  });
+}
+
+/**
+ * The scenario names of a Change's issue body: the level-3 headings under its
+ * `## Acceptance scenarios`, in their order. Undefined when the issue has no such section;
+ * empty when it holds `None.` or `Split into sub-issues.`.
+ */
+export function readIssueScenarios(text: string): string[] | undefined {
+  return sectionLines(text, "Acceptance scenarios")?.flatMap((line) => {
+    const name = /^###\s+(.*?)\s*#*\s*$/.exec(line)?.[1];
+    return name === undefined || name === "" ? [] : [name];
   });
 }
 

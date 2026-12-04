@@ -751,7 +751,7 @@ Usage: bdk plan <verb> [arguments] [flags]
 Check the plan parts of a Change
 
 Commands:
-  check  Check plan parts against the part limits, find depends-on cycles and compute waves
+  check  Check plan parts against the part limits and the issue's scenarios, find depends-on cycles and compute waves
 
 Flags:
   --help, -h  Show help
@@ -766,15 +766,16 @@ Run bdk plan <verb> --help for the arguments and flags of a command.
 ```text
 Usage: bdk plan check <dir> [flags]
 
-Check plan parts against the part limits, find depends-on cycles and compute waves
+Check plan parts against the part limits and the issue's scenarios, find depends-on cycles and compute waves
 
 Arguments:
   <dir>  The plan/parts directory of a Change
 
 Flags:
-  --help, -h  Show help
-  --version   Print the bdk version
-  --json      Print the result as one JSON document
+  --issue <value>  The Change's issue.md; also check that the parts name each of its acceptance scenarios exactly once
+  --help, -h       Show help
+  --version        Print the bdk version
+  --json           Print the result as one JSON document
 
 Exit codes:
   0  success
@@ -798,6 +799,7 @@ Each line under `problems:` starts with the kind of the problem (`check` in `--j
 | `max-files` | The part lists more files than `plan.part.max-files` allows; a file listed twice counts once. | Split the part in two by the files it touches. Raise `plan.part.max-files` only when your agents handle bigger parts well. |
 | `max-bytes` | The part file is larger, in bytes, than `plan.part.max-bytes` allows. | Split the part in two, or cut text the implementer does not need. Raise `plan.part.max-bytes` only when your agents handle bigger parts well. |
 | `present-scenario` | A scenario the part marks ` (behaviour present)` has no `Verified by:` line that names it and ends `; it passes at its first run, the behaviour is present`, or a line with that ending also names a scenario of the part that is not marked. The implementer reads the ending as a test that passes before any code; without it, it stops the part when the test passes, and on an unmarked scenario it takes a missing behaviour for a present one. | Give each present scenario a `Verified by:` line of its own in the task that adds its test (a task may hold several): the scenario, the test with its exact input and expected result, and the ending `; it passes at its first run, the behaviour is present`. Name the other scenarios of the task on a line without it. When the behaviour is not present after all, remove the marker. |
+| `scenario-coverage` | Checked only with `--issue`. A scenario of the issue's `## Acceptance scenarios` (a `###` heading) is named by no part, or by more than one; a part's `Scenario:` line names no scenario of the issue; or the issue has no `## Acceptance scenarios` section. Names match exactly, so a scenario the design renamed leaves its old name unknown and its new one uncovered. | Give each scenario of the issue to exactly one part, the part whose code makes it true, as a `- Scenario: <heading>` line under its `## Acceptance scenarios`, written as the heading is. Correct or remove a line that names no scenario of the issue. When the issue lacks the section, the design stage is not done: run `/bdk:design <change>`. |
 | `unknown-dependency` | `depends-on` names a part id that has no part file. The part gets no wave, and neither does any part that depends on it. | Correct the id, or remove it from `depends-on`. |
 | `cycle` | Parts depend on each other in a cycle, or a part depends on itself, so no order can build them. They get no wave. | Remove the edge that is not needed: `depends-on` lists only the parts whose output a part uses. When two parts truly need each other, move what both need into a part of its own that both depend on, or merge them. |
 

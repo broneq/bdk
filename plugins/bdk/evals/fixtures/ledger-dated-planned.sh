@@ -46,10 +46,6 @@ Entries are copied from bank statements, and an entry typed without its date can
 
 ## Acceptance scenarios
 
-### Expense entry
-- WHEN an expense of 2 is recorded on 2026-10-01
-- THEN the ledger holds an entry with `amount` -2 and `date` `2026-10-01`
-
 ### Entry without a date
 - WHEN `balance` is called with an entry of amount 5 and no `date`
 - THEN it throws a `TypeError` naming entry 1

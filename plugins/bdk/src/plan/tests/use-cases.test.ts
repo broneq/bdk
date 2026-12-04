@@ -125,6 +125,40 @@ describe("check", () => {
     ]);
   });
 
+  it("checks the parts against the scenarios of --issue, resolved against the working directory", () => {
+    const issue = ".bdk/runs/x/issue.md";
+    const d = deps({
+      ...CONFIGURED,
+      [`${ROOT}/${issue}`]:
+        "## Proposal\n\n## Acceptance scenarios\n\n### Count flag\n- WHEN x\n- THEN y\n\n### Void entries\n",
+      [`${ROOT}/${PARTS}/01.md`]: part("01", [], ["src/a.ts"]).replace(
+        "## Tasks",
+        "## Acceptance scenarios\n\n- Scenario: Count flag\n\n## Tasks",
+      ),
+    });
+    const result = check(d, PARTS, issue);
+    expect(checkResult.parse(result)).toEqual(result);
+    expect(result.issue).toEqual({ path: issue, scenarios: ["Count flag", "Void entries"] });
+    expect(result.ok).toBe(false);
+    expect(result.problems).toEqual([
+      {
+        check: "scenario-coverage",
+        parts: [],
+        message: `scenario "Void entries" of ${issue} is named by no part`,
+      },
+    ]);
+    expect(check(d, PARTS).issue).toBeNull();
+  });
+
+  it("reports a missing issue file", () => {
+    const d = deps({ ...CONFIGURED, [`${ROOT}/${PARTS}/01.md`]: part("01", [], ["src/a.ts"]) });
+    const failed = error(() => check(d, PARTS, "issue.md"));
+    expect([failed.code, failed.message]).toEqual([
+      "env/issue-missing",
+      "the issue file issue.md does not exist",
+    ]);
+  });
+
   it("reports a missing directory", () => {
     const failed = error(() => check(deps(CONFIGURED), "plan/parts"));
     expect([failed.code, failed.message]).toEqual([

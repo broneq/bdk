@@ -7,11 +7,15 @@ const plural = (count: number, noun: string): string =>
   `${String(count)} ${noun}${count === 1 ? "" : "s"}`;
 
 export function renderCheck(result: CheckResult): string {
-  const { limits, parts, waves, problems } = result;
+  const { limits, issue, parts, waves, problems } = result;
   const verdict = problems.length === 0 ? "ok" : plural(problems.length, "problem");
   const lines = [
     `plan: ${plural(parts.length, "part")}, ${plural(waves.length, "wave")}, ${verdict}`,
   ];
+
+  if (issue !== null) {
+    lines.push(`issue: ${issue.path}, ${plural(issue.scenarios.length, "scenario")}`);
+  }
 
   if (waves.length === 0) lines.push("waves: none");
   else {
