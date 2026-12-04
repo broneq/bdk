@@ -12,7 +12,7 @@ Look for a directory of numbered decision records (`0001-<title>.md`, `ADR-001-<
 
 ## Architecture doc
 
-The C4 architecture doc: `docs/architecture.md` (the default), `ARCHITECTURE.md`, `docs/ARCHITECTURE.md`, `doc/architecture.md`, `docs/architecture/README.md`. Write `docs.architecture` when the project has one at another path. A diagram-only file (a `.drawio`, a `.puml`, an image) is not it.
+The C4 architecture doc: `docs/architecture.md` (the default), `ARCHITECTURE.md`, `docs/ARCHITECTURE.md`, `doc/architecture.md`, `docs/architecture/README.md`. Write `docs.architecture` when the project has one at another path. A diagram-only file (a `.drawio`, a `.puml`, an image) is not it. BDK keeps the module map in it as a `yaml bdk-architecture` block and writes its diagrams with `bdk arch render`; setup adds neither to an existing doc.
 
 ## Glossary
 

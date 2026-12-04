@@ -265,6 +265,28 @@ describe("planCheckRun", () => {
     );
   });
 
+  it("adds the bdk-arch lint item only when the architecture doc exists", () => {
+    const { files, deps } = project(SETTINGS);
+    const lint = () =>
+      plan(deps, { kinds: ["lint"] }).checks.map((check) => [check.tool, check.command]);
+    expect(lint()).toEqual([["eslint", "eslint ."]]);
+    files.data.set(`${ROOT}/docs/architecture.md`, "# Architecture\n");
+    expect(lint()).toEqual([
+      ["eslint", "eslint ."],
+      ["bdk-arch", "/plugin/bin/bdk arch check"],
+    ]);
+  });
+
+  it("reads the architecture doc's path from docs.architecture and quotes the launcher", () => {
+    const { files, deps } = project(`${SETTINGS}docs:\n  architecture: ARCHITECTURE.md\n`);
+    files.data.set(`${ROOT}/ARCHITECTURE.md`, "# Architecture\n");
+    const [, arch] = planCheckRun(
+      { ...deps, pluginRoot: "/my plugins/bdk" },
+      input({ kinds: ["lint"] }),
+    ).plan.checks;
+    expect(arch?.command).toBe("'/my plugins/bdk/bin/bdk' arch check");
+  });
+
   it("writes the line from the project root for a run directory given from elsewhere", () => {
     const { deps } = project();
     const result = plan({ ...deps, cwd: `${ROOT}/src` }, { runDir: `../${RUN}`, kinds: ["lint"] });

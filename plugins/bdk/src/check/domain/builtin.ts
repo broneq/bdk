@@ -18,4 +18,5 @@ export interface Builtin {
 
 export const BUILTINS: readonly Builtin[] = [
   { id: "bdk-adr", args: "adr check", input: (docs) => docs.adr.dir },
+  { id: "bdk-arch", args: "arch check", input: (docs) => docs.architecture },
 ];

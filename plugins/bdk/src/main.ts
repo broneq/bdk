@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { adrGroup } from "./adr/index.ts";
+import { archGroup, moduleNames } from "./arch/index.ts";
 import { checkGroup } from "./check/index.ts";
 import { configGroup } from "./config/index.ts";
 import { diagnosticsGroup } from "./diagnostics/index.ts";
@@ -34,6 +35,7 @@ const pluginRoot = fileURLToPath(new URL("..", import.meta.url));
 
 const GROUPS: readonly Group[] = [
   checkGroup({ ...deps, pluginRoot, git: (cwd, args) => git(cwd, args) }),
+  archGroup(deps),
   configGroup(deps),
   findingsGroup({ files }),
   runGroup(deps),
@@ -49,7 +51,7 @@ const GROUPS: readonly Group[] = [
     git: (cwd, args) => git(cwd, args),
   }),
   openspecGroup({ files, cwd: deps.cwd, pluginRoot }),
-  adrGroup(deps),
+  adrGroup({ ...deps, moduleNames: () => moduleNames(deps) }),
 ];
 
 process.exitCode = await run({

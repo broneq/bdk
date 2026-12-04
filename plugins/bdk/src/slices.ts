@@ -12,6 +12,10 @@ export const SLICES: Readonly<
     imports: ["config"],
     why: "bdk adr reads docs.adr.* through loadConfig; the module map comes injected from main.ts",
   },
+  arch: {
+    imports: ["config"],
+    why: "bdk arch render and bdk arch check read the path of the architecture doc, docs.architecture, through loadConfig",
+  },
   check: {
     imports: ["config", "findings"],
     why: "bdk check plan reads tools.* through loadConfig and bdk check record appends red checks through addFinding",

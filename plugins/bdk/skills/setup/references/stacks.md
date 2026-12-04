@@ -47,6 +47,22 @@ A wrapper is a script that starts a test runner with something around it: a time
 
 A workspace with several packages lists every language it uses once.
 
+## Import conformance
+
+The module map of the architecture doc (`docs.architecture`) says which modules each module uses; `bdk arch check` checks the directories, not the imports. The real imports are checked by the stack's own tool, run as a `tools.lint` item:
+
+| Stack | Tool | Configured when | Item |
+|---|---|---|---|
+| TypeScript, JavaScript | dependency-cruiser | `.dependency-cruiser.{js,cjs,mjs,json}`, or a `dependency-cruiser` dependency with a script that runs `depcruise` | the script, else `npx depcruise <source dirs>` |
+| Python | import-linter | `.importlinter`, `[importlinter]` in `setup.cfg` or `tox.ini`, `[tool.importlinter]` in `pyproject.toml` | `lint-imports` |
+| Go | go-arch-lint | `.go-arch-lint.yml` | `go-arch-lint check` |
+| Java, Kotlin | ArchUnit | an `archunit` test dependency | none: its tests run in the test item |
+| C# | ArchUnitNET, NetArchTest | a test dependency on either | none: its tests run in the test item |
+
+- **Configured:** write the item with `id: imports` and `when: [wave, review]`; a script that already runs it inside the lint item needs no second item.
+- **Not configured, the stack has a tool:** propose it, never install or configure it. Write nothing; the report says `Import conformance: none; <tool> would check the uses of the module map (its rules mirror each module's uses)`.
+- **No tool for the stack:** the report says `Import conformance: no tool for <stack>; bdk arch check covers the directories only`.
+
 ## Check points
 
 | Item | `when` |
