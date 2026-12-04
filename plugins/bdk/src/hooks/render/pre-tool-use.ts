@@ -1,0 +1,15 @@
+// The host output of `bdk hooks pre-tool-use -` (`docs/bdk/concepts/cli-config-hooks.md`):
+// the PreToolUse deny object, or `{}`, which leaves the decision to the host.
+
+import type { PreToolUseResult } from "../schema/pre-tool-use.ts";
+
+export function renderPreToolUse(result: PreToolUseResult): string {
+  if (result.decision === "allow") return "{}";
+  return JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: result.reason,
+    },
+  });
+}

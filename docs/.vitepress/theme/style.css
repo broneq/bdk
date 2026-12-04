@@ -1,0 +1,34 @@
+.vp-doc .mermaid {
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+/* The SVG is a block box, so auto margins centre a diagram narrower than the frame. One held
+   wider than the frame by its min-width gets zero margins instead: it starts at the left edge and
+   scrolls, its left edge reachable. */
+.vp-doc .mermaid svg {
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.vp-doc .mermaid-error {
+  color: var(--vp-c-danger-1);
+  font-family: var(--vp-font-family-mono);
+  font-size: var(--vp-code-font-size);
+  /* Mermaid points at the error with a caret under the line; keep its alignment. */
+  white-space: pre-wrap;
+}
+
+.vp-doc .mermaid-source pre {
+  margin: 0;
+  padding: 20px 24px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background-color: var(--vp-code-block-bg);
+  /* The text colour of VitePress code blocks; its rule does not reach this plain `pre`, whose
+     code would inherit the page text, dark on this dark background in the light theme. */
+  color: var(--vp-code-block-color);
+  font-size: var(--vp-code-font-size);
+  line-height: var(--vp-code-line-height);
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": true,
+  "tag-separator": "--",
+  "separate-pull-requests": true,
+  "extra-files": [
+    {
+      "type": "json",
+      "path": ".claude-plugin/plugin.json",
+      "jsonpath": "$.version"
+    }
+  ],
+  "packages": {
+    "plugins/bdk": { "component": "bdk" },
+    "plugins/bdk-craft": {
+      "component": "bdk-craft",
+      "bump-minor-pre-major": true
+    },
+    "plugins/bdk-explain": {
+      "component": "bdk-explain",
+      "bump-minor-pre-major": true
+    },
+    "plugins/bdk-skill-kit": {
+      "component": "bdk-skill-kit",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true
+    },
+    "plugins/git-identity": {
+      "component": "git-identity",
+      "bump-minor-pre-major": true
+    }
+  }
+}

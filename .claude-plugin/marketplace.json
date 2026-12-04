@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "bdk",
-  "description": "Broneq Dev Kit — reusable dev workflows, skills, agents, and hooks for any project",
+  "description": "Broneq Dev Kit - reusable dev workflows, skills, agents, and hooks for any project",
   "owner": {
     "name": "Przemysław Broniszewski",
     "url": "https://github.com/broneq"
@@ -9,25 +9,56 @@
   "plugins": [
     {
       "name": "bdk",
-      "description": "Broneq Dev Kit — reusable dev workflows, skills, agents, and hooks for any project",
-      "source": "./",
+      "description": "Broneq Dev Kit - reusable dev workflows, skills, agents, and hooks for any project",
+      "source": {
+        "source": "git-subdir",
+        "url": "broneq/bdk",
+        "path": "plugins/bdk",
+        "ref": "release"
+      },
       "category": "productivity"
     },
     {
       "name": "git-identity",
       "description": "Bind a project to a GitHub account and a git commit identity. Every gh call and every commit in it then uses the right one - carried by the environment, not by a prompt a subagent can miss.",
       "source": {
-        "source": "github",
-        "repo": "broneq/git-identity"
+        "source": "git-subdir",
+        "url": "broneq/bdk",
+        "path": "plugins/git-identity",
+        "ref": "release"
       },
       "category": "productivity"
     },
     {
       "name": "bdk-skill-kit",
-      "description": "Deterministic checks and authoring guidance for Agent Skills and Claude Code subagents: the skill-check validator plus the skill-authoring and skill-check skills.",
+      "description": "Deterministic checks and authoring guidance for Agent Skills and Claude Code subagents: the skill-check validator and the skill-check skill.",
       "source": {
-        "source": "github",
-        "repo": "broneq/bdk-skill-kit"
+        "source": "git-subdir",
+        "url": "broneq/bdk",
+        "path": "plugins/bdk-skill-kit",
+        "ref": "release"
+      },
+      "category": "development"
+    },
+    {
+      "name": "bdk-craft",
+      "description": "Engineering craft skills that change what an agent does: test-driven development, debugging, refactoring, testing strategy and Mermaid diagrams. Works alone, without bdk.",
+      "source": {
+        "source": "git-subdir",
+        "url": "broneq/bdk",
+        "path": "plugins/bdk-craft",
+        "ref": "release"
+      },
+      "category": "development"
+    },
+    {
+      "name": "bdk-explain",
+      "description": "Explains code, a flow or a concept as one self-contained, interactive HTML page opened in your browser, without leaving files in git status. Works alone, without bdk.",
+      "source": {
+        "source": "git-subdir",
+        "url": "broneq/bdk",
+        "path": "plugins/bdk-explain",
+        "ref": "release"
       },
       "category": "development"
     },
