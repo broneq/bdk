@@ -135,6 +135,23 @@ pnpm --filter @bdk/bdk run eval --allow-tools Write Edit "Bash(git *)" --case 'c
 pnpm --filter @bdk/bdk run eval --allow-tools Write Edit --case 'adr-*'
 ```
 
+The `glossary-*` cases start from `tiny-ledger-bdk.sh` and read `docs.glossary` through the skill's `bdk config show` block: `glossary-create` sets it to `docs/glossary.md` and has no glossary yet, and grades that the file is created there, in the format of the skill's reference (bold terms, `_Avoid_` lines), with no implementation detail from the prompt; `glossary-conflict` and `glossary-overloaded-term` add a `GLOSSARY.md` at the default path and grade that a new term is written in the glossary's words and that the existing `Balance` entry stays as it is while the reply calls out the conflict (a run cannot ask):
+
+```bash
+pnpm --filter @bdk/bdk run eval --trust-plugin --allow-tools Write Edit "Bash(*/bin/bdk *)" --case 'glossary-*' --runs 3 --model claude-sonnet-5-5 --judge-model claude-sonnet-5-5
+```
+
+Recorded 2026-12-04 (#462, Claude Code 2.1.336, judge `claude-sonnet-5-5`, 3 runs per arm, clean `HOME`), with the skill fired in every with-arm run:
+
+| Case | sonnet WITH | W/OUT | Δ | opus WITH | W/OUT | Δ |
+| --- | --- | --- | --- | --- | --- | --- |
+| `glossary-create` | 1.00 | 0.80 | +0.20 | 1.00 | 0.80 | +0.20 |
+| `glossary-conflict` | 1.00 | 1.00 | 0.00 | 1.00 | 1.00 | 0.00 |
+| `glossary-overloaded-term` | 1.00 | 0.75 | +0.25 | 1.00 | 1.00 | 0.00 |
+| Mean | | | +0.15 | | | +0.07 |
+
+Verdict: admitted. Without the skill both models found the configured path but failed the format grader in every run (sonnet wrote each term as a heading, with no bold cross-references); sonnet also redefined `Balance` in place to cover a budget's remainder in one run and named the remainder "Budget balance" in another (the strict `budget-without-balance` grader fails that one). Opus calls out a conflict with the glossary just as well without the skill, so on opus the skill adds the format and nothing more. Cost: $2.27 (opus, two cases), $1.25 (opus, `glossary-overloaded-term`), $1.92 (sonnet).
+
 The `plan-draft-*` and `verify-plan-*` cases start from the shared fixture `ledger-change.sh` (a configured project with the Change `add-csv-export` ready to plan) and call `bdk plan check`; `verify-plan` runs in a `bdk:verifier` agent (opus):
 
 ```bash

@@ -134,6 +134,14 @@ Started by: you, or Claude when your request matches the description below.
 
 Maps how a project builds, tests, lints and runs - its rules and hooks, manifests, test and E2E suites with their wrappers and server setup, side effects, CI - each fact with file:line, into the run file .bdk/runs/setup/project-map.md, on the bdk:explorer agent. Any stack. Use when /bdk:setup needs the map, or when asked how a project runs its checks before configuring tooling.
 
+## `/bdk:glossary` {#glossary}
+
+`/bdk:glossary [<the terms to record, or what was agreed>]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Keeps the project's domain glossary - one GLOSSARY.md, or a GLOSSARY-MAP.md with a glossary per context - at the path docs.glossary of the BDK configuration names. Records the terms a conversation settled, domain terms only with the words to avoid, creates the file only when the first term is resolved, and calls out a term used against the glossary before writing. Use when the user asks to add, define, rename or write down a domain term, to record the language a discussion agreed on, or to update or create the glossary, and when a request names a domain concept in a way the glossary may contradict.
+
 ## `/bdk:implement-part` {#implement-part}
 
 `/bdk:implement-part [<change>] <part-id> [--run-dir <path>] [--parts <dir>]`
