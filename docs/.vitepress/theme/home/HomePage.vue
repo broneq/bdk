@@ -48,7 +48,7 @@ const stages = [
 const reasons = [
   {
     title: "The product, not only the code",
-    text: "Every review round starts your product and uses what the Change promised through its CLI, API or browser.",
+    text: "The review starts your product and uses what the Change promised through its CLI, API or browser.",
     link: "/bdk/concepts/e2e",
   },
   {
@@ -257,7 +257,7 @@ const year = new Date().getFullYear();
     <section class="bn-final-cta bn-grid">
       <div class="container grid">
         <div>
-          <h2>Install in two commands<span class="bn-dot">.</span></h2>
+          <h2>Start in three commands<span class="bn-dot">.</span></h2>
           <p class="intro">
             Add the marketplace, install <code>bdk</code>, then run <code>/bdk:setup</code> in your
             project. It detects your tests, linters and how to start the product.

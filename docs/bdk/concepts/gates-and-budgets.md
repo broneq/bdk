@@ -14,7 +14,7 @@ The design gate shows the intent page `R/design/intent.html` whenever the scope 
 
 An acceptance criterion changes only through a scope-log entry `By: user`. Under `decide-and-record`, `/bdk:propose` and `/bdk:design-draft` leave such a question open as `By: needs-user`; `/bdk:design` stops on it, and `/bdk:run` marks the Change `needs-user` in `run.json`, commits what its design left in the tree and goes on with the next Change. `/bdk:design <change>` in a session that can ask answers it, and the next `/bdk:run` continues the Change.
 
-With everything on `auto` and `decide-and-record`, `/bdk:run` goes from an intent to pull requests without asking, except for an acceptance criterion it would change. Every decision it took is recorded (`### Decided without the user` in the proposal, `Decided without the user:` in the key decisions, `By: policy.gates.design auto` in the gate file, `## Decisions taken without the user` in `review/result.md`). Each pull request body lists the decisions of its Change, the review's included, and every entry of the scope log under `Scope changes`; the final report repeats them.
+With everything on `auto` and `decide-and-record`, `/bdk:run` goes from an intent to pull requests without asking, except for an acceptance criterion it would change. Every decision it took is recorded (`### Decided without the user` in the proposal, `Decided without the user:` in the key decisions, `by: policy.gates.design auto` in the gate file, `## Decisions taken without the user` in `review/result.md`). Each pull request body lists the decisions of its Change, the review's included, and every entry of the scope log under `Scope changes`; the final report repeats them.
 
 ## Budgets
 

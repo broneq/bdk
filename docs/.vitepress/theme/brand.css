@@ -230,6 +230,16 @@ html.dark,
   color: var(--accent);
 }
 
+/* The appearance switch takes the bar's dark colors in both themes, so its icon keeps contrast. */
+.VPNav .VPSwitch {
+  background-color: var(--bg-raised);
+  border-color: var(--line-input);
+}
+
+.VPNav .VPSwitch .check {
+  background-color: var(--bg-page);
+}
+
 .VPNavBarMenuLink {
   font-size: 15px;
   font-weight: 400;

@@ -27,7 +27,7 @@ Claude reads the code that answers the question, then writes one page:
 - light and dark themes, following your system;
 - everything inside the one file: no CDN, no web font, so it works offline.
 
-The reply in the terminal is two or three lines and the path of the page.
+The reply in the terminal is at most three short lines: the answer in one sentence, what the page lets you do, and its path.
 
 ## Where the page goes
 
@@ -39,7 +39,7 @@ The reply in the terminal is two or three lines and the path of the page.
 
 The first page also creates `.bdk/tmp/.gitignore` containing `*`. That file makes git ignore the whole `.bdk/tmp/` directory, itself included, so `git status` shows nothing new and your own `.gitignore` is never edited.
 
-`.bdk/tmp/` is the scratch directory of BDK plugins: a BDK plugin that writes throwaway files puts them under `.bdk/tmp/<tool>/`. Nothing there is ever committed, and you can delete the directory at any time. Pages are never deleted for you; remove `.bdk/tmp/explain/` when you no longer need them.
+`.bdk/tmp/` is a scratch directory: nothing there is ever committed, and you can delete the directory at any time. Pages are never deleted for you; remove `.bdk/tmp/explain/` when you no longer need them.
 
 ## When no browser opens
 

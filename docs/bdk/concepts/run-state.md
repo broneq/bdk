@@ -65,6 +65,7 @@ A stage called without a Change name takes the `current` Change of `run.json`, e
     debug/reproduction.md, diagnosis.md, scratch/   /bdk:diagnose-bug
     debug/gate.md, gate-comment.md, result.md   /bdk:debug
     diagnostics.md                    /bdk:diagnose-run (after the run)
+  diagnostics/<session-id>.md         /bdk:diagnose-run (a session that names no Change)
   setup/project-map.md                /bdk:explore-project (in /bdk:setup)
   pr-<N>/                             /bdk:pr-review
     pr.md, previous.json (--verify), result.md, worktree/,
@@ -87,7 +88,7 @@ A stage called without a Change name takes the `current` Change of `run.json`, e
 | `explore/index.md` | `/bdk:propose`, `/bdk:design` (rewritten whole) | the drafters | one line per explore file: its question and summary, so a reader opens only the one it needs | rebuilt by the next propose or design run |
 | `design/intent.html` | `bdk:designer` (`/bdk:design-draft` in intent page mode) | you, at the design gate | every change of the intent and the AC since propose on one page: struck intent, the AC before and after, a card per change, the flow before and after; its `bdk-scope-log` meta names the last log entry it shows | written again at the next gate |
 | `design/verify-N.md`, `plan/verify-N.md` | `bdk:verifier` (a new number per pass) | `bdk run status` (the last one's `verdict`), the drafter (`verdict: fail` puts it in fix mode), `/bdk:plan` (needs the last design report to pass) | the check's verdict with evidence; their count is the `policy.budgets.verifier` budget | the previous report becomes the last one |
-| `design/gate.md` | `/bdk:design` only, on approval, after the tracker sync (for a sub-issue, at the parent's split, naming `parent: <change>`) | `/bdk:design` (nothing left to run), `bdk run status` (the design is done only when it, or `debug/gate.md` of a bug fix, exists with `gate: approved`), `/bdk:run`, `/bdk:plan` and the plan blocks (`Parent:` names the issue whose key decisions bind a sub-issue) | the record of who approved which verified design, and with `Scope log: SL-n` the last scope change approved with it | the gate is asked again |
+| `design/gate.md` | `/bdk:design` only, on approval, after the tracker sync (for a sub-issue, at the parent's split, naming `parent: <change>`) | `/bdk:design` (nothing left to run), `bdk run status` (the design is done only when it, or `debug/gate.md` of a bug fix, exists with `gate: approved`), `/bdk:run`, `/bdk:plan` and the plan blocks (`parent` names the issue whose key decisions bind a sub-issue) | the record of who approved which verified design, and with `scope_log` the last scope change approved with it | the gate is asked again |
 | `design/gate-comment.md`, `debug/gate-comment.md` | `/bdk:design`, `/bdk:debug`, on approval | `bdk tracker sync` (the gate summary comment on the issue) | what the gate approved, for the issue's audit trail | nothing reads it again |
 | `design/split.json` and `design/sub-<key>.md` per sub-issue | `bdk:designer` (`/bdk:design-draft`), when it proposes a split | `/bdk:verify-design`, the design gate, `bdk tracker split` on approval, `bdk run status` (once the gate approves: done, split into sub-issues), `/bdk:plan` (names the sub-issues instead), `/bdk:run` (queues them) | the sub-issues of a change too large for one pull request, with their blockers ([sub-issues](./tracker-specs.md#sub-issues)) | `bdk run status` puts the Change back to plan |
 | `plan/parts/NN.md` | `/bdk:plan-draft` (`/bdk:diagnose-bug` writes `01`) | `bdk plan check`, `/bdk:verify-plan`, the execute lead, `bdk run status` | the work in parts, one agent each ([how a plan is cut](./stages.md#how-a-plan-is-cut)) | `bdk run status` puts the Change back to plan |
@@ -112,7 +113,7 @@ Once a Change's pull request is merged and no `/bdk:run` queue still holds it, n
 
 ## How a report reads
 
-Every agent report starts with what decides. A verifier report (`verify-N.md`, `spec-conformance.md`) and a gate file (`design/gate.md`, `debug/gate.md`) start with a YAML frontmatter that `bdk run status` reads and checks against its schema: `verdict: pass` or `verdict: fail`, and `gate: approved` with who approved it. A file it reads whose frontmatter is missing, is not YAML, or holds a wrong value or an unknown key stops `bdk run status` with `env/invalid-run-state` naming the file, so a reworded skill cannot be read as a silent fail. Every other report starts with one line that decides: `Status: done` or `Status: blocker` for an author (`execute/part-NN.md`, `execute/wave-N.md`), `Verdict: PASS` or `Verdict: FAIL` for the conformer (`execute/conform-NN.md`) and the E2E tester (`e2e/verdict.md`), which only skills read. Callers decide on that alone, so one rule resumes every stage: a missing report means the step has not run, and what it starts with says whether the next step may start. Fixed sections follow it.
+Every agent report starts with what decides. A verifier report (`verify-N.md`, `spec-conformance.md`) and a gate file (`design/gate.md`, `debug/gate.md`) start with a YAML frontmatter that `bdk run status` reads and checks against its schema: `verdict: pass` or `verdict: fail`, and `gate: approved` with who approved it. A file it reads whose frontmatter is missing, is not YAML, or holds a wrong value or an unknown key stops `bdk run status` with `env/invalid-run-state` naming the file, so a reworded skill cannot be read as a silent fail. Every other report starts with one line that decides: `Status: done` or `Status: blocker` for an author (`execute/part-NN.md`, `execute/wave-N.md`), `Verdict: PASS` or `Verdict: FAIL` for the conformer (`execute/conform-NN.md`), and for the E2E tester (`e2e/verdict.md`) also `Verdict: SKIPPED` or `Verdict: BLOCKED`, which only skills read. Callers decide on that alone, so one rule resumes every stage: a missing report means the step has not run, and what it starts with says whether the next step may start. Fixed sections follow it.
 
 A verifier report (`/bdk:verify-design`, `/bdk:verify-plan`, `/bdk:spec-conformance`):
 
@@ -133,6 +134,7 @@ closed: [M2]
 - Every acceptance scenario has an answer in the key decisions.
 ```
 
+- `Checked` names what holds, so the verdict's coverage is visible.
 - `verdict: fail` if and only if `Must address` holds an item; every such item has an `Evidence:` line (a file and line, an acceptance scenario, or a command and its output).
 - IDs (`M1`, `S1`) stay stable across passes over the same artifact: a later report keeps the ID of each problem still open, numbers a new one on, and lists the fixed ones in `closed` (from the second report on).
 
@@ -148,7 +150,6 @@ scope_log: SL-2
 ```
 
 `by` is `user` or the setting that approved (`policy.gates.design auto`); the design gate adds `report` (the passing report) and `scope_log` (the last scope log entry approved, or `none`), a sub-issue's gate `parent`, and the fix gate of `/bdk:debug` `diagnosis`.
-- `Checked` names what holds, so the verdict's coverage is visible.
 
 An implementer report has `## Acceptance tests` (each scenario, its test, red seen, green seen), `## Changed files`, `## Checks`, `## Decisions taken without the user`, and with `Status: blocker` a `## Blocker` (kind, evidence, proposal). A conformer report has `## Fixed`, `## Left` and `## Checks`.
 
@@ -222,7 +223,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart TB
-  W["/bdk:review-group x N: add<br/>/bdk:spec-conformance --round: add<br/>/bdk:review-integration: add<br/>/bdk:e2e-check: add<br/>bdk check record --round: red checks<br/>/bdk:judge: level<br/>/bdk:triage: decide"]
+  W["/bdk:review-group x N: add<br/>/bdk:spec-conformance --round: add<br/>/bdk:review-integration: add<br/>/bdk:comment-audit: add<br/>/bdk:e2e-check: add<br/>bdk check record --round: red checks<br/>/bdk:judge: level<br/>/bdk:triage: decide"]
   W -->|"append"| F[("round-N/<br/>findings.jsonl")]
   F -->|"report"| REP[("round-N/<br/>review.md")]
   F -->|"list --decision fix"| PF["/bdk:plan-fixes"]

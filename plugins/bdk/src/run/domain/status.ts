@@ -1,4 +1,4 @@
-// The resume table of "Autopilot continuation" (`docs/bdk/concepts/run-state.md`) as pure rules: what a
+// The resume table of "How `bdk run status` derives the stage" (`docs/bdk/concepts/run-state.md`) as pure rules: what a
 // Change's run files say, in, and the open stage, out. The store gathers the snapshot.
 
 export const STAGES = [

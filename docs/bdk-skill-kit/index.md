@@ -19,7 +19,7 @@ Ask Claude to check a skill, or type the command:
 /bdk-skill-kit:skill-check
 ```
 
-Claude also runs it by itself when a skill or an agent is about to be committed and after each iteration of a skill being written. To read why a rule exists and how to fix a finding, ask for the rule's explanation: the CLI prints it with `skill-check --explain <rule>`.
+Claude also runs it by itself when a skill or an agent is about to be committed and after each iteration of a skill being written. To read why a rule exists and how to fix a finding, ask for the rule's explanation: the checker prints it with `--explain <rule>` (`node ${CLAUDE_PLUGIN_ROOT}/dist/skill-check.mjs --explain <rule>` inside the plugin, `skill-check --explain <rule>` when the project has it as a dev dependency).
 
 Writing a skill stays Anthropic's process (the Agent Skills best practices and the `skill-creator` skill); the kit checks the result.
 

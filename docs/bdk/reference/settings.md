@@ -6,7 +6,7 @@
 
 Keys are written in YAML in `.bdk/settings.yaml` (shared with the team), `.bdk/settings.local.yaml` (yours, not committed) or `~/.config/bdk/settings.yaml` (all your projects; `$XDG_CONFIG_HOME/bdk/settings.yaml` when that variable is set). `<id>` stands for the `id` of an item; `<role>` and `<orchestrator>` for a name you choose.
 
-Each section shows itself whole: an example with every key of the section, what the key is for, and its default where the example changes it. A settings file needs only the keys you change.
+Each section starts with an example of its keys, what each is for, and its default where the example changes it, then one entry per key, also for the keys the example leaves out. A settings file needs only the keys you change.
 
 ## `tools` {#tools}
 

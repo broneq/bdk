@@ -36,7 +36,7 @@ Read `<project>/.claude/settings.local.json` completely. If it does not exist,
 treat it as `{}`.
 
 Read it **whole, every time**. This file is the user's own: it may hold
-`permissions`, `hooks`, `enabledPlugins`, anything. This skill owns exactly five
+`permissions`, `hooks`, `enabledPlugins`, anything. This skill owns exactly two
 keys inside `env` and must leave every other byte of that file alone. There is no
 test suite standing behind this step - reading before writing is what replaces
 one.
