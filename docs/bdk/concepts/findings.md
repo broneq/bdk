@@ -16,6 +16,7 @@ flowchart TB
 | Source | Looks at |
 |---|---|
 | `/bdk:review-group` on `bdk:reviewer`, one per group of files | the diff of its group, against the rules for those files (`bdk rules for`), your project instructions on the way to them, and the Change |
+| `/bdk:comment-audit` on `bdk:comment-auditor` | each comment the round adds, listed by `bdk git comments`, against `BDK-CQ-4`: a comment that explains code is a finding whose fix is a split, a name, a pattern or an ADR; a tool directive with its reason, a doc comment of a public library API, a licence header and an ADR pointer are allowed |
 | `/bdk:spec-conformance --round` on `bdk:verifier` | the spec deltas against the product, as `/bdk:close` checks them before the archive: a scenario or requirement the code breaks, behaviour (an error message, an option) no delta describes, a delta `openspec validate --strict` refuses (a requirement without a scenario); the finding sits where the fix goes, in the code or in the delta |
 | `/bdk:review-integration` on `bdk:integration-reviewer` | the whole diff: what breaks between the groups |
 | `/bdk:e2e-check` on `bdk:e2e-tester` | the running product, along the paths of each user process the proposal adds or changes; a finding points at the proposal line |

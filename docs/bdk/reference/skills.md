@@ -38,6 +38,14 @@ Started by: you, or Claude when your request matches the description below.
 
 Closes a reviewed OpenSpec Change - commits work left in the tree, checks the spec deltas with spec-conformance on bdk:verifier, archives the Change into the main specs, commits the archive, pushes the branch and opens a pull request into the base branch (no stacking). Stops before the archive when the specs do not match the product. Resumes from its first missing step. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.
 
+## `/bdk:comment-audit` {#comment-audit}
+
+`/bdk:comment-audit <round-dir>`
+
+Started by: other BDK skills only. It is not in the `/` menu.
+
+Audits the comments a BDK review round adds - lists them with bdk git comments, judges each against the rule BDK-CQ-4 (a new comment is allowed only as a tool directive with a reason, a doc comment of a public library API, a licence header or an ADR pointer) and appends each other comment to the round findings log with its fix: functions named after the steps, a better name, a design pattern or an ADR. Use when the bdk:comment-auditor agent is started with a round directory. Not for users: /bdk:auto-review runs it in every round.
+
 ## `/bdk:commit` {#commit}
 
 `/bdk:commit [paths, scope or intent, e.g. 'only src/auth' or 'one commit for the archived Change']`
@@ -244,7 +252,7 @@ Reviews a whole BDK Change top down after its group reviews - every spec scenari
 
 Started by: other BDK skills only. It is not in the `/` menu.
 
-One review round of an OpenSpec Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.
+One review round of an OpenSpec Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group, the bdk:comment-auditor and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.
 
 ## `/bdk:run` {#run}
 

@@ -27,7 +27,7 @@ flowchart TB
     end
     subgraph S2[" "]
       direction LR
-      L2["lead:<br/>/bdk:review-round"] --> W2["reviewer, sonnet<br/>verifier, opus<br/>e2e-tester, sonnet<br/>integration-reviewer, opus<br/>judge, sonnet"]
+      L2["lead:<br/>/bdk:review-round"] --> W2["reviewer, sonnet<br/>comment-auditor, sonnet<br/>verifier, opus<br/>e2e-tester, sonnet<br/>integration-reviewer, opus<br/>judge, sonnet"]
     end
     subgraph S3[" "]
       direction LR
@@ -40,7 +40,7 @@ flowchart TB
   style S3 fill:transparent,stroke:transparent
 ```
 
-`bdk:reviewer`, `bdk:integration-reviewer`, `bdk:judge` and `bdk:e2e-tester` have their skill preloaded through the `skills:` frontmatter; the other agents call the skill their prompt names with the `Skill` tool. A block with an agent of its own (`/bdk:explore-project`, `/bdk:recon`, `/bdk:explore`, `/bdk:design-draft`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:spec-conformance`, `/bdk:diagnose-run`) starts that agent when it runs in the main thread, instead of doing the work (its step 0), so the author never checks its own work. `/bdk:diagnose-run` has no orchestrator: you type it, and its step 0 starts `bdk:analyst`. `/bdk:review-group`, `/bdk:review-integration`, `/bdk:judge` and `/bdk:e2e-check` have no step 0: in a round the lead starts their agents, and typed by a user they run in the main thread, like the main-thread blocks of the table below. Why blocks reach their agents this way: [ADR-0023](../../adr/0023-agent-block-starts-its-own-agent.md).
+`bdk:reviewer`, `bdk:integration-reviewer`, `bdk:comment-auditor`, `bdk:judge` and `bdk:e2e-tester` have their skill preloaded through the `skills:` frontmatter; the other agents call the skill their prompt names with the `Skill` tool. A block with an agent of its own (`/bdk:explore-project`, `/bdk:recon`, `/bdk:explore`, `/bdk:design-draft`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:spec-conformance`, `/bdk:diagnose-run`) starts that agent when it runs in the main thread, instead of doing the work (its step 0), so the author never checks its own work. `/bdk:diagnose-run` has no orchestrator: you type it, and its step 0 starts `bdk:analyst`. `/bdk:review-group`, `/bdk:review-integration`, `/bdk:judge` and `/bdk:e2e-check` have no step 0: in a round the lead starts their agents, and typed by a user they run in the main thread, like the main-thread blocks of the table below. Why blocks reach their agents this way: [ADR-0023](../../adr/0023-agent-block-starts-its-own-agent.md).
 
 ## Roles
 
@@ -60,6 +60,7 @@ flowchart TB
 | `/bdk:review-round` | lead | `bdk:lead` (sonnet) | `round-N/groups.json`, `round.md` | worker replies |
 | `/bdk:review-group` | verifier | `bdk:reviewer` (sonnet) | finding events | group files, part, scenarios, review rules, project instructions |
 | `/bdk:review-integration` | verifier | `bdk:integration-reviewer` (opus) | finding events | whole Change, group findings |
+| `/bdk:comment-audit` | verifier | `bdk:comment-auditor` (sonnet) | finding events | the comments the round adds (`bdk git comments`), `BDK-CQ-4`, the code around them |
 | `/bdk:e2e-check` | verifier | `bdk:e2e-tester` (sonnet) | `R/review/round-N/e2e/` (`R/e2e/` alone), finding events | the proposal, the running product |
 | `/bdk:judge` | verifier | `bdk:judge` (sonnet) | level events, `round-N/review.md` | findings, code, scenarios, cited rules and instructions |
 | `/bdk:triage` | decider | main thread | decision events, `review.md` refresh | judged findings |
@@ -71,7 +72,7 @@ flowchart TB
 | `/bdk:adr` | tool | main thread | one ADR file | design decision or text |
 | `/bdk:glossary` | author | main thread | the glossary at `docs.glossary` | settled terms, the glossary, code |
 
-The model and effort of each agent can be overridden with `models.<role>.model` and `models.<role>.effort`, where the role is the agent's name (`lead`, `explorer`, `designer`, `planner`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `e2e-tester`, `judge`, `analyst`); every stage that starts the agent passes them, so `models.verifier` sets the verifier of `/bdk:design`, `/bdk:plan`, every review round and `/bdk:close` alike. See [CLI, configuration and hooks](./cli-config-hooks.md#configuration-bdk-settings-yaml).
+The model and effort of each agent can be overridden with `models.<role>.model` and `models.<role>.effort`, where the role is the agent's name (`lead`, `explorer`, `designer`, `planner`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `analyst`); every stage that starts the agent passes them, so `models.verifier` sets the verifier of `/bdk:design`, `/bdk:plan`, every review round and `/bdk:close` alike. See [CLI, configuration and hooks](./cli-config-hooks.md#configuration-bdk-settings-yaml).
 
 `/bdk:review-group`, `/bdk:review-integration`, `/bdk:judge`, `/bdk:triage` and `bdk:verifier` run each `bdk` call as a Bash command of its own, with every argument written out: no `cd`, `;`, `&&`, pipe or shell variable around or inside it. The permission rule `/bdk:setup` writes for `bdk` matches only that form; a compound call, or one with a variable in an argument, is refused or asks you. The review blocks under `--workdir` (a pull request reviewed in its own worktree) run `cd <worktree> && bdk ...`, which the skills grant. Why BDK fits its commands to narrow grants, never the grants to its commands: [ADR-0024](../../adr/0024-commands-alone-under-narrow-grants.md).
 

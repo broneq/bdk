@@ -33,7 +33,7 @@ flowchart TB
     end
     subgraph RC[" "]
       direction LR
-      C1["stage review,<br/>the group's files:<br/>bdk:reviewer<br/>reports findings"] ~~~ C2["stage review,<br/>the cited rule:<br/>bdk:judge<br/>sets the level"]
+      C1["stage review:<br/>bdk:reviewer, the group's files;<br/>bdk:comment-auditor, BDK-CQ-4<br/>report findings"] ~~~ C2["stage review,<br/>the cited rule:<br/>bdk:judge<br/>sets the level"]
     end
     RA ~~~ RB ~~~ RC
   end
@@ -51,6 +51,7 @@ flowchart TB
 | execute | `bdk:implementer` in `/bdk:implement-part` | writes the part's code following them |
 | execute | `bdk:conformer` in `/bdk:conform-part` | checks each changed line against them and fixes what it can without changing behaviour |
 | review | `bdk:reviewer` in `/bdk:review-group` | reports a changed line that breaks one, as a finding that names the rule's id (`bdk findings add --rule`) |
+| review | `bdk:comment-auditor` in `/bdk:comment-audit` | judges each comment the round adds against `BDK-CQ-4` alone; switching `BDK-CQ-4` off, or narrowing its `paths`, switches the audit off for those files |
 | review | `bdk:judge` in `/bdk:judge` | reads the rule a finding cites before it sets the level |
 
 A design or a plan has no file set yet, so the drafts ask for the rules of their stage without files: every rule of the stage applies. The plan verifier knows each part's `files` and asks per part, so a rule for `src/**` holds only for the parts that touch `src/`.

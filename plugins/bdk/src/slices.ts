@@ -20,7 +20,7 @@ export const SLICES: Readonly<
   findings: { imports: [], why: "leaf: the findings event log of a review round" },
   git: {
     imports: [],
-    why: "review scope and reviewer groups of a branch; reads only git and its own files",
+    why: "review scope, reviewer groups and new comments of a branch; reads only git and its own files",
   },
   hooks: {
     imports: ["config"],

@@ -85,11 +85,12 @@ One acceptance test is not seen red: the test of a scenario the part marks ` (be
 
 ## Review
 
-A review round runs the group reviewers and your checks in parallel, then the spec check, the integration reviewer and the E2E check together, then the judge:
+A review round runs the group reviewers, the comment audit and your checks in parallel, then the spec check, the integration reviewer and the E2E check together, then the judge:
 
 | Block | Agent | Looks for | Leaves alone |
 |---|---|---|---|
 | `/bdk:review-group` | `bdk:reviewer` (sonnet), one per group of files | behaviour at the edges (empty and missing values, signs and units, error paths) traced with a concrete input; tests that would not fail if the behaviour broke; changed lines that break a [rule](./rules.md) or your project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/*.md` on the way to its files); outside input reaching a query, a shell, a file path or an eval unchecked; whether an earlier finding's failure still happens | formatting and style a linter checks; problems that need files outside its group |
+| `/bdk:comment-audit` | `bdk:comment-auditor` (sonnet) | each comment the round adds (`bdk git comments`), judged against `BDK-CQ-4`, with its fix: functions named after the steps, a better name, a design pattern or an ADR | an allowed comment: a tool directive with its reason, a doc comment of a public library API, a licence header, an ADR pointer |
 | `/bdk:review-integration` | `bdk:integration-reviewer` (opus) | each scenario followed from the product's entry point to its result; each scenario proved by a test at a level that can prove it; contracts one part changes that another uses differently (fields, units, empty values, order, error codes, config keys, file formats); behaviour no scenario names | the line-by-line review the group reviewers did |
 | `/bdk:spec-conformance --round` | `bdk:verifier` (opus) | the check of [Close](#close), run in every round so what close would refuse is fixed here: each scenario and each SHALL sentence of the spec deltas for the inputs it names (an absolute and a relative path), behaviour a user can observe, such as an error message, that no delta describes, and a delta `openspec validate --strict` refuses (a requirement without a scenario) | E2E results (the E2E tester logs its own failures); code quality |
 | `/bdk:e2e-check` | `bdk:e2e-tester` (sonnet) | the running product, driven as a user would through up to 5 paths per user process the proposal adds or changes ([E2E checks](./e2e.md)) | the code: it judges only what the product shows |

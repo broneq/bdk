@@ -22,6 +22,7 @@ describe("Agent call run mode", () => {
       [...new Set(calls.filter((call) => call.skill === skill).map((call) => call.agent))].sort();
     expect(leadCalls("execute-waves")).toEqual(["conformer", "implementer"]);
     expect(leadCalls("review-round")).toEqual([
+      "comment-auditor",
       "e2e-tester",
       "integration-reviewer",
       "judge",

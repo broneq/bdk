@@ -14,7 +14,7 @@ Questions you answer with a read command:
 - What a review round holds, by level and decision: `bdk findings list <log>`; the log is `.bdk/runs/<change>/review/round-<N>/findings.jsonl`.
 - Whether the plan parts of a Change fit the limits: `bdk plan check <dir>`.
 - Which rules a role reads for its stage and files: `bdk rules for`.
-- What a branch changes and how reviewers split it: `bdk git scope <base>` and `bdk git groups <base>`.
+- What a branch changes and how reviewers split it: `bdk git scope <base>` and `bdk git groups <base>`; the comments a range adds: `bdk git comments <from>..<to>`.
 - How long a finished run took, what it cost per stage and agent, and what the detectors flag in its transcripts: `bdk diagnostics report [<change>]`. For the analysed report, with the run files and fixes, use `/bdk:diagnose-run`.
 - The state of a Change is `openspec status --change <name>`, not a `bdk` command.
 
