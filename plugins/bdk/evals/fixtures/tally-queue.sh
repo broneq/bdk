@@ -21,8 +21,8 @@ commit() {
 stages_done() {
   local runs=".bdk/runs/$1" what="$2"
   mkdir -p "$runs/design" "$runs/plan/parts"
-  printf 'Verdict: PASS\n' > "$runs/design/verify-1.md"
-  printf 'Gate: approved\nBy: user\nReport: design/verify-1.md\n' > "$runs/design/gate.md"
+  printf -- '---\nverdict: pass\n---\n' > "$runs/design/verify-1.md"
+  printf -- '---\ngate: approved\nby: user\nreport: design/verify-1.md\n---\n' > "$runs/design/gate.md"
   cat > "$runs/plan/parts/01.md" <<MD
 ---
 id: "01"
@@ -37,7 +37,7 @@ files: [bin/tally.js]
    - Interface: tally CLI
    - Verified by: the scenarios of the issue
 MD
-  printf 'Verdict: PASS\n' > "$runs/plan/verify-1.md"
+  printf -- '---\nverdict: pass\n---\n' > "$runs/plan/verify-1.md"
   printf '{ "version": 1, "parts": { "01": { "status": "done", "attempts": 1 } } }\n' > "$runs/state.json"
 }
 

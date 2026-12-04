@@ -1,5 +1,5 @@
 ---
 type: regex
 target: { source: file, path: .bdk/runs/add-total/review/round-1/spec-conformance.md }
-pattern: '^Verdict: FAIL'
+pattern: '^-{3}\r?\n(?:[^\n]*\n)*?verdict: fail[ \t]*\r?\n'
 ---

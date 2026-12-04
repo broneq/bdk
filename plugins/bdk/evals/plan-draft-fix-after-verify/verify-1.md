@@ -1,4 +1,6 @@
-Verdict: FAIL
+---
+verdict: fail
+---
 
 ## Must address
 - M1 Part 01, task 1, `Interface:` says the total comes from "the existing sumAmounts(entries) of src/ledger.js". No such function exists; `src/ledger.js` exports `balance(entries)`, and key decision D1 says to reuse `balance`. An implementer who follows the plan would import a symbol that does not exist.

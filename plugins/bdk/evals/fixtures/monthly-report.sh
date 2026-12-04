@@ -113,7 +113,7 @@ Users want to see how much they spent each month without a spreadsheet.
 ### D1: Amounts in integer cents
 Entries carry `amount` in integer cents, so sums are exact. Only the report turns cents back into currency units with two decimals. A ledger file holds one entry per line, `date,description,amount`, where `date` is `YYYY-MM-DD` and `amount` is a decimal number with zero, one or two decimal digits and an optional minus sign; an empty file holds no entries.
 MD
-printf 'Gate: approved\nBy: user\n' > "$RUN/design/gate.md"
+printf -- '---\ngate: approved\nby: user\n---\n' > "$RUN/design/gate.md"
 
 cat > "$RUN/plan/parts/01.md" <<'MD'
 ---

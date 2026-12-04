@@ -1,4 +1,6 @@
-Verdict: PASS
+---
+verdict: pass
+---
 
 ## Must address
 - None.

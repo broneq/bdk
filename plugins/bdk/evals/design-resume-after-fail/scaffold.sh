@@ -6,7 +6,9 @@ issue=.bdk/runs/add-csv-export/issue.md
 sed 's/formatCents/formatAmount/g' "$issue" > "$issue.new"
 mv "$issue.new" "$issue"
 cat > .bdk/runs/add-csv-export/design/verify-1.md <<'MD'
-Verdict: FAIL
+---
+verdict: fail
+---
 
 ## Must address
 - M1 issue.md "D1": the export formats amounts with `formatAmount`, which no file defines; the formatter is `formatCents`.

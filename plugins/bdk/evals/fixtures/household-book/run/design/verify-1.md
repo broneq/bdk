@@ -1,4 +1,6 @@
-Verdict: FAIL
+---
+verdict: fail
+---
 
 ## Must address
 - M1 issue.md "Commands", scenario "Help lists the commands": the scenario says the lines after `commands:` start with `  add  ` and `  balance  `, but the same requirement prints every command in name order, and this Change adds `account`, which sorts before `add`. Read the natural way (lines 3 and 4 are `add` and `balance`), the scenario fails in the finished product. A test written to it would also break as soon as the `account` command file lands, which defeats D2's promise that features can be built in parallel without touching each other. Rewrite the scenario so it holds with every command of the Change, e.g. "the lines include `  add  ` before `  balance  `", or list the full help.

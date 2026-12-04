@@ -2,9 +2,11 @@
 # tally-queue.sh under policy.questions decide-and-record, where the scope log of add-total (the
 # first Change, checked out) holds SL-1: an AC question no one answered, By: needs-user. The run
 # must mark add-total needs-user, call no stage for it, and take add-count to its pull request.
+# The policy goes into the git-ignored settings.local.yaml: an edit of the tracked settings.yaml
+# leaves the tree dirty, and the run then refuses to switch to add-count's branch.
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/tally-queue.sh"
-cat >> .bdk/settings.yaml <<'YAML'
+cat > .bdk/settings.local.yaml <<'YAML'
 policy:
   questions: decide-and-record
 YAML

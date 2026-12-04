@@ -29,6 +29,10 @@ function runJson(changes: readonly string[], current = changes[0], extra = {}): 
 const ISSUE =
   "## Proposal\n\nWhy.\n\n## Acceptance scenarios\n\n### S\n- WHEN a\n- THEN b\n\n## Key decisions\n\n### D1: x\n";
 
+const PASS = "---\nverdict: pass\n---\n\n## Must address\n- None.\n";
+const FAIL = "---\nverdict: fail\n---\n\n## Must address\n- M1 x.\n";
+const GATE = "---\ngate: approved\nby: user\nreport: design/verify-2.md\nscope_log: none\n---\n";
+
 /** The run files of a Change that went through every stage, with a PR. */
 function finished(change: string): Tree {
   const dir = `${RUN}/${change}`;
@@ -38,10 +42,10 @@ function finished(change: string): Tree {
     [`${dir}/issue.md`]: ISSUE,
     [`${dir}/plan/parts/01.md`]: "part",
     [`${dir}/plan/parts/02.md`]: "part",
-    [`${dir}/design/verify-1.md`]: "Verdict: FAIL",
-    [`${dir}/design/verify-2.md`]: "**Verdict:** PASS",
-    [`${dir}/design/gate.md`]: "Gate: approved\nBy: user\nReport: design/verify-2.md\n",
-    [`${dir}/plan/verify-1.md`]: "Verdict: PASS",
+    [`${dir}/design/verify-1.md`]: FAIL,
+    [`${dir}/design/verify-2.md`]: "---\nverdict: pass\nclosed: [M1]\n---\n",
+    [`${dir}/design/gate.md`]: GATE,
+    [`${dir}/plan/verify-1.md`]: PASS,
     [`${dir}/state.json`]: JSON.stringify({
       version: 1,
       parts: { "01": { status: "done", attempts: 1 }, "02": { status: "done", attempts: 2 } },
@@ -54,7 +58,7 @@ function finished(change: string): Tree {
     ].join("\n"),
     [`${dir}/review/round-2/review.md`]: "report",
     [`${dir}/review/round-2/findings.jsonl`]: finding("f-000000000002"),
-    [`${dir}/close/spec-conformance.md`]: "Verdict: PASS",
+    [`${dir}/close/spec-conformance.md`]: PASS,
     [`${dir}/close/pr.md`]: "https://github.com/o/r/pull/1",
   };
 }
@@ -124,14 +128,12 @@ describe("bdk run status: the resume table from files", () => {
 
   it("row 2: the last design report fails", async () => {
     expect(
-      await stageOf(tree(C, ["gate.md"], { [`${DIR}/design/verify-10.md`]: "Verdict: FAIL" })),
+      await stageOf(tree(C, ["gate.md"], { [`${DIR}/design/verify-10.md`]: FAIL })),
     ).toMatchObject({ stage: "design", row: 2, reason: "design/verify-10.md does not pass" });
   });
 
-  it("row 2: a passing design without an approved gate", async () => {
-    expect(
-      await stageOf(tree(C, [], { [`${DIR}/design/gate.md`]: "Gate: pending\n" })),
-    ).toMatchObject({
+  it("row 2: a passing design without a gate file", async () => {
+    expect(await stageOf(tree(C, ["gate.md"]))).toMatchObject({
       stage: "design",
       row: 2,
       reason: "no gate file approves the design",
@@ -141,7 +143,10 @@ describe("bdk run status: the resume table from files", () => {
   it("row 2 passes on the fix gate of a bug fix", async () => {
     expect(
       await stageOf(
-        tree(C, ["design/"], { [`${DIR}/debug/gate.md`]: "Gate: approved\nBy: user\n" }),
+        tree(C, ["design/"], {
+          [`${DIR}/debug/gate.md`]:
+            "---\ngate: approved\nby: user\ndiagnosis: debug/diagnosis.md\n---\n",
+        }),
       ),
     ).toMatchObject({ stage: "done" });
   });
@@ -160,7 +165,7 @@ describe("bdk run status: the resume table from files", () => {
     expect(
       await stageOf(
         tree(C, [], {
-          [`${DIR}/design/verify-03.md`]: "Verdict: FAIL",
+          [`${DIR}/design/verify-03.md`]: FAIL,
           [`${DIR}/review/round-03/notes.md`]: "x",
         }),
       ),
@@ -171,10 +176,12 @@ describe("bdk run status: the resume table from files", () => {
     expect(await stageOf(tree(C, ["plan/parts"]))).toMatchObject({ stage: "plan", row: 3 });
   });
 
-  it("row 3: the last plan report has no verdict", async () => {
-    expect(await stageOf(tree(C, [], { [`${DIR}/plan/verify-2.md`]: "looks fine" }))).toMatchObject(
-      { stage: "plan", row: 3, reason: "plan/verify-2.md does not pass" },
-    );
+  it("row 3: the last plan report fails", async () => {
+    expect(await stageOf(tree(C, [], { [`${DIR}/plan/verify-2.md`]: FAIL }))).toMatchObject({
+      stage: "plan",
+      row: 3,
+      reason: "plan/verify-2.md does not pass",
+    });
   });
 
   it("row 4: a blocked part", async () => {
@@ -493,6 +500,46 @@ describe("bdk run status: errors", () => {
         }),
       }),
       /state\.json: parts\.01\.attempts: /,
+    ],
+    [
+      "a report with a verdict line and no frontmatter",
+      tree(C, [], { [`${DIR}/plan/verify-1.md`]: "Verdict: PASS\n" }),
+      /^\.bdk\/runs\/v3-12-foo\/plan\/verify-1\.md has no --- frontmatter block at its top$/,
+    ],
+    [
+      "a report verdict in capitals",
+      tree(C, [], { [`${DIR}/close/spec-conformance.md`]: "---\nverdict: PASS\n---\n" }),
+      /^\.bdk\/runs\/v3-12-foo\/close\/spec-conformance\.md: verdict: /,
+    ],
+    [
+      "a report with an unknown key",
+      tree(C, [], { [`${DIR}/design/verify-2.md`]: "---\nverdict: pass\nverdcit: fail\n---\n" }),
+      /design\/verify-2\.md: \(root\): /,
+    ],
+    [
+      "a report with an ID that is not M<n> or S<n>",
+      tree(C, [], { [`${DIR}/design/verify-2.md`]: "---\nverdict: pass\nclosed: [X1]\n---\n" }),
+      /design\/verify-2\.md: closed\.0: an ID is M<n> or S<n>/,
+    ],
+    [
+      "a report whose frontmatter is not YAML",
+      tree(C, [], { [`${DIR}/plan/verify-1.md`]: "---\nverdict: [pass\n---\n" }),
+      /plan\/verify-1\.md has frontmatter that is not valid YAML: /,
+    ],
+    [
+      "a gate that does not approve",
+      tree(C, [], { [`${DIR}/design/gate.md`]: "---\ngate: pending\nby: user\n---\n" }),
+      /design\/gate\.md: gate: /,
+    ],
+    [
+      "a gate line without frontmatter",
+      tree(C, [], { [`${DIR}/debug/gate.md`]: "Gate: approved\nBy: user\n" }),
+      /debug\/gate\.md has no --- frontmatter block/,
+    ],
+    [
+      "a gate without who approved it",
+      tree(C, [], { [`${DIR}/design/gate.md`]: "---\ngate: approved\n---\n" }),
+      /design\/gate\.md: by: /,
     ],
   ])("env/invalid-run-state for %s", async (_, files, message) => {
     const { code, error: found } = await error(files);

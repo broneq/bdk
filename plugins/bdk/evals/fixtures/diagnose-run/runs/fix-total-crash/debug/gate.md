@@ -1,3 +1,5 @@
-Gate: approved
-By: policy.gates.design auto
-Diagnosis: debug/diagnosis.md
+---
+gate: approved
+by: policy.gates.design auto
+diagnosis: debug/diagnosis.md
+---

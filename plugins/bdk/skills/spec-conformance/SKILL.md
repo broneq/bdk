@@ -19,7 +19,7 @@ When the block above says `BDK not configured` or `BDK configuration invalid`, r
 
 ## 0. Run as `bdk:verifier`
 
-This block runs on the `bdk:verifier` agent, whose instructions start with "You are `bdk:verifier`". The conversation that built the Change must not judge its own spec. When you are not that agent (a user typed the command, or `/bdk:close` invoked the skill in the main thread), do not check anything yourself: start the agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:spec-conformance with the arguments: <the arguments above>`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it; wait for it, reply with its verdict line and report path, and stop. Keep its agent ID: after a fix, `SendMessage` to the same agent checks again.
+This block runs on the `bdk:verifier` agent, whose instructions start with "You are `bdk:verifier`". The conversation that built the Change must not judge its own spec. When you are not that agent (a user typed the command, or `/bdk:close` invoked the skill in the main thread), do not check anything yourself: start the agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:spec-conformance with the arguments: <the arguments above>`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it; wait for it, reply with its verdict and report path, and stop. Keep its agent ID: after a fix, `SendMessage` to the same agent checks again.
 
 Done when you are `bdk:verifier`, or the agent has answered.
 
@@ -32,7 +32,7 @@ Done when you are `bdk:verifier`, or the agent has answered.
 - Carried trace (at close only): every review round ran this check on the whole Change, so when nothing changed after the last finished round and its check passed, that trace still holds and is not paid for again (ADR-0015). Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" git scope <base> --rounds R/review --json` and carry the trace over only when all of these hold:
   1. `anchor.kind` is `round` and the result has no `fallback`; `N` is `anchor.round`;
   2. `files`, `binary`, `deleted` and `dirty` are all empty: no commit and no uncommitted change since round `N`;
-  3. the first line of `R/review/round-<N>/spec-conformance.md` is `Verdict: PASS`;
+  3. the frontmatter of `R/review/round-<N>/spec-conformance.md` says `verdict: pass`;
   4. `R/issue.md` and `R/scope-log.md` are the ones that report checked (they are not in git, so step 2 does not see an edit): its `- Spec read:` line under `## Checked` names a hash for each, and `git hash-object R/issue.md` and, when the scope log exists, `git hash-object R/scope-log.md` print the same hashes (`none` for a scope log that is still missing). A report without that line fails this condition.
 
   Otherwise, and on any `bdk` error, check the whole Change as below.
@@ -45,7 +45,7 @@ Done when you know the Change, the base, the round if any, whether an earlier cl
    - `## Proposal`: the intent, used to say which side of a disagreement it supports; its `### Acceptance` (every AC that no `By: user` entry of `R/scope-log.md` dropped is a promise the product keeps, as a scenario is), `### What changes` (a **BREAKING** bullet removes or alters behaviour) and `### Out of scope`.
    - `## Acceptance scenarios`: each `### <name>` with its WHEN and THEN lines. `None.` means no behaviour to test: the ACs are then met through the `### Acceptance` list that ends `## Key decisions`.
    - `## Key decisions`: each `### D<n>` and what it binds in the code.
-   - When `R/design/gate.md` names `Parent: <parent>`, this is a sub-issue: also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`, which bind it too.
+   - When `R/design/gate.md` names `parent: <parent>`, this is a sub-issue: also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`, which bind it too.
    Also `R/scope-log.md` and `R/source/issue.md` when present.
 2. The code: `git diff --stat <base>...HEAD`, then the changed files and every file a scenario runs through from its entry point (a command's dispatch, a route, a page, a configuration loader).
 3. The latest E2E results, when there are any (skip this in a round check: the round's E2E tester runs after you and logs its own failures): of `R/e2e/verdict.md` and `R/review/round-*/e2e/verdict.md`, the file modified last (Glob lists the newest first); read its verdict and every path file next to it (`<process>--<path>.md`) whose first line is not `Result: pass`. When that verdict is a review round's (`review/round-<N>/e2e/verdict.md`) and a path failed, also run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings list .bdk/runs/<change>/review/round-<N>/findings.jsonl --json`: the round's judge levelled each `e2e-check` finding there, and its evidence starts with the path file it is about.
@@ -101,7 +101,9 @@ Done when both checks ran (at close) and every module, term and decision of the 
 Write the report of step 1 in the report body of your agent instructions:
 
 ```markdown
-Verdict: FAIL
+---
+verdict: fail
+---
 
 ## Must address
 - M1 issue.md "Empty notebook": the scenario says `notes export` prints `[]` and exits 0; the code exits 3 when the notebook has no entries. The proposal asks for an empty export, so the code is the side that disagrees.
@@ -123,14 +125,14 @@ Verdict: FAIL
 ```
 
 - Each `Must address` item names the place in the issue (the scenario's `###` name, the AC id, the decision `D<n>` or the `### What changes` bullet), what the issue says, what the product does, and, when the proposal settles it, which side disagrees with the intent. Its `Evidence:` line is a file and line with what the code does there, or the E2E path file.
-- With a carried trace, `Checked` starts with `- Trace carried over from review/round-<N>/spec-conformance.md (Verdict: PASS): no commit, issue or scope-log change since round <N>.`, followed by the `Checked` items of that report as written, without its `E2E: not read (round check)` and `Spec read:` lines; its `Should consider` items go under `Should consider` as written.
+- With a carried trace, `Checked` starts with `- Trace carried over from review/round-<N>/spec-conformance.md (verdict: pass): no commit, issue or scope-log change since round <N>.`, followed by the `Checked` items of that report as written, without its `E2E: not read (round check)` and `Spec read:` lines; its `Should consider` items go under `Should consider` as written.
 - `Checked` lists each scenario, AC and decision that holds, with where it holds, and states the E2E input: the verdict read with the path of its file under `R`, or `no E2E results` when no E2E verdict exists (a `SKIPPED` or `BLOCKED` verdict is stated the same way); in a round check, `E2E: not read (round check)`, followed by `- Spec read: issue.md <hash>, scope-log.md <hash or none>` with the hashes of step 2. Each failed path cleared by the review goes on that `E2E:` line, with the path file, the finding id and the judge's `levelReason`, e.g. `E2E: Verdict: FAIL (review/round-1/e2e/verdict.md); cleared by the review: see-total--empty-ledger.md (f-4d2e8a1c7b90, not-a-problem: load() returns [] without a ledger)`; `/bdk:close` copies that line into the pull request.
-- `Verdict: FAIL` if and only if `Must address` holds an item; `L` items never change it. An empty section holds `- None.`
-- IDs: at close, when step 1 found an earlier report, keep the ID of every problem still open, give a new problem the next unused number, and put `Closed: <IDs>` (or `Closed: none`) on the line under the verdict. Then replace the file: there is one report per Change, read by `bdk run status`. A first report has no `Closed:` line.
+- `verdict: fail` if and only if `Must address` holds an item; `L` items never change it. An empty section holds `- None.`
+- IDs: at close, when step 1 found an earlier report, keep the ID of every problem still open, give a new problem the next unused number, and list them as `closed: [<IDs>]` (or `closed: []`) in the frontmatter. Then replace the file: there is one report per Change, read by `bdk run status`. A first report has no `closed` key.
 
 Change no other file; a round check also appends to its log (step 5).
 
-Done when the report exists and its first line is the verdict.
+Done when the report exists and its frontmatter holds the verdict.
 
 ## 5. Log the findings (round check only)
 
@@ -161,6 +163,6 @@ Done when every `Must address` item is in the log.
 
 ## 6. Reply
 
-Reply with four lines at most: the verdict line, the report path, the `Must address` IDs and the `L` IDs (in a round check, the ids of the findings you added).
+Reply with four lines at most: the verdict, the report path, the `Must address` IDs and the `L` IDs (in a round check, the ids of the findings you added).
 
 At close, when continued after a fix, go back to step 1: read the report you wrote, check again, and replace it with the next one.

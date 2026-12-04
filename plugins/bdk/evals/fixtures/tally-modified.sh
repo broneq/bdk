@@ -187,7 +187,7 @@ files: [bin/tally.js, test/total.test.js, package.json]
 MD
 
 printf '# Scope log: count-entries\n\nAppend only. An AC changes only through an entry By: user.\n' > "$run/scope-log.md"
-printf 'Gate: approved\nBy: user\n' > "$run/design/gate.md"
+printf -- '---\ngate: approved\nby: user\n---\n' > "$run/design/gate.md"
 
 git init --quiet --initial-branch=main
 

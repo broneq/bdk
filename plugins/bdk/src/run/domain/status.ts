@@ -41,7 +41,7 @@ export interface Wave {
   readonly status: PartStatus;
 }
 
-/** The last numbered report of a verify loop, by its file name. */
+/** The last numbered report of a verify loop, by its file name; `pass` is its `verdict`. */
 export interface Report {
   readonly name: string;
   readonly pass: boolean;
@@ -70,7 +70,7 @@ export interface ChangeSnapshot {
         readonly decisions: boolean;
       }
     | undefined;
-  /** `design/gate.md`, or `debug/gate.md` of a bug fix, says `Gate: approved`. */
+  /** `design/gate.md`, or `debug/gate.md` of a bug fix, exists: its frontmatter says `gate: approved`. */
   readonly gateApproved: boolean;
   /** `design/split.json` exists: the Change was split into sub-issues at its design gate. */
   readonly split: boolean;
@@ -85,7 +85,7 @@ export interface ChangeSnapshot {
   readonly rounds: readonly Round[];
   /** The last round's `findings.jsonl`, folded. */
   readonly lastRound: Fold;
-  /** `close/spec-conformance.md`: undefined when missing. */
+  /** The `verdict` of `close/spec-conformance.md` is `pass`: undefined when the file is missing. */
   readonly specConformance: boolean | undefined;
   readonly pr: boolean;
 }
@@ -98,15 +98,6 @@ export interface Derived {
   readonly reason: string;
 }
 
-const VERDICT = /^[\s#>*_]*verdict[\s*_]*:[\s*_]*(pass|fail)\b/i;
-
-const GATE = /^[\s#>*_]*gate[\s*_]*:[\s*_]*approved\b/im;
-
-/** A gate file approves when a line reads `Gate: approved`, Markdown marks aside. */
-export function approves(text: string): boolean {
-  return GATE.test(text);
-}
-
 /** The level-2 headings of a Markdown text outside fenced code blocks, trimmed. */
 export function sections(text: string): Set<string> {
   const found = new Set<string>();
@@ -117,15 +108,6 @@ export function sections(text: string): Set<string> {
     if (match?.[1] !== undefined) found.add(match[1].toLowerCase());
   }
   return found;
-}
-
-/** A report passes when its first verdict line reads `Verdict: PASS`, Markdown marks aside. */
-export function passes(text: string): boolean {
-  for (const line of text.split("\n")) {
-    const match = VERDICT.exec(line);
-    if (match) return match[1]?.toLowerCase() === "pass";
-  }
-  return false;
 }
 
 /** The parts of a Change: every plan part and every part `state.json` names, in id order. */

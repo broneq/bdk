@@ -69,7 +69,7 @@ Users see one balance, but want to know how much came in and how much went out.
 
 - [Both parts change `src/ledger.js`] -> both append after `balance`; the execute lead builds them in part order, the second on the first.
 MD
-printf 'Gate: approved\nBy: user\n' > "$run/design/gate.md"
+printf -- '---\ngate: approved\nby: user\n---\n' > "$run/design/gate.md"
 
 cat > "$run/plan/parts/01.md" <<'MD'
 ---
@@ -128,7 +128,9 @@ files:
 MD
 
 cat > "$run/plan/verify-1.md" <<'MD'
-Verdict: PASS
+---
+verdict: pass
+---
 
 ## Must address
 - None.

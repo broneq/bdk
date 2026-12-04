@@ -34,7 +34,7 @@ Done when the designer has written the files or the questions are with the user.
 
 The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which one, and stop. All paths below are under `.bdk/runs/<change>/`.
 
-When the text after the Change name is `intent page`, this is the **intent page**: go to "Intent page". Otherwise list `design/verify-*.md`. When the latest one starts with `Verdict: FAIL`, this is a **fix**: go to "Fix after a failed verification". Otherwise, when `issue.md` holds `## Key decisions` and the arguments hold text after the Change name, this is a **revision**: go to "Revise on a request". Otherwise this is a **draft**.
+When the text after the Change name is `intent page`, this is the **intent page**: go to "Intent page". Otherwise list `design/verify-*.md`. When the frontmatter of the latest one says `verdict: fail`, this is a **fix**: go to "Fix after a failed verification". Otherwise, when `issue.md` holds `## Key decisions` and the arguments hold text after the Change name, this is a **revision**: go to "Revise on a request". Otherwise this is a **draft**.
 
 Note `policy.questions` from the configuration above (`stop` when absent). Text after the Change name that starts with `Answers:`, or a message with answers, decides the open decisions it names: do not ask them again.
 

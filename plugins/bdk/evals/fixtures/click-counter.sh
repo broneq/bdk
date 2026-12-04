@@ -126,7 +126,7 @@ The counter starts at zero on every page load and the "Add one" button increment
 
 - None.
 MD
-printf 'Gate: approved\nBy: user\n' > .bdk/runs/add-counter/design/gate.md
+printf -- '---\ngate: approved\nby: user\n---\n' > .bdk/runs/add-counter/design/gate.md
 node -e '
 const fs = require("node:fs");
 const body = fs.readFileSync(".bdk/runs/add-counter/issue.md", "utf8");

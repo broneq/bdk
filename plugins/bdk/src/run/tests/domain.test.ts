@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { approves, derive, mergeParts, passes, sections } from "../domain/status.ts";
+import { derive, mergeParts, sections } from "../domain/status.ts";
 import type { ChangeSnapshot, Part } from "../domain/status.ts";
 
-// The pure rules of `bdk run status` (`docs/bdk/concepts/run-state.md`): the verdict line, the parts
+// The pure rules of `bdk run status` (`docs/bdk/concepts/run-state.md`): the issue sections, the parts
 // and every row of the resume table on hand-built snapshots.
 
 const done = (id: string): Part => ({ id, status: "done", attempts: 1, reason: null });
@@ -30,33 +30,6 @@ const finished: ChangeSnapshot = {
 function at(change: Partial<ChangeSnapshot>): ReturnType<typeof derive> {
   return derive({ ...finished, ...change });
 }
-
-describe("passes", () => {
-  it.each([
-    ["Verdict: PASS", true],
-    ["# Report\n\n**Verdict:** PASS\n", true],
-    ["## Verdict: pass", true],
-    ["verdict:   **PASS**", true],
-    ["Verdict: FAIL", false],
-    ["Verdict: FAIL\nVerdict: PASS", false],
-    ["All good, PASS", false],
-    ["", false],
-  ])("%j passes: %s", (text, expected) => {
-    expect(passes(text)).toBe(expected);
-  });
-});
-
-describe("approves", () => {
-  it.each([
-    ["Gate: approved\nBy: user\n", true],
-    ["**Gate:** approved", true],
-    ["By: user\ngate: Approved", true],
-    ["Gate: pending", false],
-    ["", false],
-  ])("%j approves: %s", (text, expected) => {
-    expect(approves(text)).toBe(expected);
-  });
-});
 
 describe("sections", () => {
   it("lists the level-2 headings outside code fences, lower case", () => {

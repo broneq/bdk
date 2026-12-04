@@ -48,7 +48,9 @@ fs.writeFileSync(p, t);' "$run/issue.md"
 grep -q "SL-1" "$run/issue.md"
 grep -q "D2: Comma delimiter by default" "$run/issue.md"
 cat > "$run/design/verify-1.md" <<'MD'
-Verdict: PASS
+---
+verdict: pass
+---
 
 ## Must address
 - None.
