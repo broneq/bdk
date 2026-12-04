@@ -41,4 +41,8 @@ export class MemoryFiles implements Files {
     this.mkdir(dirname(path));
     this.texts.set(path, (this.texts.get(path) ?? "") + text);
   }
+
+  remove(path: string): void {
+    this.texts.delete(path);
+  }
 }

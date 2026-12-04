@@ -57,4 +57,14 @@ describe("files", () => {
     files.appendText(path, "2\n");
     expect(readFileSync(path, "utf8")).toBe("1\n2\n");
   });
+
+  it("removes a file, and a missing one without an error", () => {
+    const path = join(root, "a.txt");
+    writeFileSync(path, "");
+    files.remove(path);
+    expect(files.readText(path)).toBeUndefined();
+    expect(() => {
+      files.remove(path);
+    }).not.toThrow();
+  });
 });

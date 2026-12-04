@@ -10,7 +10,7 @@ The plugin ships the `bdk` command line; its skills run it. Each block is what t
 Usage: bdk <group> [<verb>] [arguments] [flags]
 
 Command groups:
-  adr          Index, check and update the status of the project's ADRs
+  adr          Index, check, accept or reject and update the status of the project's ADRs
   arch         Render and check the C4 architecture doc and its module map
   check        Plan the project's test, lint and build commands and record their result
   config       Show, check and set the BDK configuration
@@ -36,12 +36,14 @@ Run bdk <group> --help for the commands of a group.
 ```text
 Usage: bdk adr <verb> [arguments] [flags]
 
-Index, check and update the status of the project's ADRs
+Index, check, accept or reject and update the status of the project's ADRs
 
 Commands:
   index   Write the ADR index (docs.adr.index) from the frontmatter of the records
   check   Check the ADRs: frontmatter, layout, numbering, a stale index, supersession, implemented-by and module directories
-  status  Add a pull request to an accepted ADR's implemented-by, derive its status from the states of its issues and rewrite the index
+  accept  Accept proposed ADRs at the design gate: status accepted, the issues that implement them added, the index rewritten
+  reject  Delete proposed ADRs the user rejected and rewrite the index
+  status  Add a pull request to the implemented-by of accepted ADRs, derive their status from the states of their issues and rewrite the index
   for     Print the ADRs in force that bind a set of paths: those whose governs matches, and those without governs
 
 Flags:
@@ -92,20 +94,62 @@ Exit codes:
   4  internal error
 ```
 
+### `bdk adr accept` {#adr-accept}
+
+```text
+Usage: bdk adr accept [flags]
+
+Accept proposed ADRs at the design gate: status accepted, the issues that implement them added, the index rewritten
+
+Flags:
+  --adr <value>    A proposed record: ADR-0007, 0007 or 7; an accepted one only gets the issues (repeatable)
+  --issue <value>  An issue that implements the records: 12, #12, owner/repo#12 or its URL (repeatable)
+  --help, -h       Show help
+  --version        Print the bdk version
+  --json           Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk adr reject` {#adr-reject}
+
+```text
+Usage: bdk adr reject [flags]
+
+Delete proposed ADRs the user rejected and rewrite the index
+
+Flags:
+  --adr <value>  A proposed record: ADR-0007, 0007 or 7 (repeatable)
+  --help, -h     Show help
+  --version      Print the bdk version
+  --json         Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
 ### `bdk adr status` {#adr-status}
 
 ```text
-Usage: bdk adr status <adr> [flags]
+Usage: bdk adr status [<adr>] [flags]
 
-Add a pull request to an accepted ADR's implemented-by, derive its status from the states of its issues and rewrite the index
+Add a pull request to the implemented-by of accepted ADRs, derive their status from the states of their issues and rewrite the index
 
 Arguments:
-  <adr>  The record: ADR-0007, 0007 or 7
+  <adr>  The record: ADR-0007, 0007 or 7; without it, --issue names the records
 
 Flags:
+  --issue <value>   The issue closing now: every accepted ADR listing it, with the states of their other issues read from the tracker (GitHub)
   --pr <value>      The pull request to add to implemented-by
-  --closed <value>  An issue of the record that is closed in the tracker: 12, #12, owner/repo#12 or its URL (repeatable)
-  --open <value>    An issue of the record that is still open in the tracker (repeatable)
+  --closed <value>  With <adr>: an issue of the record that is closed in the tracker: 12, #12, owner/repo#12 or its URL (repeatable)
+  --open <value>    With <adr>: an issue of the record that is still open in the tracker (repeatable)
   --help, -h        Show help
   --version         Print the bdk version
   --json            Print the result as one JSON document

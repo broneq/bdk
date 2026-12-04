@@ -67,7 +67,7 @@ describe("BDK rule pack", () => {
 
   it("keeps the plan stage only in the rules a plan decides", () => {
     const plan = rules.filter((rule) => rule.stages.includes("plan")).map((rule) => rule.id);
-    expect(plan.sort()).toEqual(["BDK-ARCH-3", "BDK-ARCH-4", "BDK-CQ-1"]);
+    expect(plan.sort()).toEqual(["BDK-ARCH-3", "BDK-ARCH-4", "BDK-ARCH-8", "BDK-CQ-1"]);
   });
 
   it("ships the javascript, typescript and react language packs, each for its own files", () => {

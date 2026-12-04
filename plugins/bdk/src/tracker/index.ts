@@ -11,6 +11,7 @@ import { syncCommand } from "./commands/sync.ts";
 import type { TrackerDeps } from "./use-cases/github.ts";
 
 export type { TrackerDeps } from "./use-cases/github.ts";
+export { states } from "./use-cases/states.ts";
 
 export function trackerGroup(deps: TrackerDeps): Group {
   return {

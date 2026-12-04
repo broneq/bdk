@@ -49,3 +49,7 @@ export function readFile(files: Files, root: string, file: string): string | und
 export function writeFile(files: Files, root: string, file: string, text: string): void {
   files.writeText(join(root, file), text);
 }
+
+export function removeFile(files: Files, root: string, file: string): void {
+  files.remove(join(root, file));
+}

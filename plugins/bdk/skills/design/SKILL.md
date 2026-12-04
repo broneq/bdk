@@ -1,6 +1,6 @@
 ---
 name: design
-description: 'Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary and creates the sub-issues of an approved split. Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.'
+description: 'Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Read Glob Grep Write Agent SendMessage ToolSearch AskUserQuestion
 ---
@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Design
 
-You compose three blocks, apply the gate and write the issue to the tracker; you never do a block's work. Do not map the code, write or fix the scenarios, the key decisions or the proposal in `issue.md`, or check the design yourself: the blocks do that. The only files you write are the gate files `.bdk/runs/<change>/design/gate.md` and `gate-comment.md`, the `design/gate.md` of each sub-issue, the index `.bdk/runs/<change>/explore/index.md`, and the merge of a tracker conflict (step 6). Never commit, create a branch or start the plan stage. Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish poll too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
+You compose three blocks, apply the gate and write the issue to the tracker; you never do a block's work. Do not map the code, write or fix the scenarios, the key decisions or the proposal in `issue.md`, or check the design yourself: the blocks do that. The only files you write are the gate files `.bdk/runs/<change>/design/gate.md` and `gate-comment.md`, the `design/gate.md` of each sub-issue, the index `.bdk/runs/<change>/explore/index.md`, and the merge of a tracker conflict (step 6); `bdk adr accept` sets the status of the proposed ADRs (step 6), never you. Never commit, create a branch or start the plan stage. Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish poll too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
 
 The blocks:
 
@@ -80,7 +80,7 @@ Done when the last report passes, or you stopped on a spent budget.
 
 ## 5. Apply the design gate
 
-Collect every line of `issue.md` that starts with `Decided without the user:`, `Scope changed by the user:` or `Deviation:` (Grep, not a full read).
+Collect every line of `issue.md` that starts with `Decided without the user:`, `Scope changed by the user:` or `Deviation:`, and the bullets of its `### Living documentation` (`- ADR:`, `- Module map:`, `- Glossary:`) (Grep, not a full read).
 
 **Scope change to show.** Grep `.bdk/runs/<change>/scope-log.md` for its `## SL-` headings and `- Stage:` lines. There is one when an entry whose `Stage` is not `propose` has a number above the `Scope log:` line of an earlier `design/gate.md` (above 0 without one). Then, under `manual` and `auto` alike, the user sees it before approval:
 
@@ -91,9 +91,9 @@ Collect every line of `issue.md` that starts with `Decided without the user:`, `
 Without a scope change to show:
 
 - `policy.gates.design: auto`: approve without asking.
-- `manual`: end your turn on exactly one question: one `AskUserQuestion` call, header `Design gate`, and no reply text after it. Put everything the user needs into the question text, not into a reply before it: approve the design of `<change>`? Name `issue.md` with its scenarios and key decisions, the passing report, the decisions taken without the user, the scope changes (and the intent page when there is one to show), each deviation, that approving writes the issue to the tracker, and, when `design/split.json` exists, the sub-issues it creates (key and title each). Options: `Approve` (recommended) and `Request changes` (the user says what to change in a note or in "Other").
+- `manual`: end your turn on exactly one question: one `AskUserQuestion` call, header `Design gate`, and no reply text after it. Put everything the user needs into the question text, not into a reply before it: approve the design of `<change>`? Name `issue.md` with its scenarios and key decisions, the passing report, the decisions taken without the user, the scope changes (and the intent page when there is one to show), each deviation, the living-documentation changes (each proposed ADR with its file, each module-map and glossary change), that approving writes the issue to the tracker and accepts the proposed ADRs, and, when `design/split.json` exists, the sub-issues it creates (key and title each). Options: `Approve` (recommended) and `Request changes` (the user says what to change in a note or in "Other").
   - Approve: approved.
-  - Request changes (also "keep it one change" against a split): run **design-draft** with `<change> <the requested change>`, then go back to step 4, verify step, within the same budget; after a pass, ask again.
+  - Request changes (also "keep it one change" against a split, or "drop ADR-0012" against a proposed ADR, which design-draft deletes with `bdk adr reject`): run **design-draft** with `<change> <the requested change>`, then go back to step 4, verify step, within the same budget; after a pass, ask again.
   - When `AskUserQuestion` is not available: name the same files, decisions, scope changes, page and deviations in your reply, say that the gate file is written once the user approves, then end the reply with exactly one line, `Approve the design of <change>? Reply "approve", or say what to change.`, with nothing after it, and end your turn without writing the gate file. When the user approves in the conversation, go on with step 6 then.
 
 Done when the design is approved, or you asked for approval and ended your turn.
@@ -102,10 +102,11 @@ Done when the design is approved, or you asked for approval and ended your turn.
 
 On approval, in this order:
 
-1. Write `.bdk/runs/<change>/design/gate-comment.md`: `Design approved` with who approved it, the passing report and its verdict line, every `Decided without the user:`, `Scope changed by the user:` and `Deviation:` line, and the split's sub-issues when there is one.
+1. Write `.bdk/runs/<change>/design/gate-comment.md`: `Design approved` with who approved it, the passing report and its verdict line, every `Decided without the user:`, `Scope changed by the user:` and `Deviation:` line, the bullets of `### Living documentation`, and the split's sub-issues when there is one.
 2. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --comment-file .bdk/runs/<change>/design/gate-comment.md`: it writes the body of `issue.md` and the comment in one write. On `env/body-changed`, someone edited the issue meanwhile: merge `issue.remote.md` into `issue.md` with Edit (keep the run's sections, take GitHub's other edits), then run the same sync again. On `env/tracker-not-github`, do it as `tracker.instructions` say. On any other error, stop: write no gate file, quote the error, and say that `/bdk:design <change>` asks for the approval again.
 3. When `design/split.json` exists: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker split --run <change> --file .bdk/runs/<change>/design/split.json`; it prints `<key>: <ref> ...` per sub-issue. For each, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <ref> --run <change>-<key>` and write `.bdk/runs/<change>-<key>/design/gate.md` with the lines `Gate: approved`, `By:` as below and `Parent: <change>`.
-4. Write `.bdk/runs/<change>/design/gate.md` last:
+4. When `### Living documentation` names ADRs (`- ADR: ADR-<NNNN>`), accept them with the issues that implement them: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr accept --adr ADR-<NNNN> --adr ... --issue <ref> --issue ...`, one `--adr` per ADR and one `--issue` per sub-issue `<ref>` that step 3 printed, or, without a split, the issue's `url` from `.bdk/runs/<change>/issue.json`. It sets `status: accepted` and `issues`, and rewrites the ADR index; an ADR accepted already only gets the issues, so a gate that stopped here runs it again. Each `/bdk:close` of those issues then derives the ADR's status. On an error, stop: write no gate file, quote the error, and say that `/bdk:design <change>` finishes the gate.
+5. Write `.bdk/runs/<change>/design/gate.md` last:
 
 ```markdown
 Gate: approved
@@ -123,7 +124,7 @@ Reply in a few lines:
 - the files written in this run (`explore/design.md`, `issue.md`, each `verify-N.md`, `intent.html`, `gate.md`);
 - the last verdict and the verifier passes used of the budget;
 - every `Decided without the user:`, `Scope changed by the user:` and `Deviation:` line of `issue.md`, and every scope-log entry the gate showed;
-- the gate's outcome, the issue written (its reference and the comment) and each sub-issue created;
+- the gate's outcome, the issue written (its reference and the comment), each sub-issue created and each ADR accepted;
 - after an approval, the next stage: `/bdk:plan <change>`, or after a split `/bdk:plan <change>-<key>` for the first sub-issue that waits for none (`/bdk:run` runs them in order).
 
 End your turn there; nothing is committed.

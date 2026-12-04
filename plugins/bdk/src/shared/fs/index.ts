@@ -1,7 +1,14 @@
 // The file system boundary of the bdk CLI (ADR-0009). `main.ts` passes
 // `files` to the slices that need it; use cases see only the `Files` interface, so their tests
 // run against an in-memory fake. Synchronous: a CLI call is short-lived and does one thing.
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname } from "node:path";
 
 export interface Entry {
@@ -21,6 +28,8 @@ export interface Files {
    * Parallel appends of whole lines from several processes neither overwrite nor interleave.
    */
   appendText(path: string, text: string): void;
+  /** Deletes the file; a missing file is no error. */
+  remove(path: string): void;
 }
 
 function missing(error: unknown): boolean {
@@ -54,5 +63,8 @@ export const files: Files = {
   appendText(path, text) {
     mkdirSync(dirname(path), { recursive: true });
     appendFileSync(path, text);
+  },
+  remove(path) {
+    rmSync(path, { force: true });
   },
 };

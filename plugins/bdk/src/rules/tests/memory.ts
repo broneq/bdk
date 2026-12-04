@@ -18,5 +18,6 @@ export function memory(initial: Record<string, string>): Files {
     },
     writeText: (path, text) => data.set(path, text),
     appendText: (path, text) => data.set(path, (data.get(path) ?? "") + text),
+    remove: (path) => data.delete(path),
   };
 }

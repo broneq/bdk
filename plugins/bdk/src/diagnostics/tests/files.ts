@@ -29,5 +29,8 @@ export function memoryFiles(tree: Readonly<Record<string, string>>): Files {
     appendText(path) {
       throw new Error(`bdk diagnostics appended to ${path}`);
     },
+    remove(path) {
+      throw new Error(`bdk diagnostics removed ${path}`);
+    },
   };
 }

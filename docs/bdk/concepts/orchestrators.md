@@ -59,8 +59,9 @@ flowchart TB
   GATE -->|"request<br/>changes"| REV["/bdk:design-draft<br/>with the request"] --> VER
   GATE -->|"auto, or<br/>approve"| SY["bdk tracker sync:<br/>the body and<br/>R/design/gate-comment.md"]
   SY -.->|"design/split.json"| SP["bdk tracker split,<br/>a run directory<br/>per sub-issue"]
-  SY --> GF["R/design/gate.md last<br/>Gate: approved<br/>Scope log: SL-n"]
-  SP -.-> GF
+  SY --> AA["bdk adr accept:<br/>proposed ADRs accepted,<br/>issues set"]
+  SP -.-> AA
+  AA --> GF["R/design/gate.md last<br/>Gate: approved<br/>Scope log: SL-n"]
 ```
 
 Every block runs in the foreground: `/bdk:design` waits for each one before the next step.
@@ -70,6 +71,8 @@ Questions come in rounds, at most three. The designer writes the round's Lavish 
 Every question on the page is a card you can decide from without opening the proposal or the code: **Context** says what the proposal says and what the code does today, with `file:line`; **Options with consequences** gives each option's cost, risk, what it leaves uncovered and what it breaks; **Recommendation** names the option the designer would take and why. The designer checks each card before the page opens, also a page it opens again on resume, and fixes a card that lacks one of them. The page is in the language you write in: `/bdk:design` tells the designer; its look follows Lavish's own design guidance.
 
 The designer reads the proposal's `### Acceptance` in `R/issue.md`, the source `R/source/issue.md`, `R/scope-log.md` and `R/explore/index.md`, and answers every AC in the issue's `## Acceptance scenarios` and `## Key decisions`. An answer of yours that changes an AC is a new scope-log entry (`Stage: design`, `By: user`), and the AC under `### Acceptance` is struck and rewritten naming it. Under `decide-and-record` the designer never changes an AC: it appends an open entry `By: needs-user` and ends with `Needs user: SL-n`, and `/bdk:design` stops there; the next `/bdk:design <change>` in a session that can ask puts that entry first.
+
+The designer also proposes what the change does to the living documentation, under `### Living documentation` of the key decisions ([ADR-0028](../../adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md), "Upkeep"): each decision that meets the ADR bar becomes an ADR written now with `status: proposed` (through `/bdk:adr`), each new or changed module a module-map entry and each new domain term a glossary entry. The verifier fails a design that leaves one out. Approving the design accepts its ADRs with `bdk adr accept` and sets their `issues` (the sub-issues after a split); asking to drop one makes the designer delete it with `bdk adr reject`. The map and glossary entries are written by the part that builds the module or brings the term.
 
 When the log holds a change after propose that no earlier gate approved, the gate shows it on the intent page `R/design/intent.html`, under `manual` and `auto` alike: the intent with every changed word struck, one card per change with why and the options, a table of every AC before and after, and the flow before and after. The designer writes it in intent page mode; its `bdk-scope-log` meta names the last entry it shows, so a stale page is written again.
 
@@ -294,13 +297,16 @@ flowchart TB
   C2 -->|"PASS"| C5["git push -u origin &lt;branch&gt;<br/>never forced"]
   C5 -->|"fails"| CP["stop: committed locally"]
   C5 --> C6["gh pr view, or<br/>gh pr create, body from<br/>R/close/pr-body.md,<br/>Scope changes"]
-  C6 --> C8["bdk tracker sync<br/>--state closed:<br/>R/close/comment.md<br/>names the PR"]
+  C6 --> C9["bdk adr status --issue --pr:<br/>ADRs of the issue get the PR,<br/>status derived; commit, push"]
+  C9 --> C8["bdk tracker sync<br/>--state closed:<br/>R/close/comment.md<br/>names the PR"]
   C8 --> C7["write R/close/pr.md last<br/>(bdk run status<br/>reads it as done)"]
 ```
 
 Close checks the Change again even when an earlier report passed, since the code may have changed since; the verifier carries the earlier report's ids over. On any verdict but `PASS` it stops before the push, names the report and the side to fix (the code or the spec in `issue.md`), and fixes nothing itself: no code and no line of the issue is edited to make the check pass ([ADR-0015](../../adr/0015-spec-conformance-every-round-and-at-close.md)). Fix that side, then run `/bdk:close <change>` again.
 
-The pull request body says what the Change does, `Resolves #n` for its issue, the names of its acceptance scenarios, the spec conformance verdict, the E2E verdict (with every failed path the review cleared, its path file and finding id, when the verdict is `FAIL`), the number of review rounds, every decision taken without the user by its source, and a `Deferred` part with each deferred finding.
+Close also keeps the living documentation current ([ADR-0028](../../adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md), "Upkeep"). The verifier runs `bdk arch check` and `bdk adr check`: a red one fails the check, as any red check is a `blocker`. It also compares the diff with the ADRs, the module map and the glossary (rule `BDK-ARCH-8`): a new module, a new domain term or a new decision none of them records is an `L` item of the report, which does not fail the check and goes into the pull request body under `Living documentation`. After the pull request opens, `bdk adr status --issue <issue> --pr <url>` adds it to `implemented-by` of every accepted ADR that lists the issue and derives each status from the states of its issues: `accepted`, `partially-implemented` once one is closed, `implemented` once all are; close commits and pushes that change.
+
+The pull request body says what the Change does, `Resolves #n` for its issue, the names of its acceptance scenarios, the spec conformance verdict, the E2E verdict (with every failed path the review cleared, its path file and finding id, when the verdict is `FAIL`), the number of review rounds, every decision taken without the user by its source, a `Living documentation` part with what the diff left behind, and a `Deferred` part with each deferred finding.
 
 The body's `Scope changes` part copies every entry of the Change's `scope-log.md` in order (id, stage, AC, before, after, why, `By:`), so the reviewer checks the scope against your decisions; `none` without an entry.
 

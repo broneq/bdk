@@ -42,6 +42,9 @@ function memory(tree: Tree): Files & { readonly touched: string[] } {
     appendText: () => {
       throw new Error("hooks never write");
     },
+    remove: () => {
+      throw new Error("hooks never write");
+    },
   };
 }
 

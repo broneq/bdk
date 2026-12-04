@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkAdrs } from "../domain/check.ts";
 import type { CheckInput } from "../domain/check.ts";
 import { renderIndex } from "../domain/index-table.ts";
-import { idOf, isAdr, readAdr, refNumber, withStatus } from "../domain/record.ts";
+import { idOf, isAdr, readAdr, refNumber, withFields } from "../domain/record.ts";
 import type { Adr } from "../domain/record.ts";
 import { binding } from "../domain/select.ts";
 import { deriveStatus, withPr } from "../domain/status.ts";
@@ -94,12 +94,19 @@ describe("refNumber", () => {
   });
 });
 
-describe("withStatus", () => {
+describe("withFields", () => {
   it("sets status and implemented-by, keeping other keys, comments and the body", () => {
     const text =
       "---\nstatus: accepted # set by bdk adr status\ndate: 2026-01-02\nissues: [12]\n---\n\n# Poll\n";
-    expect(withStatus(text, "implemented", ["#40"])).toBe(
+    expect(withFields(text, { status: "implemented", implementedBy: ["#40"] })).toBe(
       '---\nstatus: implemented # set by bdk adr status\ndate: 2026-01-02\nissues: [12]\nimplemented-by:\n  - "#40"\n---\n\n# Poll\n',
+    );
+  });
+
+  it("sets issues and leaves an empty list unwritten", () => {
+    const text = "---\nstatus: proposed\ndate: 2026-01-02\n---\n\n# Poll\n";
+    expect(withFields(text, { status: "accepted", issues: ["#5", "#6"], implementedBy: [] })).toBe(
+      '---\nstatus: accepted\ndate: 2026-01-02\nissues:\n  - "#5"\n  - "#6"\n---\n\n# Poll\n',
     );
   });
 });
