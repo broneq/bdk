@@ -4,7 +4,7 @@ import type { Rule, Stage } from "../domain/rule.ts";
 import { select } from "../domain/select.ts";
 import type { Selected } from "../domain/select.ts";
 
-// Selection by stage, path and language (`docs/concepts/rules.md`).
+// Selection by stage, path and language (`docs/bdk/concepts/rules.md`).
 
 function rule(id: string, fields: Partial<Rule> = {}): Rule {
   return {

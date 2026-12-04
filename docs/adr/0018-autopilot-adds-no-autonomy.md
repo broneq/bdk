@@ -64,4 +64,4 @@ It is the only option that leaves every decision to the project's policy and the
 
 ## More Information
 
-Sources: archived Changes of #203 (D5, D6) and #422 (the `needs-user` mark). The run cases grade the stage order, resume, waiting and the `needs-user` skip; none grades the stop on a stage that did not reach its end. The flow is drawn in [Concepts: the workflow](../concepts/workflow.md#autopilot-bdk-run-over-a-queue).
+Sources: archived Changes of #203 (D5, D6) and #422 (the `needs-user` mark). The run cases grade the stage order, resume, waiting and the `needs-user` skip; none grades the stop on a stage that did not reach its end. The flow is drawn in [Concepts: the workflow](../bdk/concepts/workflow.md#autopilot-bdk-run-over-a-queue).

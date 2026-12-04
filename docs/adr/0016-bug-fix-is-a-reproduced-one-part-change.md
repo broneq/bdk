@@ -69,4 +69,4 @@ It is the only option that proves the fix against the reported input, records th
 
 ## More Information
 
-Sources: archived Changes of #204 (D1, D3, D5, D6), #262 (D7, D9) and #359 (D1-D2). The flow is drawn in [Concepts: `/bdk:debug`](../concepts/orchestrators.md#bdk-debug).
+Sources: archived Changes of #204 (D1, D3, D5, D6), #262 (D7, D9) and #359 (D1-D2). The flow is drawn in [Concepts: `/bdk:debug`](../bdk/concepts/orchestrators.md#bdk-debug).

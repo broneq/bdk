@@ -6,7 +6,7 @@ BDK is a set of [Claude Code](https://code.claude.com/docs) plugins. The main on
 
 ## Quick start
 
-You need Claude Code, Node.js 22.18.0 or later, git, the GitHub CLI (logged in) and the OpenSpec CLI; the [install guide](https://broneq.github.io/bdk/guide/install) says why and how to check each.
+You need Claude Code, Node.js 22.18.0 or later, git, the GitHub CLI (logged in) and the OpenSpec CLI; the [install guide](https://broneq.github.io/bdk/bdk/guide/install) says why and how to check each.
 
 In Claude Code, in your project:
 
@@ -30,20 +30,22 @@ Each plugin installs and works on its own (`/plugin install <name>@bdk`). You ne
 
 | Plugin | What it gives you |
 |---|---|
-| [`bdk`](https://broneq.github.io/bdk/reference/bdk/skills) | The workflow from an idea to a pull request, plus `/bdk:debug` for bugs, `/bdk:pr-review` for any open pull request and `/bdk:diagnose-run` for where a finished run spent its time and money |
-| [`bdk-craft`](https://broneq.github.io/bdk/reference/bdk-craft) | Engineering skills Claude picks up by itself: test-driven development, debugging, refactoring, testing strategy, Mermaid diagrams |
-| [`bdk-explain`](https://broneq.github.io/bdk/reference/bdk-explain) | `/bdk-explain:explain` answers a question about your code, a flow or a concept with an interactive HTML page in your browser |
-| [`bdk-skill-kit`](https://broneq.github.io/bdk/reference/bdk-skill-kit) | A deterministic validator and authoring guidance for Agent Skills and subagent files |
-| [`git-identity`](https://broneq.github.io/bdk/reference/git-identity) | Binds a project to one GitHub account and one commit identity, so every `gh` call and commit in it uses the right one |
+| [`bdk`](https://broneq.github.io/bdk/bdk/guide/) | The workflow from an idea to a pull request, plus `/bdk:debug` for bugs, `/bdk:pr-review` for any open pull request and `/bdk:diagnose-run` for where a finished run spent its time and money |
+| [`bdk-craft`](https://broneq.github.io/bdk/bdk-craft/) | Engineering skills Claude picks up by itself: test-driven development, debugging, refactoring, testing strategy, Mermaid diagrams |
+| [`bdk-explain`](https://broneq.github.io/bdk/bdk-explain/) | `/bdk-explain:explain` answers a question about your code, a flow or a concept with an interactive HTML page in your browser |
+| [`bdk-skill-kit`](https://broneq.github.io/bdk/bdk-skill-kit/) | A deterministic validator and authoring guidance for Agent Skills and subagent files |
+| [`git-identity`](https://broneq.github.io/bdk/git-identity/) | Binds a project to one GitHub account and one commit identity, so every `gh` call and commit in it uses the right one |
 | [`capitan`](https://github.com/broneq/capitan) | Turns a session into an orchestrator that delegates every task to its own agent, git worktree and Herdr workspace |
 
 ## Documentation
 
-- [Guide](https://broneq.github.io/bdk/guide/): what BDK is, install, first run, one idea to a pull request, configuration, cost and footprint.
-- [Concepts](https://broneq.github.io/bdk/concepts/workflow): what happens inside each stage, and why.
-- [Reference](https://broneq.github.io/bdk/reference/): skills, agents, the `bdk` CLI, settings, hooks and rules, generated from the plugin sources.
+The [site](https://broneq.github.io/bdk/) has a section per plugin, linked in the table above. For `bdk`:
 
-The same pages are in [`docs/`](docs/) in this repository.
+- [Guide](https://broneq.github.io/bdk/bdk/guide/): what it is, install, first run, one idea to a pull request, configuration, cost and footprint.
+- [Concepts](https://broneq.github.io/bdk/bdk/concepts/workflow): what happens inside each stage, and why.
+- [Reference](https://broneq.github.io/bdk/bdk/reference/): skills, agents, the `bdk` CLI, settings, hooks and rules, generated from the plugin sources.
+
+The same pages are in [`docs/`](docs/) in this repository, next to the architecture decisions ([`docs/adr/`](docs/adr/)), which are not on the site.
 
 ## BDK v2
 

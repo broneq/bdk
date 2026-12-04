@@ -1,4 +1,4 @@
-// The `--json` result of `bdk diagnostics report` (`docs/concepts/orchestrators.md`).
+// The `--json` result of `bdk diagnostics report` (`docs/bdk/concepts/orchestrators.md`).
 
 import { z } from "zod";
 

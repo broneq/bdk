@@ -1,4 +1,4 @@
-// The `--json` result of `bdk hooks pre-tool-use -` (`docs/concepts/cli-config-hooks.md`).
+// The `--json` result of `bdk hooks pre-tool-use -` (`docs/bdk/concepts/cli-config-hooks.md`).
 
 import { z } from "zod";
 

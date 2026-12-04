@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { OFF_SITE } from "./repo-links.ts";
+import type { PageGroup, PluginSite } from "./site.ts";
 
 export interface SidebarLink {
   text: string;
@@ -10,70 +12,6 @@ export interface SidebarSection {
   text: string;
   items: SidebarLink[];
 }
-
-/** A user section of the site: its directory and its pages in reading order. */
-export interface UserSection {
-  readonly text: string;
-  readonly dir: string;
-  /** Page paths under `dir` without `.md`; `index` is the section's landing page. */
-  readonly pages: readonly string[];
-}
-
-/**
- * The Guide, Concepts and Reference sections in reading order. Their order is a choice, so it is
- * declared here; `unlistedPages` fails `pnpm check` when a page and this list disagree.
- */
-export const USER_SECTIONS: readonly UserSection[] = [
-  {
-    text: "Guide",
-    dir: "guide",
-    pages: [
-      "index",
-      "install",
-      "first-run",
-      "workflow",
-      "configuration",
-      "footprint",
-      "diagnostics",
-      "explain",
-    ],
-  },
-  {
-    text: "Concepts",
-    dir: "concepts",
-    pages: [
-      "workflow",
-      "stages",
-      "openspec-changes",
-      "orchestrators",
-      "agents",
-      "run-state",
-      "findings",
-      "gates-and-budgets",
-      "e2e",
-      "rules",
-      "cli-config-hooks",
-      "glossary",
-    ],
-  },
-  {
-    text: "Reference",
-    dir: "reference",
-    pages: [
-      "index",
-      "bdk/skills",
-      "bdk/agents",
-      "bdk/cli",
-      "bdk/settings",
-      "bdk/rules",
-      "bdk/hooks",
-      "bdk-craft",
-      "bdk-explain",
-      "bdk-skill-kit",
-      "git-identity",
-    ],
-  },
-];
 
 /** The plain text of a page's first level-one heading, up to its first " - ". */
 function titleOf(path: string): string {
@@ -86,66 +24,64 @@ function titleOf(path: string): string {
   return title;
 }
 
-/**
- * Sidebar entries for every Markdown file in `docs/<section>/`, in file-name order, so a new
- * ADR appears on the site without a config change. ADR file names start with a number, so
- * file-name order is chronological.
- */
-export function sidebarItems(docsDir: string, section: string): SidebarLink[] {
-  return readdirSync(join(docsDir, section))
-    .filter((file) => file.endsWith(".md"))
-    .sort()
-    .map((file) => ({
-      text: titleOf(join(docsDir, section, file)),
-      link: `/${section}/${file.slice(0, -".md".length)}`,
-    }));
-}
-
-/** Sidebar entries for a user section, in its declared order. */
-export function declaredItems(docsDir: string, section: UserSection): SidebarLink[] {
-  return section.pages.map((page) => ({
-    text: titleOf(join(docsDir, section.dir, `${page}.md`)),
-    link: page === "index" ? `/${section.dir}/` : `/${section.dir}/${page}`,
+/** Sidebar entries for a group, in its declared order. */
+export function declaredItems(docsDir: string, group: PageGroup): SidebarLink[] {
+  return group.pages.map((page) => ({
+    text: group.titles?.[page] ?? titleOf(join(docsDir, group.dir, `${page}.md`)),
+    link: page === "index" ? `/${group.dir}/` : `/${group.dir}/${page}`,
   }));
 }
 
-/** The whole sidebar: the user sections, then every ADR. */
-export function sidebar(docsDir: string): SidebarSection[] {
-  return [
-    ...USER_SECTIONS.map((section) => ({
-      text: section.text,
-      items: declaredItems(docsDir, section),
-    })),
-    { text: "Architecture decisions", items: sidebarItems(docsDir, "adr") },
-  ];
+/** One sidebar per plugin, shown on the pages under `/<plugin>/`. */
+export function sidebar(
+  docsDir: string,
+  plugins: readonly PluginSite[],
+): Record<string, SidebarSection[]> {
+  return Object.fromEntries(
+    plugins.map((plugin) => [
+      `/${plugin.name}/`,
+      plugin.groups.map((group) => ({ text: group.text, items: declaredItems(docsDir, group) })),
+    ]),
+  );
+}
+
+/** Every page the site publishes: the Markdown under `docs/` but the home page and off-site directories. */
+function sitePages(docsDir: string): string[] {
+  return readdirSync(docsDir, { recursive: true, encoding: "utf8" })
+    .map((file) => file.split("\\").join("/"))
+    .filter(
+      (file) =>
+        file.endsWith(".md") &&
+        file !== "index.md" &&
+        !file.split("/").some((part) => part.startsWith(".") || part === "node_modules") &&
+        !OFF_SITE.some((dir) => file.startsWith(`${dir}/`)),
+    )
+    .map((file) => file.slice(0, -".md".length));
 }
 
 /**
- * Problems between the user sections and the files: a Markdown page under a section's
- * directory that the section does not list, and a listed page without a file.
+ * Problems between the plugins' sidebars and the files: a published page that no sidebar
+ * lists, and a listed page without a file.
  */
-export function unlistedPages(docsDir: string, sections: readonly UserSection[]): string[] {
-  return sections.flatMap((section) => {
-    let files: string[];
-    try {
-      files = readdirSync(join(docsDir, section.dir), { recursive: true, encoding: "utf8" })
-        .filter((file) => file.endsWith(".md"))
-        .map((file) => file.split("\\").join("/").slice(0, -".md".length));
-    } catch {
-      files = [];
-    }
-    const listed = new Set(section.pages);
-    const onDisk = new Set(files);
-    return [
-      ...files
-        .filter((page) => !listed.has(page))
-        .map((page) => `docs/${section.dir}/${page}.md is not in the ${section.text} sidebar`),
-      ...section.pages
-        .filter((page) => !onDisk.has(page))
+export function unlistedPages(docsDir: string, plugins: readonly PluginSite[]): string[] {
+  const groups = plugins.flatMap((plugin) => plugin.groups);
+  const listed = new Set(
+    groups.flatMap((group) => group.pages.map((page) => `${group.dir}/${page}`)),
+  );
+  const onDisk = new Set(sitePages(docsDir));
+  return [
+    ...[...onDisk]
+      .filter((page) => !listed.has(page))
+      .map(
+        (page) => `docs/${page}.md is in no sidebar: list it in site.ts or move it off the site`,
+      ),
+    ...groups.flatMap((group) =>
+      group.pages
+        .filter((page) => !onDisk.has(`${group.dir}/${page}`))
         .map(
           (page) =>
-            `the ${section.text} sidebar lists docs/${section.dir}/${page}.md, which does not exist`,
+            `the ${group.text} sidebar lists docs/${group.dir}/${page}.md, which does not exist`,
         ),
-    ].sort();
-  });
+    ),
+  ].sort();
 }

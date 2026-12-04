@@ -1,4 +1,4 @@
-// The plan parts of a Change, `plan/parts/<NN>.md` (`docs/concepts/run-state.md`;
+// The plan parts of a Change, `plan/parts/<NN>.md` (`docs/bdk/concepts/run-state.md`;
 // the format is #180's).
 
 import { join } from "node:path";

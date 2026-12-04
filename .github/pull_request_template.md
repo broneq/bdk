@@ -6,7 +6,7 @@
 
 <!--
 A change to a skill, agent, hook or plugin source updates the user docs in this
-pull request: name the Guide or Concepts pages below and run `pnpm docs:reference`.
+pull request: name the docs pages below (the `bdk` Guide and Concepts, or a plugin overview) and run `pnpm docs:reference`.
 When no page needs a change, keep the line below with the reason; the docs-impact job reads it.
 -->
 

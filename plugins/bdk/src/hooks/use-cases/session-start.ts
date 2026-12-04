@@ -1,4 +1,4 @@
-// `bdk hooks session-start -` (`docs/concepts/cli-config-hooks.md`).
+// `bdk hooks session-start -` (`docs/bdk/concepts/cli-config-hooks.md`).
 
 import { loadConfig } from "../../config/index.ts";
 import type { SessionStartResult } from "../schema/session-start.ts";

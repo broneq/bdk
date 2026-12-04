@@ -70,4 +70,4 @@ It is the only option that gives the caller an agent id, starts agents in parall
 
 ## More Information
 
-Archived Changes `v3-190-design-blocks` (design D2), `v3-191-plan-blocks` (design D2), `v3-192-execute-blocks` (design D1) and `v3-193-review-blocks` (design D1). Who starts whom: [Blocks and agents](../concepts/agents.md).
+Archived Changes `v3-190-design-blocks` (design D2), `v3-191-plan-blocks` (design D2), `v3-192-execute-blocks` (design D1) and `v3-193-review-blocks` (design D1). Who starts whom: [Blocks and agents](../bdk/concepts/agents.md).

@@ -69,4 +69,4 @@ It is the only option where every line of a fix is written test-first, conformed
 
 ## More Information
 
-Sources: archived Changes of #201 (D2, D6), #346 (D1-D2) and #373 (D1-D3). The flow is drawn in [Concepts: `/bdk:auto-review`](../concepts/orchestrators.md#bdk-auto-review).
+Sources: archived Changes of #201 (D2, D6), #346 (D1-D2) and #373 (D1-D3). The flow is drawn in [Concepts: `/bdk:auto-review`](../bdk/concepts/orchestrators.md#bdk-auto-review).

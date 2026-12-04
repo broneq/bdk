@@ -1,5 +1,5 @@
 // The docs-impact rule (CONTRIBUTING.md, "Updating the docs"): a pull request that changes what
-// a BDK user sees changes a Guide or Concepts page too, or says why it does not.
+// a BDK user sees changes a hand-written docs page too, or says why it does not.
 
 /** Sources of user-visible behaviour. */
 const WATCHED = [
@@ -9,8 +9,11 @@ const WATCHED = [
   /^plugins\/[^/]+\/src\//,
 ];
 
-/** The hand-written user docs; the Reference is generated and checked by its own test. */
-const DOCS = [/^docs\/guide\//, /^docs\/concepts\//];
+/**
+ * The hand-written user docs: the Guide and Concepts of `bdk`, and the overview page of every
+ * other plugin. The Reference is generated and checked by its own test.
+ */
+const DOCS = [/^docs\/bdk\/(guide|concepts)\//, /^docs\/(?!bdk\/|adr\/|agents\/)[^/]+\/index\.md$/];
 
 /** `Docs-impact: none - <reason>` on a line of its own, with a reason, not the placeholder. */
 const REASON = /^Docs-impact: none - (?!<reason>)\S/m;
@@ -36,7 +39,7 @@ export function docsImpact(changed: readonly string[], body: string): Impact {
     ok: false,
     message: [
       "This pull request changes what a BDK user sees, " +
-        "but no page under docs/guide/ or docs/concepts/:",
+        "but no page under docs/bdk/guide/, docs/bdk/concepts/ or docs/<plugin>/index.md:",
       ...watched.map((path) => `  ${path}`),
       "Update the pages that describe it, or add this line to the pull request description:",
       "  Docs-impact: none - <reason>",

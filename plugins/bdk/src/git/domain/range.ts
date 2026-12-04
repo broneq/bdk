@@ -1,4 +1,4 @@
-// The range of a review round (`docs/concepts/run-state.md`):
+// The range of a review round (`docs/bdk/concepts/run-state.md`):
 // parsing git's `-z` output and choosing the round to anchor at.
 
 import { byCodeUnit } from "./pack.ts";

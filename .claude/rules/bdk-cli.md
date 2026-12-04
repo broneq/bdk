@@ -6,7 +6,7 @@ paths:
 
 # bdk CLI
 
-The `bdk` CLI helps skills; it never runs the process. Decisions: ADR-0009 (`docs/adr/0009-cli-vertical-slices.md`, slices) and ADR-0010 (`docs/adr/0010-cli-output-contract.md`, output contract); behaviour: `docs/concepts/cli-config-hooks.md` and `docs/reference/bdk/cli.md`.
+The `bdk` CLI helps skills; it never runs the process. Decisions: ADR-0009 (`docs/adr/0009-cli-vertical-slices.md`, slices) and ADR-0010 (`docs/adr/0010-cli-output-contract.md`, output contract); behaviour: `docs/bdk/concepts/cli-config-hooks.md` and `docs/bdk/reference/cli.md`.
 
 - A command computes a result from its arguments and the files it reads, or writes what it was asked to write, and returns. It never decides what runs next, records which step of a skill ran, refuses work because another command did not run, prompts, or waits. The order of the work lives in skill text.
 - A new command needs a recorded problem that an eval or a measurement showed (`CONTRIBUTING.md`, "Adding a skill"). Name it in the issue and the PR.

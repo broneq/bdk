@@ -61,4 +61,4 @@ It is the only option that keeps a later round cheap on review and still checks 
 
 ## More Information
 
-Sources: archived Changes of #201 (D4), #264 (D1-D4), #265 (D1) and #367 (D1-D2). The anchor kinds and `testsOnly` are computed by `bdk git groups` ([Reference](../reference/bdk/cli.md)); the round is drawn in [Concepts: `/bdk:review-round`](../concepts/orchestrators.md#bdk-review-round-lead-skill).
+Sources: archived Changes of #201 (D4), #264 (D1-D4), #265 (D1) and #367 (D1-D2). The anchor kinds and `testsOnly` are computed by `bdk git groups` ([Reference](../bdk/reference/cli.md)); the round is drawn in [Concepts: `/bdk:review-round`](../bdk/concepts/orchestrators.md#bdk-review-round-lead-skill).

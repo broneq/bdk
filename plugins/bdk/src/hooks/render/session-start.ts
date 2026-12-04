@@ -1,4 +1,4 @@
-// The host output of `bdk hooks session-start -` (`docs/concepts/cli-config-hooks.md`; design
+// The host output of `bdk hooks session-start -` (`docs/bdk/concepts/cli-config-hooks.md`; design
 // D3): the context for the model, or the one warning for the user and nothing for the model.
 
 import type { SessionStartResult } from "../schema/session-start.ts";

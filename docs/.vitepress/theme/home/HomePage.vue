@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// The home page, built from the design system's components (Hero, SectionHeader, process steps
-// of ServiceCards with Segments, plain ServiceCards, FinalCTA band, Footer) in their markup and
-// classes from ../design-system/components.css.
+// The home page, built from the design system's components (Hero, SectionHeader, ServiceCards,
+// process steps of ServiceCards with Segments, plain ServiceCards, FinalCTA band, Footer) in their
+// markup and classes from ../design-system/components.css. Order: what BDK is, the plugins, the
+// bdk workflow, why BDK, how to start.
 import { withBase } from "vitepress";
 
 const stages = [
@@ -9,38 +10,38 @@ const stages = [
     command: "/bdk:propose",
     title: "Propose",
     text: "Turns an intent or a GitHub issue into an OpenSpec Change: why, what, and the capabilities it touches.",
-    link: "/concepts/orchestrators#bdk-propose",
+    link: "/bdk/concepts/orchestrators#bdk-propose",
   },
   {
     command: "/bdk:design",
     title: "Design",
     text: "Maps the code, writes the spec deltas with their scenarios and the design, and has a verifier check them.",
-    link: "/concepts/orchestrators#bdk-design",
+    link: "/bdk/concepts/orchestrators#bdk-design",
   },
   {
     command: "/bdk:plan",
     title: "Plan",
     text: "Cuts the work into parts one agent each can finish, with the files and the scenarios of every part.",
-    link: "/concepts/orchestrators#bdk-plan",
+    link: "/bdk/concepts/orchestrators#bdk-plan",
   },
   {
     command: "/bdk:execute",
     title: "Execute",
     text: "Builds the parts test-first, in parallel waves of worktrees, and merges them into the Change's branch.",
-    link: "/concepts/orchestrators#bdk-execute-and-the-bdk-execute-waves-lead",
+    link: "/bdk/concepts/orchestrators#bdk-execute-and-the-bdk-execute-waves-lead",
   },
   {
     command: "/bdk:auto-review",
     title: "Review",
     text: "Reviews the diff, runs your checks, and drives the running product through every scenario as its user would.",
-    link: "/concepts/orchestrators#bdk-auto-review",
+    link: "/bdk/concepts/orchestrators#bdk-auto-review",
     signal: true,
   },
   {
     command: "/bdk:close",
     title: "Close",
     text: "Checks the product against the specs, merges the deltas into the living specs, and opens the pull request.",
-    link: "/concepts/orchestrators#bdk-close",
+    link: "/bdk/concepts/orchestrators#bdk-close",
   },
 ];
 
@@ -48,51 +49,67 @@ const reasons = [
   {
     title: "The product, not only the code",
     text: "Every review round starts your product and checks each spec scenario through its CLI, API or browser.",
-    link: "/concepts/e2e",
+    link: "/bdk/concepts/e2e",
   },
   {
     title: "Specs that stay current",
     text: "Each Change ends by merging its spec deltas into openspec/specs/, so the specs say what the product does today.",
-    link: "/concepts/openspec-changes",
+    link: "/bdk/concepts/openspec-changes",
   },
   {
     title: "Autonomy you choose",
     text: "Stop at every design and every finding, or let /bdk:run go from intent to pull request and record what it decided.",
-    link: "/concepts/gates-and-budgets",
+    link: "/bdk/concepts/gates-and-budgets",
   },
   {
     title: "Everything is a file",
     text: "Every stage writes what it did and starts at its first missing file, so a stopped run picks up where it left off.",
-    link: "/concepts/run-state",
+    link: "/bdk/concepts/run-state",
   },
 ];
 
-const docs = [
+const plugins = [
   {
-    title: "Guide",
-    text: "Install the plugins, set up a project and take one idea to a pull request.",
-    cta: "Start here",
-    link: "/guide/",
+    name: "bdk",
+    text: "The workflow: an idea or an issue through design, plan, build and a review that uses your product as its user would, to a pull request.",
+    link: "/bdk/guide/",
+    cta: "Get started",
   },
   {
-    title: "Concepts",
-    text: "Changes, orchestrators and agents, run state, findings, gates and E2E, with diagrams of every flow.",
+    name: "bdk-craft",
+    text: "Engineering skills Claude picks up by itself: test-driven development, debugging, refactoring, testing strategy, Mermaid diagrams.",
+    link: "/bdk-craft/",
+    cta: "See the skills",
+  },
+  {
+    name: "bdk-explain",
+    text: "Answers a question about your code, a flow or a concept with an interactive HTML page in your browser.",
+    link: "/bdk-explain/",
     cta: "See how it works",
-    link: "/concepts/workflow",
   },
   {
-    title: "Reference",
-    text: "Every skill, agent, bdk command, setting and hook, generated from the plugins themselves.",
-    cta: "Look it up",
-    link: "/reference/",
+    name: "bdk-skill-kit",
+    text: "A deterministic validator for Agent Skills and subagent files that explains every rule it checks.",
+    link: "/bdk-skill-kit/",
+    cta: "Check your skills",
   },
   {
-    title: "Decisions",
-    text: "Why BDK is built the way it is: the architecture decisions with the options that lost.",
-    cta: "Read the decisions",
-    link: "/adr/0003-v3-architecture-skills-first",
+    name: "git-identity",
+    text: "Binds a project to one GitHub account and one commit identity, so every gh call and commit in it uses the right one.",
+    link: "/git-identity/",
+    cta: "Set it up",
   },
 ];
+
+/** A plugin of the marketplace documented in its own repository. */
+const related = {
+  name: "capitan",
+  text: "Turns a session into an orchestrator that hands every task to its own agent, git worktree and Herdr workspace.",
+  link: "https://github.com/broneq/capitan",
+  cta: "On GitHub",
+};
+
+const github = "https://github.com/broneq/bdk";
 
 const year = new Date().getFullYear();
 </script>
@@ -105,17 +122,15 @@ const year = new Date().getFullYear();
           <p class="bn-eyebrow"><span class="pre">//</span><span>Claude Code plugins</span></p>
           <h1>From an idea<br />to a pull request<span class="bn-dot">.</span></h1>
           <p class="lead">
-            BDK proposes, designs, plans, builds and reviews a change, checks the product the way
-            its user would, and keeps your specs current. Every stage writes files you can read;
-            every decision can stay yours.
+            BDK is a set of Claude Code plugins. Its workflow proposes, designs, plans, builds and
+            reviews a change, checks the product the way its user would, and keeps your specs
+            current. Every stage writes files you can read; every decision can stay yours.
           </p>
           <div class="cta-group">
-            <a class="bn-btn bn-btn--primary" :href="withBase('/guide/')"
+            <a class="bn-btn bn-btn--primary" :href="withBase('/bdk/guide/')"
               >Get started<span class="arr" aria-hidden="true">→</span></a
             >
-            <a class="bn-btn bn-btn--secondary" :href="withBase('/concepts/workflow')"
-              >How it works</a
-            >
+            <a class="bn-btn bn-btn--secondary" href="#plugins">The plugins</a>
           </div>
           <div class="tags">
             <ul class="bn-tag-list">
@@ -139,10 +154,48 @@ const year = new Date().getFullYear();
       </div>
     </section>
 
-    <section class="section">
+    <section id="plugins" class="section">
       <div class="container">
         <header class="bn-section-header">
-          <p class="bn-eyebrow"><span class="pre">//</span><span>The workflow</span></p>
+          <p class="bn-eyebrow"><span class="pre">//</span><span>The plugins</span></p>
+          <h2 class="title">
+            Five plugins<span class="bn-dot">.</span><span class="muted">Each works alone.</span>
+          </h2>
+          <p class="subtitle">
+            Install <code>bdk</code> for the workflow; add any other when you want it, from the same
+            marketplace.
+          </p>
+        </header>
+        <div class="bn-cols bn-cols--3 bdk-plugins">
+          <article v-for="plugin in plugins" :key="plugin.name" class="bn-service-card">
+            <div class="head">
+              <code class="bdk-command">{{ plugin.name }}@bdk</code>
+            </div>
+            <h3 class="title">{{ plugin.name }}</h3>
+            <div class="body">
+              <p>{{ plugin.text }}</p>
+            </div>
+            <a :href="withBase(plugin.link)" class="link">{{ plugin.cta }} →</a>
+          </article>
+          <article class="bn-service-card bdk-related">
+            <div class="head">
+              <code class="bdk-command">{{ related.name }}@bdk</code>
+              <span class="bn-label">Related</span>
+            </div>
+            <h3 class="title">{{ related.name }}</h3>
+            <div class="body">
+              <p>{{ related.text }}</p>
+            </div>
+            <a :href="related.link" class="link">{{ related.cta }} ↗</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--subtle">
+      <div class="container">
+        <header class="bn-section-header">
+          <p class="bn-eyebrow"><span class="pre">//</span><span>The bdk workflow</span></p>
           <h2 class="title">
             Six stages<span class="bn-dot">.</span><span class="muted">One command each.</span>
           </h2>
@@ -172,7 +225,7 @@ const year = new Date().getFullYear();
       </div>
     </section>
 
-    <section class="section section--subtle bn-grid--fade">
+    <section class="section">
       <div class="container">
         <header class="bn-section-header">
           <p class="bn-eyebrow"><span class="pre">//</span><span>Why BDK</span></p>
@@ -200,33 +253,12 @@ const year = new Date().getFullYear();
       </div>
     </section>
 
-    <section class="section">
-      <div class="container">
-        <header class="bn-section-header">
-          <p class="bn-eyebrow"><span class="pre">//</span><span>Documentation</span></p>
-          <h2 class="title">Find your way<span class="bn-dot">.</span></h2>
-        </header>
-        <div class="bn-cols bn-cols--4">
-          <article v-for="(doc, i) in docs" :key="doc.title" class="bn-service-card">
-            <div class="head">
-              <span class="num">{{ String(i + 1).padStart(2, "0") }}</span>
-            </div>
-            <h3 class="title">{{ doc.title }}</h3>
-            <div class="body">
-              <p>{{ doc.text }}</p>
-            </div>
-            <a :href="withBase(doc.link)" class="link">{{ doc.cta }} →</a>
-          </article>
-        </div>
-      </div>
-    </section>
-
     <section class="bn-final-cta bn-grid">
       <div class="container grid">
         <div>
           <h2>Install in two commands<span class="bn-dot">.</span></h2>
           <p class="intro">
-            Add the marketplace, install the plugin, then run <code>/bdk:setup</code> in your
+            Add the marketplace, install <code>bdk</code>, then run <code>/bdk:setup</code> in your
             project. It detects your tests, linters and how to start the product.
           </p>
         </div>
@@ -234,7 +266,7 @@ const year = new Date().getFullYear();
           <pre class="bdk-install"><code>/plugin marketplace add broneq/bdk
 /plugin install bdk@bdk
 /bdk:setup</code></pre>
-          <a class="bn-btn bn-btn--primary bn-btn--block" :href="withBase('/guide/install')"
+          <a class="bn-btn bn-btn--primary bn-btn--block" :href="withBase('/bdk/guide/install')"
             >Read the install guide<span class="arr" aria-hidden="true">→</span></a
           >
         </div>
@@ -249,18 +281,19 @@ const year = new Date().getFullYear();
             <p class="tagline">Claude Code plugins that take an idea to a reviewed pull request.</p>
           </div>
           <nav aria-labelledby="bdk-footer-docs">
-            <h2 id="bdk-footer-docs" class="head">Documentation</h2>
+            <h2 id="bdk-footer-docs" class="head">Plugins</h2>
             <ul>
-              <li><a :href="withBase('/guide/')">Guide</a></li>
-              <li><a :href="withBase('/concepts/workflow')">Concepts</a></li>
-              <li><a :href="withBase('/reference/')">Reference</a></li>
+              <li v-for="plugin in plugins" :key="plugin.name">
+                <a :href="withBase(plugin.link)">{{ plugin.name }}</a>
+              </li>
             </ul>
           </nav>
           <nav aria-labelledby="bdk-footer-project">
             <h2 id="bdk-footer-project" class="head">Project</h2>
             <ul>
-              <li><a href="https://github.com/broneq/bdk">GitHub</a></li>
-              <li><a :href="withBase('/adr/0003-v3-architecture-skills-first')">Decisions</a></li>
+              <li><a :href="github">GitHub</a></li>
+              <li><a :href="`${github}/tree/main/docs/adr`">Architecture decisions</a></li>
+              <li><a :href="`${github}/blob/main/CONTRIBUTING.md`">Contributing</a></li>
             </ul>
           </nav>
         </div>
@@ -400,6 +433,13 @@ const year = new Date().getFullYear();
   }
 }
 
+/* Plugin cards: the install name on top; the related plugin, documented elsewhere, set apart. */
+.bdk-related {
+  border-style: dashed;
+  background: transparent;
+}
+
+.bdk-plugins .bdk-command,
 /* Process steps: the command beside the number. */
 .bdk-steps .bdk-command {
   color: var(--fg-muted);

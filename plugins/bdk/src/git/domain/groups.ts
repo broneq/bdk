@@ -1,4 +1,4 @@
-// Reviewer groups of a range (`docs/concepts/run-state.md`).
+// Reviewer groups of a range (`docs/bdk/concepts/run-state.md`).
 
 import { byCodeUnit, pack, tolerance } from "./pack.ts";
 import type { Part } from "./plan.ts";

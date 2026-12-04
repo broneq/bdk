@@ -1,4 +1,4 @@
-// The round records under a run's `review/` directory (`docs/concepts/run-state.md`).
+// The round records under a run's `review/` directory (`docs/bdk/concepts/run-state.md`).
 
 import { join } from "node:path";
 

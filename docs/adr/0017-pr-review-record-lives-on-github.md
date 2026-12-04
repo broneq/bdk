@@ -61,4 +61,4 @@ It is the only option that works across machines and cleaned runs and never touc
 
 ## More Information
 
-Sources: archived Changes of #205 (D7), #256 (D2) and #280 (D1-D3). The verify flow is drawn in [Concepts: `/bdk:pr-review`](../concepts/orchestrators.md#bdk-pr-review-and-the-bdk-pr-review-round-lead).
+Sources: archived Changes of #205 (D7), #256 (D2) and #280 (D1-D3). The verify flow is drawn in [Concepts: `/bdk:pr-review`](../bdk/concepts/orchestrators.md#bdk-pr-review-and-the-bdk-pr-review-round-lead).

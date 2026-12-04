@@ -1,12 +1,12 @@
 import { join } from "node:path";
 import { defineConfig } from "vitepress";
-import { archiveLinks } from "./archive-links.ts";
 import { mermaidFence } from "./mermaid.ts";
 import { pageTitle } from "./page-title.ts";
-import { sidebar, sidebarItems } from "./sidebar.ts";
+import { OFF_SITE, repoLinks } from "./repo-links.ts";
+import { sidebar } from "./sidebar.ts";
+import { PLUGINS } from "./site.ts";
 
 const docsDir = join(import.meta.dirname, "..");
-const adrs = sidebarItems(docsDir, "adr");
 
 export default defineConfig({
   title: "BDK",
@@ -14,9 +14,9 @@ export default defineConfig({
   // GitHub Pages serves the site at https://broneq.github.io/bdk/.
   base: "/bdk/",
   cleanUrls: true,
-  // The draft 1 archive stays exactly as written, and VitePress cannot compile it (raw HTML-like
-  // text in HOST-FACTS.md). It stays out of the site; archiveLinks points links into it to GitHub.
-  srcExclude: ["v3-draft1/**"],
+  // ADRs, agent notes and the draft 1 archive stay in the repository, off the site; repoLinks
+  // points links into them to GitHub.
+  srcExclude: OFF_SITE.map((dir) => `${dir}/**`),
   head: [
     ["link", { rel: "icon", href: "/bdk/favicon.svg", type: "image/svg+xml" }],
     ["link", { rel: "icon", href: "/bdk/favicon.ico", sizes: "32x32" }],
@@ -28,7 +28,7 @@ export default defineConfig({
     theme: "github-dark",
     config: (md) => {
       md.use(pageTitle);
-      md.use(archiveLinks, docsDir);
+      md.use(repoLinks, docsDir);
       md.use(mermaidFence);
     },
   },
@@ -39,12 +39,18 @@ export default defineConfig({
   },
   themeConfig: {
     nav: [
-      { text: "Guide", link: "/guide/" },
-      { text: "Concepts", link: "/concepts/workflow" },
-      { text: "Reference", link: "/reference/" },
-      { text: "Decisions", link: adrs.at(-1)?.link ?? "/" },
+      // The Plugins menu marks the current plugin; this shortcut never shows as active.
+      { text: "Get started", link: "/bdk/guide/", activeMatch: "^$" },
+      {
+        text: "Plugins",
+        items: PLUGINS.map((plugin) => ({
+          text: plugin.name,
+          link: plugin.home,
+          activeMatch: `^/${plugin.name}/`,
+        })),
+      },
     ],
-    sidebar: sidebar(docsDir),
+    sidebar: sidebar(docsDir, PLUGINS),
     search: { provider: "local" },
     outline: [2, 3],
     socialLinks: [{ icon: "github", link: "https://github.com/broneq/bdk" }],

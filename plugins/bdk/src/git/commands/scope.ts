@@ -1,4 +1,4 @@
-// `bdk git scope <base> [--rounds <dir>]` (`docs/concepts/run-state.md`).
+// `bdk git scope <base> [--rounds <dir>]` (`docs/bdk/concepts/run-state.md`).
 
 import type { Command } from "../../shared/cli/index.ts";
 import { renderScope } from "../render/scope.ts";

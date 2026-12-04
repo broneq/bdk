@@ -1,6 +1,6 @@
 # Contributing to BDK
 
-BDK v3 is being built on `staging/v3`. This guide is how to develop it: the way of working from an issue to a merged pull request, the repository layout, how to add a skill, an agent or a `bdk` command, and how to test a change. Why the repository is laid out and released this way is [ADR-0002](docs/adr/0002-v3-repo-structure-and-release.md); how the product works is the [Concepts](docs/concepts/) pages.
+BDK v3 is being built on `staging/v3`. This guide is how to develop it: the way of working from an issue to a merged pull request, the repository layout, how to add a skill, an agent or a `bdk` command, and how to test a change. Why the repository is laid out and released this way is [ADR-0002](docs/adr/0002-v3-repo-structure-and-release.md); how the product works is the [Concepts](docs/bdk/concepts/) pages.
 
 ## Where conventions live
 
@@ -20,7 +20,7 @@ Every piece of work is a GitHub issue, a branch from that issue and one pull req
 1. **Issue.** The issue holds the scope: Goal, Scope, Input, Acceptance signal, Open questions and Dependencies (`None.` when there are none), plus a `Budget` section when the work pays for model runs. It goes into the `v3.0` milestone and onto the `BDK v3` board, and each dependency on an open issue is a GitHub "blocked by" relation.
 2. **Branch.** Pick an issue whose blockers are all closed, assign yourself, and create the branch from the issue: `gh issue develop N --base staging/v3 --name v3/<N>-<slug> --checkout`.
 3. **Work.** Code and its tests together (a new skill, agent or `bdk` command as the sections below say); the current state of the product is described by the code, its tests and the Concepts pages. A decision that meets the conditions in ["ADRs"](#adrs) is recorded as an ADR in the same pull request; most work needs none.
-4. **Docs.** A change to what a BDK user sees updates the Guide and Concepts pages in the same pull request and regenerates the Reference ("Updating the docs" below).
+4. **Docs.** A change to what a BDK user sees updates the pages that describe it (the `bdk` Guide and Concepts, or the plugin's overview) in the same pull request and regenerates the Reference ("Updating the docs" below).
 5. **Gates.** `pnpm docs:reference` and every check PR CI runs ("Checks" below).
 6. **Pull request.** One Conventional Commit and one pull request into `staging/v3`, merged by rebase once every check is green and no review asks for changes. Its body names the issue (`Resolves #N`), the ADR when there is one, and the gates you ran, and holds `Docs-impact: none - <reason>` when no user docs change.
 7. **After the merge.** Close the issue with `gh issue close N -c "Done in #PR"` (closing keywords fire only on the default branch), or leave it open with a comment on what is left; delete the branch and its worktree.
@@ -55,7 +55,7 @@ A skill is a block: one job, author, verifier, decider or orchestrator, never tw
 3. **Start as a plain skill with an eval case** (["Evals"](#evals), "Write a case" in the plugin's eval README). A case builds its workspace from a shared fixture in `evals/fixtures/`, each described in its header comment; a `bdk` block that reads the configuration needs a configured project, such as `tiny-ledger-bdk.sh`. A CLI helper, hook or workflow comes only when an eval or a measurement shows a concrete problem; the issue and the PR name that problem.
 4. **Check it.** `pnpm check` runs `skill-check --strict` over every plugin's skills and agents (`tests/skill-check.test.ts`, config `skill-check.config.ts`) and the free load of every eval case (`tests/eval-suites.test.ts`). While writing, `/bdk-skill-kit:skill-check` gives the same findings in the session.
 5. **Measure it.** A `bdk` block is admitted by its with/without run; a plain-skill plugin's skill by its record in `evals/RESULTS.md` (["Evals"](#evals)).
-6. **Document it.** A skill changes what a user sees, so its PR updates the Guide or Concepts pages that describe its flow (a new step, exit or file of a flow; the Guide pages that list commands, such as `docs/guide/workflow.md`), an orchestrator or a block that starts its own agent also its section and diagram in `docs/concepts/orchestrators.md`, and `pnpm docs:reference` adds it to the Reference (["Updating the docs"](#updating-the-docs)).
+6. **Document it.** A skill changes what a user sees, so its PR updates the Guide or Concepts pages that describe its flow (a new step, exit or file of a flow; the Guide pages that list commands, such as `docs/bdk/guide/workflow.md`), an orchestrator or a block that starts its own agent also its section and diagram in `docs/bdk/concepts/orchestrators.md`, and `pnpm docs:reference` adds it to the Reference (["Updating the docs"](#updating-the-docs)).
 7. **Try it** in a separate test project (["Trying a change"](#trying-a-change)), never inside this repository.
 
 In the plain-skill plugins (`bdk-craft`, `bdk-explain`) a skill ships only with an `admitted` row in its plugin's `evals/RESULTS.md`, and its description keeps the `Load it when|before ...` trigger the measurement ran with ([ADR-0025](docs/adr/0025-plain-skills-ship-on-eval-evidence.md)); `skill-check.config.ts` allows that trigger for those plugins only.
@@ -64,10 +64,10 @@ In the plain-skill plugins (`bdk-craft`, `bdk-explain`) a skill ships only with 
 
 An agent is a subagent a block starts with the `Agent` tool; the block's skill holds the work, the agent file only who the agent is and what it may touch. A new agent comes with the skill it runs. The caller starts it in the foreground with the prompt `Run the skill bdk:<block> ...`, the agent loads that skill with `Skill`, and a block typed in the main thread starts its own agent first, in a step 0 ([ADR-0023](docs/adr/0023-agent-block-starts-its-own-agent.md), which also names the review agents that preload their skill instead).
 
-1. **The file** `plugins/bdk/agents/<name>.md`: frontmatter `name` (the file name), a `description` that names the skills that start it, its default `model` (the roles table of `docs/concepts/agents.md` shows the defaults of agents of the same role) and its `tools`, as few as the job needs. The body says which skill it runs first, what it may write and what it never does (`agents/verifier.md` is an example). skill-check checks it with the skills.
+1. **The file** `plugins/bdk/agents/<name>.md`: frontmatter `name` (the file name), a `description` that names the skills that start it, its default `model` (the roles table of `docs/bdk/concepts/agents.md` shows the defaults of agents of the same role) and its `tools`, as few as the job needs. The body says which skill it runs first, what it may write and what it never does (`agents/verifier.md` is an example). skill-check checks it with the skills.
 2. **A `models` role.** Every agent is a role of the `models` setting, so a team can set its model and effort: add the name to `MODEL_ROLES` and to the `models` description in `plugins/bdk/src/config/domain/settings.ts`.
 3. **The call.** The paragraph of a skill that starts it writes `subagent_type: "bdk:<name>"`, passes `model` and `effort` from `models.<name>`, and names `run_in_background` (["Plugin text conventions"](#plugin-text-conventions)).
-4. **Docs.** In `docs/concepts/agents.md`: its row in the roles table, its name in the lists of `models` roles and of blocks with a step 0 when it has one, and the "Who starts whom" diagram. `pnpm docs:reference` lists it in the agents Reference and as a role in the settings Reference.
+4. **Docs.** In `docs/bdk/concepts/agents.md`: its row in the roles table, its name in the lists of `models` roles and of blocks with a step 0 when it has one, and the "Who starts whom" diagram. `pnpm docs:reference` lists it in the agents Reference and as a role in the settings Reference.
 
 `plugins/bdk/tests/agent-models.test.ts` fails on an agent that is not a role, a role that is no agent, and a call that does not pass `models.<name>`; `agent-run-mode.test.ts` on a call that does not name `run_in_background`.
 
@@ -129,7 +129,7 @@ PR CI runs on Linux and aims at 5 minutes or less. Every job is a required check
 | `plugins` | `pr.yml` | `claude plugin validate --strict` on the marketplace and on every plugin directory, nothing else |
 | `commitlint` | `pr.yml` | every commit of the PR |
 | `docs` | `pr.yml` | the VitePress build and the diagram fit check, only when `docs/`, `pnpm-lock.yaml` or `pr.yml` changed; it reports success otherwise |
-| `docs-impact` | `docs-impact.yml` | a change to plugin skills, agents, hooks or sources changes a Guide or Concepts page too, or the PR body says `Docs-impact: none - <reason>` |
+| `docs-impact` | `docs-impact.yml` | a change to plugin skills, agents, hooks or sources changes a hand-written docs page too, or the PR body says `Docs-impact: none - <reason>` |
 
 Besides each plugin's own tests, `pnpm test` runs the repository tests in `tests/`; among them `tests/conflict-markers.test.ts` fails when a committed file holds a git conflict marker, which a merge can commit past every other check.
 
@@ -159,25 +159,25 @@ Skills are measured with `claude plugin eval`, locally only, because every run i
 
 ## Docs site
 
-`docs/` is a VitePress site: the Guide, Concepts, the Reference (generated by `pnpm docs:reference`, never edited by hand) and the ADRs. The `docs` job builds it on PRs that touch it; `.github/workflows/docs.yml` deploys it to GitHub Pages from `main` only.
+`docs/` is a VitePress site with a home page (`docs/index.md`, drawn by `docs/.vitepress/theme/home/HomePage.vue`) and one section per plugin: `docs/bdk/` holds the Guide, Concepts and Reference of `bdk`, and `docs/<plugin>/` holds an overview (`index.md`) and a Reference (`reference.md`) for every other plugin. The Reference pages are generated by `pnpm docs:reference` and never edited by hand. The `docs` job builds it on PRs that touch it; `.github/workflows/docs.yml` deploys it to GitHub Pages from `main` only.
 
 - One site for the release on `main`; no pages per version.
 - Why the Reference is committed, an exception to ADR-0002, is [ADR-0026](docs/adr/0026-reference-generated-and-committed.md). `scripts/docs-reference.test.ts` fails `pnpm check` on a page that differs from the sources and names the command; after parallel PRs conflict on it, regenerate, never merge the text by hand.
-- ADRs enter the sidebar by file name. A Guide, Concepts or Reference page is added to the declared order in `docs/.vitepress/sidebar.ts`; `sidebar.test.ts` fails on a page missing from it.
-- `docs/v3-draft1/` stays out of the site: a relative link into it becomes a GitHub link, and a link to a file that does not exist there fails the build.
+- Every plugin has its own sidebar and an entry in the Plugins menu. A new page is added to its plugin's declared order in `docs/.vitepress/site.ts`, and a new plugin gets an entry there and a card on the home page; `sidebar.test.ts` fails on a published page no sidebar lists.
+- The ADRs (`docs/adr/`), the notes for agents (`docs/agents/`) and `docs/v3-draft1/` stay in the repository but off the site (`OFF_SITE` in `docs/.vitepress/repo-links.ts`): a relative link into them becomes a GitHub link, and a link to a file that does not exist there fails the build.
 - The styling is the Broniszewski design system: an unchanged copy of its tokens in `docs/.vitepress/theme/design-system/`, updated as its README says. Fonts are self-hosted; the site loads nothing from another host.
 
 ### Updating the docs
 
 A change to what a BDK user sees (a skill, agent, hook, `bdk` command, settings key, or the flow between them) updates the docs in the same PR:
 
-- the Guide and Concepts pages that describe it, prose, tables and diagrams; a change that adds, removes or reorders a step, exit, command, settings key, file or agent of a flow redraws every diagram that draws that flow;
+- the `bdk` Guide and Concepts pages, or the plugin's overview page, that describe it, prose, tables and diagrams; a change that adds, removes or reorders a step, exit, command, settings key, file or agent of a flow redraws every diagram that draws that flow;
 - the Reference, regenerated with `pnpm docs:reference`;
-- every orchestrator and every block a user types that starts its own agent has a section with its diagram in `docs/concepts/orchestrators.md`, and its skill is listed in that page's Sources.
+- every orchestrator and every block a user types that starts its own agent has a section with its diagram in `docs/bdk/concepts/orchestrators.md`, and its skill is listed in that page's Sources.
 
-Write names in the forms the name check reads: a skill as `/bdk:<name>`, an agent as `bdk:<agent>` or a link to its Reference entry, a command as `bdk <group> <verb>`, a settings key by its full dotted path, a rule of the pack by its id (`BDK-CQ-1`). `scripts/docs-names.test.ts` fails `pnpm check` on a Guide or Concepts page, prose or diagram, that names one that does not exist, with the page, the line and the name.
+Write names in the forms the name check reads: a skill as `/bdk:<name>`, an agent as `bdk:<agent>` or a link to its Reference entry, a command as `bdk <group> <verb>`, a settings key by its full dotted path, a rule of the pack by its id (`BDK-CQ-1`). `scripts/docs-names.test.ts` fails `pnpm check` on a hand-written page, prose or diagram, that names one that does not exist, with the page, the line and the name.
 
-The `docs-impact` job (`.github/workflows/docs-impact.yml`, rule in `scripts/docs-impact/rule.ts`) fails a PR that changes `plugins/*/skills/`, `agents/`, `hooks/` or `src/` and no page under `docs/guide/` or `docs/concepts/`, unless the PR body holds a line `Docs-impact: none - <reason>`. A change under `docs/reference/` does not count. The job runs again when the body is edited.
+The `docs-impact` job (`.github/workflows/docs-impact.yml`, rule in `scripts/docs-impact/rule.ts`) fails a PR that changes `plugins/*/skills/`, `agents/`, `hooks/` or `src/` and no page under `docs/bdk/guide/` or `docs/bdk/concepts/` and no plugin overview `docs/<plugin>/index.md`, unless the PR body holds a line `Docs-impact: none - <reason>`. A change to a Reference page does not count. The job runs again when the body is edited.
 
 ### Mermaid diagrams
 

@@ -1,4 +1,4 @@
-// The `--json` result of `bdk openspec install` (`docs/concepts/openspec-changes.md`).
+// The `--json` result of `bdk openspec install` (`docs/bdk/concepts/openspec-changes.md`).
 
 import { z } from "zod";
 

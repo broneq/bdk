@@ -33,15 +33,26 @@ describe("docsImpact", () => {
     expect(docsImpact([SKILL], "Docs-impact: none - <reason>").ok).toBe(false);
   });
 
-  it("passes when a Guide or Concepts page changes with the source", () => {
-    expect(docsImpact([SKILL, "docs/concepts/orchestrators.md"], "").ok).toBe(true);
-    expect(docsImpact(["plugins/bdk/hooks/hooks.json", "docs/guide/workflow.md"], "").ok).toBe(
+  it("passes when a Guide, Concepts or plugin overview page changes with the source", () => {
+    expect(docsImpact([SKILL, "docs/bdk/concepts/orchestrators.md"], "").ok).toBe(true);
+    expect(docsImpact(["plugins/bdk/hooks/hooks.json", "docs/bdk/guide/workflow.md"], "").ok).toBe(
       true,
     );
+    expect(
+      docsImpact(["plugins/git-identity/hooks/hooks.json", "docs/git-identity/index.md"], "").ok,
+    ).toBe(true);
   });
 
-  it("does not count a generated Reference page as a docs change", () => {
-    expect(docsImpact([SKILL, "docs/reference/bdk/skills.md"], "").ok).toBe(false);
+  it("does not count a Reference page or an off-site page as a docs change", () => {
+    for (const path of [
+      "docs/bdk/reference/skills.md",
+      "docs/bdk/reference/index.md",
+      "docs/bdk-craft/reference.md",
+      "docs/agents/index.md",
+      "docs/index.md",
+    ]) {
+      expect(docsImpact([SKILL, path], "").ok, path).toBe(false);
+    }
   });
 
   it("watches skills, agents, hooks and plugin sources, nothing else", () => {

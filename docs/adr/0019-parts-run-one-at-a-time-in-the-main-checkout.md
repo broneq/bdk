@@ -68,4 +68,4 @@ It is the only option whose part checks run in the real project and whose histor
 
 ## More Information
 
-Sources: archived Changes of #200 (D2, D7, D8), #306 (D1-D3) and #406 (D1-D7), which superseded the parallel worktree design. The stage is drawn in [Concepts: `/bdk:execute`](../concepts/orchestrators.md#bdk-execute-and-the-bdk-execute-waves-lead).
+Sources: archived Changes of #200 (D2, D7, D8), #306 (D1-D3) and #406 (D1-D7), which superseded the parallel worktree design. The stage is drawn in [Concepts: `/bdk:execute`](../bdk/concepts/orchestrators.md#bdk-execute-and-the-bdk-execute-waves-lead).

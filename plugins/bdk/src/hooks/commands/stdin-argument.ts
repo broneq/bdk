@@ -1,4 +1,4 @@
-// The one argument of every `bdk hooks` command (`docs/concepts/cli-config-hooks.md`).
+// The one argument of every `bdk hooks` command (`docs/bdk/concepts/cli-config-hooks.md`).
 
 import { CliError } from "../../shared/cli/index.ts";
 import type { Argument, Input } from "../../shared/cli/index.ts";
