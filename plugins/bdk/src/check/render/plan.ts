@@ -1,4 +1,4 @@
-// The text of `bdk check plan`, written for a model about to run the lines: what to do first,
+// The text of `bdk check prepare`, written for a model about to run the lines: what to do first,
 // each check with its Bash timeout and the line to run indented under it, the skipped entries,
 // then the `bdk check record` call to make after the lines (ADR-0011).
 

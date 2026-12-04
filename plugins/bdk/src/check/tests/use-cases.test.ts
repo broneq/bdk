@@ -11,7 +11,7 @@ import { recordChecks } from "../use-cases/record.ts";
 import type { RecordInput } from "../use-cases/record.ts";
 import { fakeGit, memory, ROOT, RUN } from "./memory.ts";
 
-// `bdk check plan` and `bdk check record` against an in-memory file system (ADR-0011).
+// `bdk check prepare` and `bdk check record` against an in-memory file system (ADR-0011).
 
 const SETTINGS = `tools:
   test:
@@ -561,11 +561,11 @@ describe("errors before any file is written", () => {
     expect(files.data).toEqual(before);
   });
 
-  it("record refuses a missing or unreadable plan, pointing at bdk check plan", () => {
+  it("record refuses a missing or unreadable plan, pointing at bdk check prepare", () => {
     const { files, deps } = project();
     const error = failure(() => record(deps, { id: "07", exits: ["test-unit=0"] }));
     expect(error.code).toBe("env/plan-missing");
-    expect(error.hint).toContain("bdk check plan");
+    expect(error.hint).toContain("bdk check prepare");
     files.data.set(`${ROOT}/${RUN}/checks/07/plan.json`, "{");
     expect(failure(() => record(deps, { id: "07" })).code).toBe("env/plan-missing");
     files.data.set(`${ROOT}/${RUN}/checks/07/plan.json`, '{"version":9}');

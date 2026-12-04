@@ -1,4 +1,4 @@
-// The checks of BDK's own living documentation (ADR-0028), planned by `bdk check plan` as lint
+// The checks of BDK's own living documentation (ADR-0028), planned by `bdk check prepare` as lint
 // items next to the project's `tools.lint` (ADR-0011), each only when its input exists.
 
 /** The `docs` settings a built-in check reads its input path from (ADR-0028). */

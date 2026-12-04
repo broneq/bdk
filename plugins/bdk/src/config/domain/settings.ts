@@ -14,7 +14,7 @@ const count = (fallback: number, description: string) =>
 /** The user-facing text of a key; the settings Reference is generated from it. */
 const about = (description: string) => ({ description });
 
-/** The check points of `bdk check plan --at` (ADR-0011). */
+/** The check points of `bdk check prepare --at` (ADR-0011). */
 export const CHECK_POINTS = ["part", "wave", "review"] as const;
 
 const Check = z.strictObject({
@@ -40,7 +40,7 @@ const Check = z.strictObject({
         "Check points the command runs at: `part` after each plan part, `wave` after each wave of execute, `review` in each review round; every point when absent.",
       ),
     ),
-  /** Seconds, at most a day (a longer timer overflows); `bdk check plan` defaults it. */
+  /** Seconds, at most a day (a longer timer overflows); `bdk check prepare` defaults it. */
   timeout: z
     .int()
     .min(1)
@@ -323,7 +323,7 @@ const checks = (what: string) =>
     .default([])
     .meta(
       about(
-        `Commands that ${what}; \`bdk check plan\` prints each as a line the agent runs, named by its \`id\`.`,
+        `Commands that ${what}; \`bdk check prepare\` prints each as a line the agent runs, named by its \`id\`.`,
       ),
     );
 

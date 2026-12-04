@@ -12,6 +12,8 @@ measured-by:
 
 # ADR-0013: Review fixes are planned as fix parts and built by the execute lead; every fix pass gets a review round
 
+> **Amended by [ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md).** OpenSpec left the product, so a Change has no spec delta files. A finding whose fix is spec text is a task on the Change's `issue.md` (the local copy of its issue under `.bdk/runs/<change>/`) that adds or corrects a scenario under `## Acceptance scenarios`; `openspec validate --strict` is gone, and the next round's spec conformance alone verifies it. Read "spec delta" below as that section of `issue.md`, and "the proposal or design" as its `## Proposal` and `## Key decisions`.
+
 ## Context and Problem Statement
 
 A review round ends with findings, each levelled by the judge ([ADR-0006](0006-finding-levels-follow-product-behaviour.md)) and decided by triage. Most review loops let the reviewer, or the conversation that reads the review, patch the code in place: fast, but the patch skips the test-first, conform and check discipline that built the rest of the Change, and nothing checks it afterwards. Who fixes a finding, in what form, and what checks the fix?

@@ -14,6 +14,8 @@ measured-by:
 
 # ADR-0015: Spec conformance runs in every review round and again at close; close stops on a failure and fixes nothing
 
+> **Amended by [ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md).** OpenSpec left the product. The spec the check compares the product with is the Change's issue (its local copy `issue.md`: acceptance scenarios, acceptance criteria and key decisions), not spec deltas merged into living specs; `openspec validate --strict` is gone, and at close the check runs `bdk arch check` and `bdk adr check` instead. A mismatch is fixed in the code or in the issue's scenarios. Close has no archive: on a failed check it stops before the push, with no push, pull request, ADR status update or issue sync, and never edits the code or the issue. Read "spec delta" and "archive" below in these terms.
+
 ## Context and Problem Statement
 
 Living documentation (problem 3 of v3) holds only if the specs a Change merges describe the product it ships. `/bdk:spec-conformance` checks that: a `bdk:verifier` (opus) runs `openspec validate --strict` on the Change and compares its spec deltas with the diff and the E2E verdict. At first only `/bdk:close` ran it, before the archive. In the first run of #265 it failed there, on a spec delta that missed an error message, with no review round left to fix it: the run stopped at close. Where does the check run, and what may close do when it fails?

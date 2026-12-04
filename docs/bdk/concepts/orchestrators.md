@@ -23,7 +23,7 @@ flowchart TB
 
 Setup runs on `opus` (its `model` frontmatter), whatever the session model; the map comes from `bdk:explorer`, which `models.explorer` sets. A re-run keeps every value a layer sets and fills only what is missing; an argument such as "add the e2e entry" limits the run to that change.
 
-In a repository of several packages, setup detects the check items per package and writes `paths` on an item whose command covers only part of the repository (`api/**` for a package in its own directory, `**/*.py` for packages that share the root), so `bdk check plan` runs it only for the files it owns; an item that covers the whole repository gets no `paths`. Setup never installs or deletes anything without your answer: deleting v2 files and installing Playwright are questions of their own, and when it cannot ask, it keeps the files, installs nothing and lists both in the report. It never runs a project command to try a value, and never commits.
+In a repository of several packages, setup detects the check items per package and writes `paths` on an item whose command covers only part of the repository (`api/**` for a package in its own directory, `**/*.py` for packages that share the root), so `bdk check prepare` runs it only for the files it owns; an item that covers the whole repository gets no `paths`. Setup never installs or deletes anything without your answer: deleting v2 files and installing Playwright are questions of their own, and when it cannot ask, it keeps the files, installs nothing and lists both in the report. It never runs a project command to try a value, and never commits.
 
 ## `/bdk:propose`
 
@@ -156,7 +156,7 @@ flowchart TB
   W5 --> PB{{"part blocked?"}}
   PB -->|"no: committed,<br/>parts left in the wave"| W5
   PB -->|"yes: stop, its work<br/>left uncommitted"| RES
-  PB -->|"no: wave built"| WC["wave check<br/>bdk check plan wave-N<br/>--at wave --changed base,<br/>each line a Bash call,<br/>bdk check record<br/>red: /bdk:repair-wave,<br/>lead commits the repair"]
+  PB -->|"no: wave built"| WC["wave check<br/>bdk check prepare wave-N<br/>--at wave --changed base,<br/>each line a Bash call,<br/>bdk check record<br/>red: /bdk:repair-wave,<br/>lead commits the repair"]
   WC --> NW{{"wave check<br/>blocked?"}}
   NW -->|"no, waves left"| W3
   NW -->|"yes, or no wave left"| RES["write R/execute/result.md<br/>Status: done or blocked"]
@@ -169,14 +169,14 @@ Each part goes through these attempts. The checks each worker runs are in the bo
 ```mermaid
 flowchart TB
   IMP["Agent bdk:implementer<br/>/bdk:implement-part<br/>attempts + 1<br/>in state.json"]
-  IMP --> RED["acceptance tests,<br/>written first<br/>bdk check plan NN-red<br/>--at part --kind test<br/>--tests the new tests,<br/>each line a Bash call,<br/>bdk check record<br/>each red for<br/>the right reason,<br/>green if marked<br/>behaviour present"]
+  IMP --> RED["acceptance tests,<br/>written first<br/>bdk check prepare NN-red<br/>--at part --kind test<br/>--tests the new tests,<br/>each line a Bash call,<br/>bdk check record<br/>each red for<br/>the right reason,<br/>green if marked<br/>behaviour present"]
   RED --> BUILD["build the tasks"]
-  BUILD --> PC["pick the tests:<br/>acceptance, of changed<br/>modules, E2E of<br/>touched flows<br/>bdk check plan NN<br/>--at part --changed HEAD<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red: fix, run again<br/>3 runs in all"]
+  BUILD --> PC["pick the tests:<br/>acceptance, of changed<br/>modules, E2E of<br/>touched flows<br/>bdk check prepare NN<br/>--at part --changed HEAD<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red: fix, run again<br/>3 runs in all"]
   PC -->|"R/execute/part-NN.md"| RI{{"part report"}}
   RI -->|"plan-defect or environment"| PB["part blocked"]
   RI -->|"other: checks<br/>still red,<br/>or no report"| RETRY
   RI -->|"done: checks green"| CONF["Agent bdk:conformer<br/>/bdk:conform-part<br/>fixes what keeps<br/>behaviour"]
-  CONF --> CC["conform checks, only<br/>after an edit<br/>bdk check plan conform-NN<br/>--at part --changed HEAD<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red after a fix:<br/>that fix undone"]
+  CONF --> CC["conform checks, only<br/>after an edit<br/>bdk check prepare conform-NN<br/>--at part --changed HEAD<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red after a fix:<br/>that fix undone"]
   CC -->|"R/execute/conform-NN.md"| RC{{"conform verdict"}}
   RC -->|"FAIL: a check red,<br/>a task left,<br/>or no report"| RETRY{{"attempts left?<br/>policy.budgets.part-attempts,<br/>default 3"}}
   RETRY -->|"yes (the last one on<br/>policy.escalation.model<br/>and .effort)"| IMP
@@ -196,24 +196,24 @@ sequenceDiagram
   L->>I: part NN,<br/>--run-dir
   I->>B: bdk rules for --stage execute
   I->>I: check the task contracts<br/>(a plan defect stops here)
-  I->>B: bdk check plan NN-red<br/>--at part --kind test --tests
+  I->>B: bdk check prepare<br/>NN-red --at part<br/>--kind test --tests
   I->>I: each printed line<br/>as its own Bash call
   I->>B: bdk check record NN-red<br/>--exit kind-tool=code
   Note over I,B: acceptance tests must be red
   I->>I: build the tasks, pick the tests
-  I->>B: bdk check plan NN --at part<br/>--changed HEAD --tests,<br/>lines, record (up to 3 runs)
+  I->>B: bdk check prepare NN<br/>--at part --changed HEAD<br/>--tests,<br/>lines, record (up to 3 runs)
   I-->>L: R/execute/part-NN.md
   L->>F: part NN, --run-dir
   F->>B: bdk rules for<br/>--stage execute
   F->>F: fix what keeps behaviour,<br/>leave the rest
-  F->>B: bdk check plan conform-NN,<br/>lines, record (only<br/>after an edit)
+  F->>B: bdk check prepare<br/>conform-NN, lines, record<br/>(only after an edit)
   F-->>L: R/execute/conform-NN.md
   L->>L: git add -A, git commit
 ```
 
 ### Where execute runs your checks
 
-Every check of the execute stage runs your `tools.test`, `tools.lint` and `tools.build` commands (the [`tools`](/bdk/reference/settings#tools) items) in three steps. `bdk check plan` picks the items and prints, for each, the line to run: your command as configured, stdin closed, its whole output into a file under `R/checks/<id>/` (`npm run test:e2e -- e2e/checkout.spec.ts </dev/null > .bdk/runs/<change>/checks/02/test-playwright.txt 2>&1`), with the Bash timeout of the call. The agent that needs the check runs each line as its own Bash call, so its transcript shows your real command, how long it ran and its exit code. Then `bdk check record` takes each exit code and writes the result `R/checks/<id>.json` and prints the last lines of each red check. No agent runs a test, linter or build command other than a printed line ([ADR-0011](../../adr/0011-checks-only-through-bdk-check.md)). Next to your lint items, `bdk check plan` plans BDK's own check of the living documentation: the item `bdk-adr` runs `bdk adr check` (frontmatter, layout, numbering, a stale index, supersession, `implemented-by`) when the `docs.adr.dir` directory exists, and the item `bdk-arch` runs `bdk arch check` when the architecture doc exists. The lines run one after another, never in parallel or in the background, and every line runs, also after a red one, so one turn fixes every red check; a line nobody ran is recorded as `not-run`, which is red. A resumed or another agent reads `R/checks/<id>.json` instead of running the suite again. Each check names its check point with `--at`, and runs only the items whose `when` holds that point, plus the items without `when` ([check points](/bdk/guide/configuration#a-web-app-with-a-browser-e2e-check)). Four checks, in this order:
+Every check of the execute stage runs your `tools.test`, `tools.lint` and `tools.build` commands (the [`tools`](/bdk/reference/settings#tools) items) in three steps. `bdk check prepare` picks the items and prints, for each, the line to run: your command as configured, stdin closed, its whole output into a file under `R/checks/<id>/` (`npm run test:e2e -- e2e/checkout.spec.ts </dev/null > .bdk/runs/<change>/checks/02/test-playwright.txt 2>&1`), with the Bash timeout of the call. The agent that needs the check runs each line as its own Bash call, so its transcript shows your real command, how long it ran and its exit code. Then `bdk check record` takes each exit code and writes the result `R/checks/<id>.json` and prints the last lines of each red check. No agent runs a test, linter or build command other than a printed line ([ADR-0011](../../adr/0011-checks-only-through-bdk-check.md)). Next to your lint items, `bdk check prepare` plans BDK's own check of the living documentation: the item `bdk-adr` runs `bdk adr check` (frontmatter, layout, numbering, a stale index, supersession, `implemented-by`) when the `docs.adr.dir` directory exists, and the item `bdk-arch` runs `bdk arch check` when the architecture doc exists. The lines run one after another, never in parallel or in the background, and every line runs, also after a red one, so one turn fixes every red check; a line nobody ran is recorded as `not-run`, which is red. A resumed or another agent reads `R/checks/<id>.json` instead of running the suite again. Each check names its check point with `--at`, and runs only the items whose `when` holds that point, plus the items without `when` ([check points](/bdk/guide/configuration#a-web-app-with-a-browser-e2e-check)). Four checks, in this order:
 
 | Run | Who, when | Point, files | When it is red |
 |---|---|---|---|
@@ -226,7 +226,7 @@ Every check of the execute stage runs your `tools.test`, `tools.lint` and `tools
 
 **Long commands.** The Bash tool ends a call after 600 seconds unless `BASH_MAX_TIMEOUT_MS` raises its cap. An item with a longer `timeout` gets a note in the plan naming the value to set, and `/bdk:setup` sets `env.BASH_MAX_TIMEOUT_MS` in `.claude/settings.json` for it ([configuration](/bdk/guide/configuration#long-checks)).
 
-**Where a slow suite runs.** Keep the fast checks of the changed files at `part`, the main test suite and the type check at `wave`, and the slow suites, a whole Playwright suite and the build at `review`: the first round of [`/bdk:auto-review`](#bdk-auto-review) runs them (`bdk check plan round-N --at review`, the lines, `bdk check record --round N`), where a red check is a `blocker` finding. A Change you take from `/bdk:execute` straight to a pull request has passed its part and wave checks only.
+**Where a slow suite runs.** Keep the fast checks of the changed files at `part`, the main test suite and the type check at `wave`, and the slow suites, a whole Playwright suite and the build at `review`: the first round of [`/bdk:auto-review`](#bdk-auto-review) runs them (`bdk check prepare round-N --at review`, the lines, `bdk check record --round N`), where a red check is a `blocker` finding. A Change you take from `/bdk:execute` straight to a pull request has passed its part and wave checks only.
 
 ## `/bdk:auto-review`
 
@@ -267,7 +267,7 @@ Triage policy, which decides in auto mode and is the preselected recommendation 
 
 ```mermaid
 flowchart TB
-  G["bdk:lead: bdk git groups --record<br/>R/review/round-N/groups.json"] --> CP["bdk check plan round-N<br/>--at review --changed base"] --> S3
+  G["bdk:lead: bdk git groups --record<br/>R/review/round-N/groups.json"] --> CP["bdk check prepare round-N<br/>--at review --changed base"] --> S3
   subgraph S3["step 3, in parallel"]
     direction LR
     RV["/bdk:review-group per group<br/>bdk:reviewer x N"]

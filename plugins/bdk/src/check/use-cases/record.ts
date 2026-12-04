@@ -46,7 +46,7 @@ function readPlan(deps: CheckDeps, runDir: string, id: string): CheckPlan {
     new CliError(
       "env/plan-missing",
       `no plan for ${id}: ${file} ${why}`,
-      `Run bdk check plan ${runDir} ${id} first, then each line it prints.`,
+      `Run bdk check prepare ${runDir} ${id} first, then each line it prints.`,
     );
   const text = deps.files.readText(absolute(deps, file));
   if (text === undefined) throw missing("does not exist");

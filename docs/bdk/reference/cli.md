@@ -12,7 +12,7 @@ Usage: bdk <group> [<verb>] [arguments] [flags]
 Command groups:
   adr          Index, check, accept or reject and update the status of the project's ADRs
   arch         Render and check the C4 architecture doc and its module map
-  check        Plan the project's test, lint and build commands and record their result
+  check        Prepare the project's test, lint and build commands as lines to run and record their result
   config       Show, check and set the BDK configuration
   diagnostics  Count a run from the host transcripts: time, tokens, cost share and waste
   findings     Record findings, levels and decisions of a review round; list them folded; write the report
@@ -245,11 +245,11 @@ Exit codes:
 ```text
 Usage: bdk check <verb> [arguments] [flags]
 
-Plan the project's test, lint and build commands and record their result
+Prepare the project's test, lint and build commands as lines to run and record their result
 
 Commands:
-  plan    Resolve the configured test, lint and build commands into lines to run; runs none of them
-  record  Record the exit codes of a planned check's lines and write checks/<id>.json
+  prepare  Resolve the configured test, lint and build commands into lines to run; runs none of them
+  record   Record the exit codes of a planned check's lines and write checks/<id>.json
 
 Flags:
   --help, -h  Show help
@@ -259,10 +259,10 @@ Flags:
 Run bdk check <verb> --help for the arguments and flags of a command.
 ```
 
-### `bdk check plan` {#check-plan}
+### `bdk check prepare` {#check-prepare}
 
 ```text
-Usage: bdk check plan <run-dir> <id> [flags]
+Usage: bdk check prepare <run-dir> <id> [flags]
 
 Resolve the configured test, lint and build commands into lines to run; runs none of them
 
@@ -295,8 +295,8 @@ Usage: bdk check record <run-dir> <id> [flags]
 Record the exit codes of a planned check's lines and write checks/<id>.json
 
 Arguments:
-  <run-dir>  The Change's run directory, as given to bdk check plan
-  <id>       The id of the plan, as given to bdk check plan
+  <run-dir>  The Change's run directory, as given to bdk check prepare
+  <id>       The id of the plan, as given to bdk check prepare
 
 Flags:
   --exit <value>       <kind>-<tool>=<code>: the exit code the Bash tool reported for that check's line (repeatable)

@@ -1,5 +1,5 @@
 // `bdk adr check`: the problems of a project's ADRs (ADR-0028), run as a built-in lint item of
-// `bdk check plan` (ADR-0011).
+// `bdk check prepare` (ADR-0011).
 
 import { checkAdrs } from "../domain/check.ts";
 import { renderIndex } from "../domain/index-table.ts";

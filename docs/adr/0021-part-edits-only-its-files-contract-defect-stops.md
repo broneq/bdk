@@ -10,6 +10,8 @@ measured-by:
 
 # ADR-0021: A part edits only its declared files - a contract it cannot meet is a plan defect, never a workaround
 
+> **Amended by [ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md).** OpenSpec left the product: the implementer reads its part's acceptance scenarios and the key decisions in the Change's `issue.md`, in place of the spec deltas and `design.md` named below.
+
 ## Context and Problem Statement
 
 `/bdk:implement-part` builds one plan part on `bdk:implementer`. A part declares its `files` and holds task contracts (`File`, `Interface`, `Verified by`) written by the planner and checked by `/bdk:verify-plan`. Sometimes a contract is wrong: a task contradicts its scenario, names an interface that does not exist, or needs a file the part does not list. A coding agent normally improvises around a small plan error, and the run goes on. What does the implementer do when the part it was given cannot be built as written?

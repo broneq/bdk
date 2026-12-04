@@ -1,4 +1,4 @@
-// `bdk adr check` (ADR-0028), planned by `bdk check plan` as the built-in lint item `bdk-adr`.
+// `bdk adr check` (ADR-0028), planned by `bdk check prepare` as the built-in lint item `bdk-adr`.
 
 import type { Command } from "../../shared/cli/index.ts";
 import { renderCheck } from "../render/check.ts";

@@ -18,10 +18,14 @@ export function recordCommand(deps: CheckDeps): Command {
     arguments: [
       {
         name: "run-dir",
-        description: "The Change's run directory, as given to bdk check plan",
+        description: "The Change's run directory, as given to bdk check prepare",
         required: true,
       },
-      { name: "id", description: "The id of the plan, as given to bdk check plan", required: true },
+      {
+        name: "id",
+        description: "The id of the plan, as given to bdk check prepare",
+        required: true,
+      },
     ],
     flags: {
       exit: {

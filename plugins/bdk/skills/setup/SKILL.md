@@ -140,7 +140,7 @@ Report briefly:
 - living documentation and tracker, in one line each: the `docs` keys written with the files found (`docs.adr.dir: doc/decisions (14 records, flat)`) or "ADRs, architecture doc and glossary at their defaults", and the tracker (`tracker: github acme/ledger (origin remote)`);
 - import conformance, in one line, as [Import conformance](references/stacks.md#import-conformance) says;
 - E2E: the entries written, or "E2E skipped" with the reason (a library has nothing to run); for a `browser` item, the Playwright line of [Playwright](references/e2e.md#playwright);
-- the decision surface, in one line: "questions and triage use a Lavish page" or "questions and triage use AskUserQuestion; install lavish-axi for a browser review page";
+- the decision surface, in one line: "questions and triage use a Lavish page" or "questions and triage use AskUserQuestion: `npx -y lavish-axi` could not run; it fetches Lavish from npm on first use, so give it registry access or install lavish-axi (`npm install -g lavish-axi`) for a browser review page";
 - the files created or changed, left uncommitted for review, and the map `.bdk/runs/setup/project-map.md` (ignored);
 - answers taken without asking, and anything left for the user (an install of Playwright not asked for or declined, a group the project has none of);
 - how to change a value: `bdk config set <key> <value>` or an edit of `.bdk/settings.yaml`, then `bdk config check`.

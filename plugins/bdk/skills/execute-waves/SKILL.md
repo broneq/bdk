@@ -99,7 +99,7 @@ Done when every part of the wave is `done`, or one is `blocked`.
 Each part's own check covers the files it changed; two parts green alone can be red together, when a later one changes what an earlier one built. With every part of the wave committed on the Change branch, run:
 
 ```
-"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run dir> wave-<n> --at wave --changed <base>
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check prepare <run dir> wave-<n> --at wave --changed <base>
 ```
 
 with `<base>` from `waves.<n>.base` in the state, then its lines and `bdk check record` as the preloaded `check-protocol` says. It plans the items of the `wave` point, such as the project's whole test suite, on what the wave changed. A line the host refuses to run makes the verdict `fail`, and the repair below meets it as an environment blocker.

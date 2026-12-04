@@ -66,7 +66,7 @@ For each acceptance scenario, write a test that encodes its WHEN and its THEN, i
 Run them before any code of the tasks, as a check (`check-protocol`) with the id `<part-id>-red`, on the test items of the part point and on these tests only:
 
 ```
-"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run-dir> <part-id>-red --at part --kind test --tests <test file> --tests <test file>
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check prepare <run-dir> <part-id>-red --at part --kind test --tests <test file> --tests <test file>
 ```
 
 `--at part` plans only the test items meant for a part (`when` holds `part`, or no `when`), so a whole suite kept for the wave or the review does not run here. See each acceptance test fail: the lines `bdk check record` prints under a red check are only its last 20, and when they do not show every acceptance test failing (`(last 20 lines; ...)` under them says they are cut), read the output file with Read and find each test's own failure there. Each test must fail because the behaviour is missing (a missing export, a wrong value), not because the test is broken (a syntax error, a wrong import path, a typo in the fixture). Fix a broken test and run the check again. A test whose failure you did not read is not seen red: run the red check again, never infer it. A plan with nothing to run (`nothing to run`) means no `tools.test` item runs at `part` on these tests (none is configured for that point, or the `paths` of each skip them): go to step 7 with `Kind: environment` and the line `no tools.test item runs at part on these files; add one with /bdk:setup`.
@@ -97,7 +97,7 @@ First pick the tests of the part, the ones that show it works and broke nothing:
 Pick only files that exist. No E2E spec for a flow is fine: then no E2E item runs, which is the point (a change to `src/checkout.ts` runs `e2e/checkout.spec.ts`, not every spec, and a part with no E2E spec runs no E2E suite). Then run the check with the id `<part-id>` (`check-protocol`):
 
 ```
-"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run-dir> <part-id> --at part --changed HEAD --tests <test file> --tests <test file>
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check prepare <run-dir> <part-id> --at part --changed HEAD --tests <test file> --tests <test file>
 ```
 
 Test items run the picked tests; lint and build items run on the files you changed (against `HEAD`, untracked files included): the parts before this one are committed, so the changes are this part's. On `fail`, read the output file of each red check, fix the cause in the part's files, and run the check again (plan, lines, record): three runs in all. A verdict still `fail` after the third run is a blocker of `Kind: other`, with the output path as evidence. A tool that cannot run at all (command not found) is `Kind: environment`.

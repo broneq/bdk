@@ -1,4 +1,4 @@
-// `bdk check plan` (ADR-0011): resolves which configured check
+// `bdk check prepare` (ADR-0011): resolves which configured check
 // commands to run and the line the agent runs for each, runs none of them, and writes the plan.
 
 import { isAbsolute, join, relative } from "node:path";

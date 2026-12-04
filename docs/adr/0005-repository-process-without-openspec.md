@@ -8,6 +8,8 @@ enforced-by:
 
 # ADR-0005: The repository process runs without OpenSpec - decisions in ADRs, current state in code, tests and Concepts
 
+> **Amended by [ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md).** The `bdk` product dropped OpenSpec too: the sentence below that keeps the product on OpenSpec no longer holds. This repository's own process stays as decided here.
+
 ## Context and Problem Statement
 
 Until #442 every piece of work in this repository was an issue, an OpenSpec Change and a pull request: a proposal, spec deltas, a design and tasks under `openspec/changes/`, merged into main specs under `openspec/specs/` by `openspec archive`, with `openspec validate --specs --strict` as a required CI check. Two problems showed in daily use:

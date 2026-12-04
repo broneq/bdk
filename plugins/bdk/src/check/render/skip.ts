@@ -1,4 +1,4 @@
-// Why a check plan skipped an entry, in the words of `bdk check plan` and `bdk check record`.
+// Why a check plan skipped an entry, in the words of `bdk check prepare` and `bdk check record`.
 
 import type { Skipped } from "../domain/plan.ts";
 

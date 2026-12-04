@@ -86,7 +86,7 @@ The source directories are the matches of `sources`. Without `sources`, they are
 
 Without an architecture doc, or with a doc that holds no map, the check has nothing to do and passes.
 
-**In every check run.** `bdk check plan` adds `bdk arch check` as the lint item `bdk-arch` whenever the architecture doc exists, at every check point, next to the project's own `tools.lint` items ([ADR-0011](../../adr/0011-checks-only-through-bdk-check.md)). It runs as the launcher's path, so the `Bash(*/bin/bdk *)` rule `/bdk:setup` adds covers it; a red map is a red check like any other.
+**In every check run.** `bdk check prepare` adds `bdk arch check` as the lint item `bdk-arch` whenever the architecture doc exists, at every check point, next to the project's own `tools.lint` items ([ADR-0011](../../adr/0011-checks-only-through-bdk-check.md)). It runs as the launcher's path, so the `Bash(*/bin/bdk *)` rule `/bdk:setup` adds covers it; a red map is a red check like any other.
 
 ## Import conformance
 
@@ -95,5 +95,5 @@ Whether the real imports keep to the map's `uses` is checked by the stack's own 
 ## Sources
 
 - `plugins/bdk/src/arch/`: the `bdk arch` commands; `domain/map.ts` (the map), `domain/diagrams.ts` (the diagrams and regions), `domain/coverage.ts` (source directories).
-- `plugins/bdk/src/check/domain/builtin.ts`: the built-in lint items of `bdk check plan`.
+- `plugins/bdk/src/check/domain/builtin.ts`: the built-in lint items of `bdk check prepare`.
 - `plugins/bdk/skills/setup/references/stacks.md`, "Import conformance".

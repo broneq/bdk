@@ -82,7 +82,7 @@ Example: a task asks that a title be trimmed, and the code does not trim it. Tri
 Then, when you edited at least one file, run the checks of the part point. Pick the tests: the ones indented under the part check's line under `## Checks` of the implementer's report `<run-dir>/execute/part-<part-id>.md`, plus the existing tests of each module you edited that the line misses (the test file next to it, or the tests that import it). Run the check with the id `conform-<part-id>` (`check-protocol`):
 
 ```
-"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run-dir> conform-<part-id> --at part --changed HEAD --tests <test file> --tests <test file>
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check prepare <run-dir> conform-<part-id> --at part --changed HEAD --tests <test file> --tests <test file>
 ```
 
 When a check is red after your fixes, your fix broke it: undo that fix by editing it back, move the item to `Left`, and run the check again (plan, lines, record).

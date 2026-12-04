@@ -1,4 +1,4 @@
-// `bdk check plan <run-dir> <id> [--at <point>] [--changed <ref>] [--scope <path>]... [--tests <path>]... [--kind <kind>]...`
+// `bdk check prepare <run-dir> <id> [--at <point>] [--changed <ref>] [--scope <path>]... [--tests <path>]... [--kind <kind>]...`
 // (ADR-0011).
 
 import type { Command, Input } from "../../shared/cli/index.ts";
@@ -11,9 +11,9 @@ function list(value: Input["flags"][string]): readonly string[] | undefined {
   return Array.isArray(value) ? (value as readonly string[]) : undefined;
 }
 
-export function planCommand(deps: CheckDeps): Command {
+export function prepareCommand(deps: CheckDeps): Command {
   return {
-    verb: "plan",
+    verb: "prepare",
     summary:
       "Resolve the configured test, lint and build commands into lines to run; runs none of them",
     arguments: [

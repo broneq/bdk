@@ -11,7 +11,7 @@
 
 With a tracker other than GitHub (Jira, another one), the stages use it as the `tracker.instructions` setting says, with the tools your project has for it, such as a tracker MCP server; `gh` still opens the pull requests.
 
-`lavish-axi` is started through `npx` when a stage needs it, with nothing to install: it shows a page where you answer design questions and triage findings (BDK falls back to questions in the terminal when it cannot open one). The [E2E check](/bdk/concepts/e2e) of a web product drives a browser with Playwright: your project's own, or one installed for the run (it needs Playwright's Chromium or Chrome; `/bdk:setup` offers to install them).
+`lavish-axi` is started through `npx` when a stage needs it: `npx` (part of Node.js) fetches it from the npm registry on first use, so there is nothing to install while the registry is reachable; without it, install it once with `npm install -g lavish-axi`, and `/bdk:setup` tells you which of the two you need. It shows a page where you answer design questions and triage findings (BDK falls back to questions in the terminal when it cannot open one). The [E2E check](/bdk/concepts/e2e) of a web product drives a browser with Playwright: your project's own, or one installed for the run (it needs Playwright's Chromium or Chrome; `/bdk:setup` offers to install them).
 
 ## Install from the marketplace
 
