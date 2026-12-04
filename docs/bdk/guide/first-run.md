@@ -66,7 +66,7 @@ It prints every value with the layer it came from (`default`, `global`, `project
 ## Run setup again
 
 - **Change one thing:** `/bdk:setup add the e2e entry` changes only that, and keeps everything else.
-- **After a plugin update:** `/bdk:setup` installs the BDK schema the new version ships, and rewrites a check item that still holds the removed `scoped` into two items with `when`.
+- **After a plugin update:** `/bdk:setup` keeps every value you set, detects only the groups that are still empty and the rules and files still missing, and rewrites a check item that still holds the removed `scoped` into two items with `when`.
 - **Coming from BDK v2:** setup reads `.bdk/settings.json` as a hint and asks before it deletes any v2 file.
 
 ## Without an E2E entry

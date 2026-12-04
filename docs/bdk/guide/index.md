@@ -22,7 +22,7 @@ Restart Claude Code, then:
 
 ## The other plugins
 
-`bdk` is the workflow plugin of BDK. The other plugins ([`bdk-craft`](/bdk-craft/), [`bdk-explain`](/bdk-explain/), [`bdk-skill-kit`](/bdk-skill-kit/), [`git-identity`](/git-identity/)) each install and work on their own; none of them is needed for the workflow.
+`bdk` is the workflow plugin of BDK. The other plugins ([`bdk-craft`](/bdk-craft/), [`bdk-explain`](/bdk-explain/), [`bdk-skill-kit`](/bdk-skill-kit/), [`git-identity`](/git-identity/)) each install and work on their own; none of them is needed for the workflow. The same marketplace also lists [`capitan`](https://github.com/broneq/capitan), documented in its own repository.
 
 ## How a change flows
 

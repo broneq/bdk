@@ -689,7 +689,7 @@ Hook commands of the bdk plugin (SessionStart, PreToolUse)
 
 Commands:
   pre-tool-use   PreToolUse hook: deny git history changes of subagents when hooks.subagent-git is on
-  session-start  SessionStart hook: a short BDK context, or one warning without a configuration
+  session-start  SessionStart hook: a short BDK context, or one warning without a valid configuration
 
 Flags:
   --help, -h  Show help
@@ -726,7 +726,7 @@ Exit codes:
 ```text
 Usage: bdk hooks session-start <payload> [flags]
 
-SessionStart hook: a short BDK context, or one warning without a configuration
+SessionStart hook: a short BDK context, or one warning without a valid configuration
 
 Arguments:
   <payload>  - : read the host's hook payload, one JSON object, from stdin

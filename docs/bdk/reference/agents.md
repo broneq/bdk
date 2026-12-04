@@ -32,7 +32,7 @@ Writes the acceptance scenarios and key decisions of one BDK Change into its iss
 
 ## `e2e-tester` {#e2e-tester}
 
-Model: `sonnet`
+Model: `sonnet` · Not allowed: `Edit`, `NotebookEdit`
 
 Uses the product as a user would to confirm that one Change works as the proposal of its issue says - drives up to 5 paths per user process the proposal adds or changes - and records each broken path as a finding. Give it the Change name and, in a review round, the round's findings log. Never edits the product.
 
@@ -68,7 +68,7 @@ Runs one long mechanical stage of BDK (the execute stage of a Change, a fix pass
 
 ## `planner` {#planner}
 
-Model: `inherit` · Tools: `Read`, `Write`, `Edit`, `Bash`, `Grep`, `Glob`, `Skill`
+Model: the session's model · Tools: `Read`, `Write`, `Edit`, `Bash`, `Grep`, `Glob`, `Skill`
 
 Writes the plan parts of one BDK Change and checks them with bdk plan check, or fixes them after a failed plan verification. Started by /bdk:plan or the plan-draft block with a prompt naming the skill bdk:plan-draft and its arguments.
 

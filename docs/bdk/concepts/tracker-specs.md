@@ -110,7 +110,7 @@ A large change splits into sub-issues at the design gate ([ADR-0028](../../adr/0
 
 Closing a sub-issue with `bdk tracker sync --state closed` closes the parent in the same write when every other sub-issue is closed.
 
-`/bdk:design` writes the split file as `.bdk/runs/<change>/design/split.json` when you approve a split at the gate, runs the command, and gives each sub-issue its own Change: the run directory `.bdk/runs/<change>-<key>/` with the sub-issue fetched and a `design/gate.md` naming the parent (`parent: <change>`), so its stages start at the plan and read the parent's key decisions. `/bdk:run` queues those Changes after the parent, in the order of their `blocked-by`, and counts the parent as done.
+The designer (`/bdk:design-draft`) writes the split file as `.bdk/runs/<change>/design/split.json` when it proposes a split; when you approve it at the gate, `/bdk:design` runs the command and gives each sub-issue its own Change: the run directory `.bdk/runs/<change>-<key>/` with the sub-issue fetched and a `design/gate.md` naming the parent (`parent: <change>`), so its stages start at the plan and read the parent's key decisions. `/bdk:run` queues those Changes after the parent, in the order of their `blocked-by`, and counts the parent as done.
 
 ## Errors
 

@@ -18,7 +18,7 @@ Runs: `node "${CLAUDE_PLUGIN_ROOT}/dist/bdk.mjs" hooks pre-tool-use - || exit 1`
 
 Event: `SessionStart` · Timeout: 10 s
 
-SessionStart hook: a short BDK context, or one warning without a configuration.
+SessionStart hook: a short BDK context, or one warning without a valid configuration.
 
 Runs: `node "${CLAUDE_PLUGIN_ROOT}/dist/bdk.mjs" hooks session-start - || exit 2`
 

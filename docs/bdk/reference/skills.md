@@ -26,7 +26,7 @@ Runs the review stage of a Change - review rounds in a bdk:lead (group reviews, 
 
 `/bdk:check-protocol`
 
-Started by: other BDK skills only. It is not in the `/` menu.
+Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
 How a BDK agent runs a check point - bdk check plan, each printed line as its own Bash call, bdk check record. Preloaded into bdk:implementer, bdk:conformer and bdk:lead; not for users. Use when a BDK block says to run a check.
 
@@ -50,7 +50,7 @@ Closes a reviewed Change - commits work left in the tree, checks the product aga
 
 `/bdk:command-rules`
 
-Started by: other BDK skills only. It is not in the `/` menu.
+Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
 The form every Bash command of a BDK agent takes - each command alone with its arguments written out, free text without backtick or $, files read with Read, Grep and Glob - and what a denied command means. Preloaded into every bdk agent; not for users. Use when a BDK agent runs a command.
 
@@ -58,7 +58,7 @@ The form every Bash command of a BDK agent takes - each command alone with its a
 
 `/bdk:comment-audit <round-dir>`
 
-Started by: other BDK skills only. It is not in the `/` menu.
+Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
 Audits the comments a BDK review round adds - lists them with bdk git comments, judges each against the rule BDK-CQ-4 (a new comment is allowed only as a tool directive with a reason, a doc comment of a public library API, a licence header or an ADR pointer) and appends each other comment to the round findings log with its fix: functions named after the steps, a better name, a design pattern or an ADR. Use when the bdk:comment-auditor agent is started with a round directory. Not for users: /bdk:auto-review runs it in every round.
 
@@ -138,7 +138,7 @@ Runs the execute stage of a Change - starts one bdk:lead agent that builds every
 
 `/bdk:execute-waves <change> --run-dir <absolute path> [--parts <absolute dir>]`
 
-Started by: other BDK skills only. It is not in the `/` menu.
+Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
 The execute stage of a Change, run by the bdk:lead agent that /bdk:execute starts (and /bdk:auto-review for the fix parts of a review round) - takes the waves of the plan parts from bdk plan check, builds the parts one at a time in plan order in the main checkout through implement-part and conform-part, retries and escalates within the budget, commits each part on the Change branch, stops at the first blocked part, runs the wave check after each wave and has repair-wave repair a red one, and writes state.json and execute/result.md. Use when the bdk:lead agent is started with a prompt naming bdk:execute-waves and a Change. Not for users: /bdk:execute is the command.
 
@@ -218,7 +218,7 @@ Reviews GitHub pull requests with the BDK review blocks - starts one bdk:lead ag
 
 `/bdk:pr-review-round <pr-number> --run-dir <absolute path> [--verify [--since <sha>]]`
 
-Started by: other BDK skills only. It is not in the `/` menu.
+Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
 The review of a GitHub pull request, run by the bdk:lead agent that /bdk:pr-review starts - fetches the PR head into a detached worktree under the run directory, fetches the issue it resolves as its Change, records the groups with bdk git groups, runs review-group per group in parallel batches, then review-integration, then judge, removes the worktree and writes result.md. With --verify it first seeds the findings of the previous review, then reviews the commits since --since (the whole pull request after a force-push), and the judge levels both. Use when the bdk:lead agent is started with a prompt naming bdk:pr-review-round and a pull request. Not for users: /bdk:pr-review is the command.
 
@@ -266,7 +266,7 @@ Reviews a whole BDK Change top down after its group reviews - every spec scenari
 
 `/bdk:review-round <change> --run-dir <absolute path> --round <N>`
 
-Started by: other BDK skills only. It is not in the `/` menu.
+Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
 One review round of a Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group, the bdk:comment-auditor and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.
 

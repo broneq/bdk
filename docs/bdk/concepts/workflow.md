@@ -49,7 +49,7 @@ Points where the user decides, and the setting that skips them:
 
 | Point | Skill | Asked when | Skipped when |
 |---|---|---|---|
-| Open questions of the intent | `/bdk:propose` | two readings change the scope, or a conditional AC does not hold | `policy.questions: decide-and-record` (recorded under `## Decided without the user`), except a question that changes an AC |
+| Open questions of the intent | `/bdk:propose` | two readings change the scope, or a conditional AC does not hold | `policy.questions: decide-and-record` (recorded under `### Decided without the user`), except a question that changes an AC |
 | A change of an acceptance criterion | `/bdk:propose`, `/bdk:design-draft` | an AC would be dropped, narrowed or reinterpreted | never: under `decide-and-record` it stays open as a scope-log entry `By: needs-user`, and `/bdk:run` goes on with the next Change |
 | Open design decisions, data-model changes | `/bdk:design-draft` | a decision the proposal, code or conventions do not settle | `policy.questions: decide-and-record` (recorded as `Decided without the user:`) |
 | Design gate | `/bdk:design` | after a passing `verify-N.md`; with the intent page when the scope changed since propose | `policy.gates.design: auto`, unless the scope changed since the last approved gate |
@@ -92,7 +92,7 @@ flowchart TB
 - Each Change's name is fixed when the queue is built (`<n>-<slug>` for an issue, or the name of its run directory `.bdk/runs/<n>-*/`) and passed to `/bdk:propose` with `--name`, so a resumed run finds the same branch and files.
 - A Change is done when `bdk run status` says `done`: `R/close/pr.md` exists ("PR opened"), or the design gate split it ("split into sub-issues"); then `/bdk:run` queues one Change per sub-issue, `<change>-<key>`, right after it, in the order of their blockers, and the split Change counts as merged when every sub-issue Change is. A blocker counts as merged only when `gh pr view` of its pull request says `MERGED`; a blocker outside the queue never makes a Change wait.
 - `/bdk:run` never carries one Change's files onto another branch: before it switches, uncommitted files stop the run, naming them and the branch they are on.
-- The stage stays `design` while `R/design/gate.md` is not approved, whatever `bdk run status` says.
+- The stage stays `design` while `R/design/gate.md` is not approved: `bdk run status` never moves past it without that gate.
 - Before `execute`, `/bdk:run` commits what the design left in the tree (an ADR, a doc) with `/bdk:commit`: the execute lead builds only on a clean tree.
 - A Change whose scope log holds an open entry `By: needs-user` (no later entry `Answers: SL-n`) is marked `"needs-user": "SL-n"` in `run.json`; what its design left in the tree is committed on its branch and the run goes on with the next Change. The final report names the entry; `/bdk:design <change>` in a session that can ask answers it, and the next `/bdk:run` continues the Change.
 - A stage stops the run when it waits for the user: a gate or a question, a blocked part, a spent budget, a failing `/bdk:spec-conformance` report, a failed push.

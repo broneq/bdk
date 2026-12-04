@@ -1,6 +1,6 @@
 # Overview - every skill, agent, command, setting, rule and hook of bdk, generated from the plugin
 
-The pages of this section are generated from the plugin's sources (skill and agent files, `hooks.json`, the `bdk` command declarations and the settings schema), so they always match the version this site documents. A check in the BDK repository fails when a page and the sources disagree.
+The pages of this section are generated from the plugin's sources (skill and agent files, `hooks.json`, the `bdk` command declarations, the settings schema and the rule files), so they always match the version this site documents. A check in the BDK repository fails when a page and the sources disagree.
 
 ## The pages
 

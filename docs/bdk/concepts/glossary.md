@@ -3,18 +3,18 @@
 | Term | Meaning |
 |---|---|
 | **Change** | One piece of work: one issue in the tracker, whose body is its spec ([tracker specs](./tracker-specs.md)), with its run directory `.bdk/runs/<change>/`, its own branch and one pull request. |
-| **Issue body** | The spec of a Change, kept in its issue: `## Proposal` (why, intent, acceptance `AC-n`), `## Acceptance scenarios` and `## Key decisions`. The run edits a local copy, `issue.md`, and writes it back at the design gate and at close. |
+| **Issue body** | The spec of a Change, kept in its issue: `## Proposal` (why, intent, acceptance `AC-n`), `## Acceptance scenarios` and `## Key decisions`. The run edits a local copy, `issue.md`, and writes it back at the design gate, at the fix gate of `/bdk:debug` and at close. |
 | **Scenario** | A WHEN / THEN example under `## Acceptance scenarios`, named by its `###` heading, that can run against the product; the acceptance criterion of the whole run. |
 | **Sub-issue** | A piece of a Change too large for one pull request, split at the design gate; it runs as its own Change, `<change>-<key>`. |
 | **Stage** | One of propose, design, plan, execute, review, close: one command each. |
 | **Orchestrator** | The command that runs a stage, such as `/bdk:design`; it composes blocks and applies the gate, and does no block's work. |
 | **Block** | One job inside a stage, such as `/bdk:verify-design`; every block is also a skill you can run alone. |
 | **Agent** | A subagent a block runs on, such as `bdk:verifier`, with its own model and tools ([agents](./agents.md)). |
-| **Lead** | The `bdk:lead` agent that runs a long stage (execute, a review round) in the background and is the only one that commits. |
+| **Lead** | The `bdk:lead` agent that runs a long stage (execute, a review round) in the background by default (`execution.lead`) and commits each part and wave it builds. |
 | **Author and checker** | A block that writes (a design, code) and a separate block that checks it on a fresh context; the author never checks its own work ([what each stage checks](./stages.md)). |
 | **Plan part** | A slice of the work one agent builds alone: its files, the scenarios it makes true, its tasks (`plan/parts/NN.md`); [how a plan is cut](./stages.md#how-a-plan-is-cut). |
 | **Wave** | Parts with no dependency between them. The execute lead builds them one after another in your checkout, then runs the wave check on everything they changed; the next wave starts when it passes. Waves follow from each part's `depends-on`. |
-| **Gate** | A point where a stage waits for your approval: the design gate and the fix gate of `/bdk:debug` ([gates and budgets](./gates-and-budgets.md)). |
+| **Gate** | A point where a stage waits for your approval: the design gate, the fix gate of `/bdk:debug` and the review gate, where `/bdk:triage` asks what to do with each finding (`policy.gates.review`) ([gates and budgets](./gates-and-budgets.md)). |
 | **Budget** | The most passes or retries a loop may take, so a run always ends. |
 | **Review round** | One pass of reviewers, checks, the E2E tester and the judge over the Change, or over the fixes of the round before. |
 | **Finding** | One problem a round found, with its evidence; judged to a level, then decided: fix, accept or defer ([findings](./findings.md)). |

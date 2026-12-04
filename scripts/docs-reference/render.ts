@@ -41,7 +41,7 @@ function page(sources: string, title: string, body: readonly string[]): string {
 
 const STARTED_BY: Record<SkillDoc["invocation"], string> = {
   "user-and-model": "Started by: you, or Claude when your request matches the description below.",
-  internal: "Started by: other BDK skills only. It is not in the `/` menu.",
+  internal: "Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.",
   "user-only": "Started by: you only. Claude does not start it on its own.",
 };
 
@@ -66,8 +66,11 @@ function skillEntry(plugin: string, skill: SkillDoc, level: string): string {
 
 function agentEntry(agent: AgentDoc, level: string): string {
   const facts = [
-    `Model: ${agent.model === undefined ? "the session's model" : code(agent.model)}`,
+    `Model: ${agent.model === undefined || agent.model === "inherit" ? "the session's model" : code(agent.model)}`,
     ...(agent.tools === undefined ? [] : [`Tools: ${agent.tools.map(code).join(", ")}`]),
+    ...(agent.disallowedTools === undefined
+      ? []
+      : [`Not allowed: ${agent.disallowedTools.map(code).join(", ")}`]),
   ].join(" · ");
   return [`${level} ${code(agent.name)} {#${agent.name}}`, facts, prose(agent.description)].join(
     "\n\n",
@@ -407,7 +410,7 @@ function splitPages(plugin: PluginDoc, model: Model): [string, string][] {
         `${plugin.name} settings - every key of .bdk/settings.yaml`,
         [
           "Keys are written in YAML in `.bdk/settings.yaml` (shared with the team), `.bdk/settings.local.yaml` (yours, not committed) or `~/.config/bdk/settings.yaml` (all your projects; `$XDG_CONFIG_HOME/bdk/settings.yaml` when that variable is set). `<id>` stands for the `id` of an item; `<role>` and `<orchestrator>` for a name you choose.",
-          "Each section shows itself whole: an example with every key of the section, what the key is for, and its default where the example changes it. A settings file needs only the keys you change.",
+          "Each section starts with an example of its keys, what each is for, and its default where the example changes it, then one entry per key, also for the keys the example leaves out. A settings file needs only the keys you change.",
           ...model.settings
             .filter((doc) => !isMember(doc))
             .map((doc) => settingEntry(doc, model.settings)),

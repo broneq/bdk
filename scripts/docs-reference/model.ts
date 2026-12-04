@@ -29,6 +29,7 @@ export interface AgentDoc {
   readonly description: string;
   readonly model?: string;
   readonly tools?: readonly string[];
+  readonly disallowedTools?: readonly string[];
 }
 
 export interface HookDoc {
@@ -115,11 +116,15 @@ function readAgents(plugin: string): AgentDoc[] {
     const data = frontmatter(path);
     const model = text(data.model);
     const tools = text(data.tools);
+    const disallowedTools = text(data.disallowedTools);
     return {
       name: required(data, "name", path),
       description: required(data, "description", path),
       ...(model === undefined ? {} : { model }),
       ...(tools === undefined ? {} : { tools: tools.split(",").map((tool) => tool.trim()) }),
+      ...(disallowedTools === undefined
+        ? {}
+        : { disallowedTools: disallowedTools.split(",").map((tool) => tool.trim()) }),
     };
   });
 }
