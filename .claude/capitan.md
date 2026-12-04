@@ -13,7 +13,7 @@ GitHub issues in `broneq/bdk` on the "BDK v3" board (project 1, owner `broneq`).
   ITEM=$(gh project item-list 1 --owner broneq --format json -L 500 -q ".items[] | select(.content.number==<n>) | .id")
   gh project item-edit --project-id PVT_kwHOAYCCG84Bkk4V --id "$ITEM" --field-id PVTSSF_lAHOAYCCG84Bkk4VzhjU_Qg --single-select-option-id 47fc9ee4
   ```
-- At the end: `gh issue close <n> -c "Done in #<PR>"`; the board moves a closed issue to Done by itself. An issue the pull request resolved only in part stays open with a comment saying what is left.
+- At the end: the pull request's `Resolves #<n>` closes the issue at the merge; when it is still open, `gh issue close <n> -c "Done in #<PR>"`. The board moves a closed issue to Done by itself. An issue the pull request resolved only in part stays open with a comment saying what is left.
 
 ## Mode
 
@@ -21,7 +21,7 @@ hands-on
 
 ## Branches
 
-`v3/<n>-<slug>`, base `origin/staging/v3` until `staging/v3` merges into `main` (#452).
+`v3/<n>-<slug>`, base `origin/main`.
 
 ## Merge
 
@@ -34,5 +34,5 @@ Agents merge when all checks are green, no review requests changes and nothing i
 ## Agents
 
 - Follow `CONTRIBUTING.md` and `CLAUDE.md` "SDLC" for the ADR, docs, gates and pull request steps.
-- Capitan creates the branch with Worktrunk, so it is not yet linked to the issue. Before the first push, link it: `gh issue develop <n> --base staging/v3 --name <branch>` (no `--checkout`), then `git fetch origin <branch>`, `git rebase origin/<branch>` and `git branch -u origin/<branch>`.
+- Capitan creates the branch with Worktrunk, so it is not yet linked to the issue. Before the first push, link it: `gh issue develop <n> --base main --name <branch>` (no `--checkout`), then `git fetch origin <branch>`, `git rebase origin/<branch>` and `git branch -u origin/<branch>`.
 - Never try a BDK skill inside this repository; run it in a separate test project started with `claude --plugin-dir`.

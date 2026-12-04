@@ -1,7 +1,6 @@
 name: release
 
-# Releases run from main only: staging/v3 reaches main by its final merge
-# (ADR-0002).
+# Releases run from main only (ADR-0002).
 on:
   push:
     branches: [main]

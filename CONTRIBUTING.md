@@ -1,6 +1,6 @@
 # Contributing to BDK
 
-BDK v3 is being built on `staging/v3`. This guide is how to develop it: the way of working from an issue to a merged pull request, the repository layout, how to add a skill, an agent or a `bdk` command, and how to test a change. Why the repository is laid out and released this way is [ADR-0002](docs/adr/0002-v3-repo-structure-and-release.md); how the product works is the [Concepts](docs/bdk/concepts/) pages.
+BDK v3 is built on `main`. This guide is how to develop it: the way of working from an issue to a merged pull request, the repository layout, how to add a skill, an agent or a `bdk` command, and how to test a change. Why the repository is laid out and released this way is [ADR-0002](docs/adr/0002-v3-repo-structure-and-release.md); how the product works is the [Concepts](docs/bdk/concepts/) pages.
 
 ## Where conventions live
 
@@ -15,15 +15,15 @@ When a test enforces a convention, the convention names the test, and the test's
 
 ## Way of working
 
-Every piece of work is a GitHub issue, a branch from that issue and one pull request into `staging/v3`, in this order. The repository process uses no OpenSpec ([ADR-0005](docs/adr/0005-repository-process-without-openspec.md)), and neither does the `bdk` plugin since [ADR-0028](docs/adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md).
+Every piece of work is a GitHub issue, a branch from that issue and one pull request into `main`, in this order. The repository process uses no OpenSpec ([ADR-0005](docs/adr/0005-repository-process-without-openspec.md)), and neither does the `bdk` plugin since [ADR-0028](docs/adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md).
 
 1. **Issue.** The issue holds the scope: Goal, Scope, Input, Acceptance signal, Open questions and Dependencies (`None.` when there are none), plus a `Budget` section when the work pays for model runs. It goes into the `v3.0` milestone and onto the `BDK v3` board, and each dependency on an open issue is a GitHub "blocked by" relation.
-2. **Branch.** Pick an issue whose blockers are all closed, assign yourself, and create the branch from the issue: `gh issue develop N --base staging/v3 --name v3/<N>-<slug> --checkout`.
+2. **Branch.** Pick an issue whose blockers are all closed, assign yourself, and create the branch from the issue: `gh issue develop N --base main --name v3/<N>-<slug> --checkout`.
 3. **Work.** Code and its tests together (a new skill, agent or `bdk` command as the sections below say); the current state of the product is described by the code, its tests and the Concepts pages. A decision that meets the conditions in ["ADRs"](#adrs) is recorded as an ADR in the same pull request; most work needs none.
 4. **Docs.** A change to what a BDK user sees updates the pages that describe it (the `bdk` Guide and Concepts, or the plugin's overview) in the same pull request and regenerates the Reference ("Updating the docs" below).
 5. **Gates.** `pnpm docs:reference` and every check PR CI runs ("Checks" below).
-6. **Pull request.** One Conventional Commit and one pull request into `staging/v3`, merged by rebase once every check is green and no review asks for changes. Its body names the issue (`Resolves #N`), the ADR when there is one, and the gates you ran, and holds `Docs-impact: none - <reason>` when no user docs change.
-7. **After the merge.** Close the issue with `gh issue close N -c "Done in #PR"` (closing keywords fire only on the default branch), or leave it open with a comment on what is left; delete the branch and its worktree.
+6. **Pull request.** One Conventional Commit and one pull request into `main`, merged by rebase once every check is green and no review asks for changes. Its body names the issue (`Resolves #N`), the ADR when there is one, and the gates you ran, and holds `Docs-impact: none - <reason>` when no user docs change.
+7. **After the merge.** `Resolves #N` closes the issue. A pull request that resolves an issue only in part names it with `Refs #N` instead, and the issue stays open with a comment on what is left. Delete the branch and its worktree.
 
 ## Plugins
 
