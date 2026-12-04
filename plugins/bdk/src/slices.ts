@@ -60,11 +60,19 @@ export const SHARED: Readonly<
     admitted: "frame",
     why: "routing, help, flags, output, errors and exit codes of every command",
   },
+  frontmatter: {
+    admitted: "three-slices",
+    why: "the --- YAML frontmatter of ADRs (adr), plan parts (plan) and rule files (rules)",
+  },
   fs: { admitted: "os-boundary", why: "file system" },
   gh: {
     admitted: "os-boundary",
     why: "child processes: the GitHub CLI, which holds the credential",
   },
   git: { admitted: "os-boundary", why: "child processes: the git executable" },
+  glob: {
+    admitted: "three-slices",
+    why: "path globs of ADR governs (adr), sources (arch), tools paths (check) and rule paths (rules)",
+  },
   stdin: { admitted: "os-boundary", why: "standard input, read for an explicit - argument" },
 };

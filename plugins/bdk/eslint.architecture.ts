@@ -37,7 +37,10 @@ const LAYERS: Readonly<Record<string, readonly string[]>> = {
   tests: ["commands", "use-cases", "domain", "store", "render", "schema", "tests"],
 };
 
-/** Layers that may import `shared/`: all but `domain/`, which holds pure rules only. */
+/**
+ * Layers that may import every `shared/` module: all but `domain/`, which holds pure rules only
+ * and may import only the pure ones, those admitted because three or more slices use them.
+ */
 const SHARED_USERS = Object.keys(LAYERS).filter((layer) => layer !== "domain");
 
 /** Node modules that reach the operating system ("OS boundary"). */
@@ -159,15 +162,24 @@ const element = (
 // (src/<slice>/<layer>), `slice` (src/<slice>, holding only index.ts) and `root` (src,
 // holding main.ts and slices.ts). Element patterns match folders, so a file's place inside
 // its folder is its `fileInternalPath`.
-function policies(slices: Matrix["slices"]): Policy[] {
+function policies({ slices, shared }: Matrix): Policy[] {
   const same = "{{ from.element.captured.slice }}";
   const index = (slice: string): ElementSelector => element("slice", { slice }, "index.ts");
+  // A module admitted by use holds no OS access (no-restricted-imports) and imports only modules
+  // admitted the same way, so a pure domain/ may use it.
+  const pure = Object.entries(shared)
+    .filter(([, entry]) => entry.admitted === "three-slices")
+    .map(([module]) => element("shared", { module }));
+  const impure = Object.entries(shared)
+    .filter(([, entry]) => entry.admitted !== "three-slices")
+    .map(([module]) => element("shared", { module }));
   const rules: Policy[] = [
     {
       from: element("root", undefined, "main.ts"),
       allow: { to: [element("slice", undefined, "index.ts"), element("shared")] },
     },
-    { from: element("shared"), allow: { to: element("shared") } },
+    ...impure.map((from) => ({ from, allow: { to: element("shared") } })),
+    ...pure.map((from) => ({ from, allow: { to: pure } })),
     {
       from: element("slice"),
       allow: { to: [element("layer", { slice: same }), element("shared")] },
@@ -175,7 +187,7 @@ function policies(slices: Matrix["slices"]): Policy[] {
   ];
   for (const [layer, targets] of Object.entries(LAYERS)) {
     const to = targets.map((target) => element("layer", { slice: same, layer: target }));
-    if (SHARED_USERS.includes(layer)) to.push(element("shared"));
+    to.push(...(SHARED_USERS.includes(layer) ? [element("shared")] : pure));
     if (layer === "tests") to.push(index(same));
     rules.push({ from: element("layer", { layer }), allow: { to } });
   }
@@ -231,7 +243,10 @@ export function architecture({
         ],
       },
       rules: {
-        "boundaries/dependencies": ["error", { default: "disallow", policies: policies(slices) }],
+        "boundaries/dependencies": [
+          "error",
+          { default: "disallow", policies: policies({ slices, shared }) },
+        ],
         "no-restricted-imports": ["error", { paths: restricted }],
         "no-restricted-globals": [
           "error",

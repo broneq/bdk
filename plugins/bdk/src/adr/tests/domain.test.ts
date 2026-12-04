@@ -64,6 +64,15 @@ describe("readAdr", () => {
     expect(record).toMatchObject({ problems: [expect.stringContaining("no frontmatter")] });
   });
 
+  it("reports frontmatter that is not YAML or not a mapping", () => {
+    expect(readAdr(source("---\nstatus: [\n---\n# X\n"))).toMatchObject({
+      problems: [expect.stringMatching(/^frontmatter: /)],
+    });
+    expect(readAdr(source("---\n- accepted\n---\n# X\n"))).toMatchObject({
+      problems: ["frontmatter: must be a mapping of keys to values"],
+    });
+  });
+
   it("reports each invalid field", () => {
     const record = readAdr(source("---\nstatus: done\ndate: 4 May\nsupersedes: soon\n---\n# X\n"));
     expect(record).toMatchObject({

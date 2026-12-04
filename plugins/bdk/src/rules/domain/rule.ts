@@ -2,8 +2,9 @@
 // the rule text. The id is the file name and the language pack the `languages/<name>/` directory,
 // so neither can disagree with the file's place.
 
-import { parse, YAMLParseError } from "yaml";
 import { z } from "zod";
+
+import { readFrontmatter, splitFrontmatter } from "../../shared/frontmatter/index.ts";
 
 export const STAGES = ["design", "plan", "execute", "review"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -75,22 +76,14 @@ export function isRuleFile(relPath: string): boolean {
   return name.endsWith(".md") && name !== "README.md";
 }
 
-/** The `---` frontmatter and the text after it, or undefined without a closed block. */
-function split(content: string): { yaml: string; body: string } | undefined {
-  const lines = content
-    .replace(/^\uFEFF/, "")
-    .replace(/\r\n/g, "\n")
-    .split("\n");
-  const fence = (line: string | undefined): boolean => line?.trimEnd() === "---";
-  if (!fence(lines[0])) return undefined;
-  const end = lines.findIndex((line, i) => i > 0 && fence(line));
-  if (end === -1) return undefined;
-  return { yaml: lines.slice(1, end).join("\n"), body: lines.slice(end + 1).join("\n") };
+/** The text with LF line ends: a rule file checked out with CRLF injects the same text. */
+function lf(text: string): string {
+  return text.replace(/\r\n/g, "\n");
 }
 
 /** The text of a Markdown file without a leading `---` frontmatter block, trimmed. */
 export function ruleBody(content: string): string {
-  return (split(content)?.body ?? content.replace(/^\uFEFF/, "")).trim();
+  return lf(splitFrontmatter(content)?.body ?? content.replace(/^\uFEFF/, "")).trim();
 }
 
 /** The pack rule, or a problem naming the field (the caller adds the file). */
@@ -98,25 +91,24 @@ export function parseRule(source: RuleSource): Rule | string {
   const segments = source.relPath.split("/");
   const id = (segments.at(-1) ?? "").replace(/\.md$/, "");
   if (!ID.test(id)) return `id ${JSON.stringify(id)} must be letters, digits and -`;
-  const parts = split(source.content);
-  if (parts === undefined) return "no frontmatter: the file must start with a --- block";
-  let data: unknown;
-  try {
-    data = parse(parts.yaml);
-  } catch (error) {
-    if (error instanceof YAMLParseError) return `frontmatter is not valid YAML: ${error.message}`;
-    throw error;
+  const read = readFrontmatter(source.content);
+  if ("fault" in read) {
+    switch (read.fault) {
+      case "missing":
+        return "no frontmatter: the file must start with a --- block";
+      case "yaml":
+        return `frontmatter is not valid YAML: ${read.message}`;
+      case "not-mapping":
+        return "frontmatter must be a mapping";
+    }
   }
-  if (typeof data !== "object" || data === null || Array.isArray(data)) {
-    return "frontmatter must be a mapping";
-  }
-  const result = Frontmatter.safeParse(data);
+  const result = Frontmatter.safeParse(read.data);
   if (!result.success) {
     return result.error.issues
       .map((issue) => `${issue.path.join(".") || "frontmatter"}: ${issue.message}`)
       .join("; ");
   }
-  const body = parts.body.trim();
+  const body = lf(read.body).trim();
   if (body === "") return "the rule text after the frontmatter is empty";
   const front = result.data;
   return {

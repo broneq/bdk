@@ -21,6 +21,8 @@ const MATRIX: Matrix = {
   shared: {
     cli: { admitted: "frame", why: "the frame" },
     files: { admitted: "os-boundary", why: "file system" },
+    ids: { admitted: "three-slices", why: "ids of three slices" },
+    names: { admitted: "three-slices", why: "names of three slices" },
   },
 };
 
@@ -49,7 +51,16 @@ const VALID: Tree = {
     'import { read } from "../../shared/files/index.ts";',
     'export const show = (): Item => ({ name: beta + read("x") });',
   ].join("\n"),
-  "src/alpha/domain/item.ts": "export interface Item { name: string }",
+  "src/shared/ids/index.ts": [
+    'import { name } from "../names/index.ts";',
+    "export const id = (value: string): string => name(value);",
+  ].join("\n"),
+  "src/shared/names/index.ts": "export const name = (value: string): string => value.trim();",
+  "src/alpha/domain/item.ts": [
+    'import { id } from "../../shared/ids/index.ts";',
+    "export interface Item { name: string }",
+    'export const first = id("a");',
+  ].join("\n"),
   "src/alpha/render/show.ts": [
     'import type { Item } from "../domain/item.ts";',
     "export const render = (item: Item): string => item.name;",
@@ -204,6 +215,18 @@ describe("architecture lint", () => {
     );
     expect(reports).toContainEqual({
       file: "src/alpha/domain/item.ts",
+      rule: "boundaries/dependencies",
+      line: 1,
+    });
+  });
+
+  it.each([
+    ["an OS boundary", 'import { read } from "../files/index.ts";\nexport const id = read;'],
+    ["the frame", 'import { run } from "../cli/index.ts";\nexport const id = run;'],
+  ])("rejects a shared/ module admitted by use importing %s", async (_, text) => {
+    const reports = await lint(withFile("src/shared/ids/index.ts", text));
+    expect(reports).toContainEqual({
+      file: "src/shared/ids/index.ts",
       rule: "boundaries/dependencies",
       line: 1,
     });
