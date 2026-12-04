@@ -8,11 +8,11 @@ Broneq Dev Kit - reusable dev workflows, skills, agents, and hooks for any proje
 
 ## `/bdk:adr` {#adr}
 
-`/bdk:adr <the decision, its options and reasons | <change>/D<N>>`
+`/bdk:adr <the decision, its options and reasons>`
 
 Started by: you, or Claude when your request matches the description below.
 
-Records one architecture decision as an ADR file - in the project's ADR directory and format when it has one, MADR under docs/adr/ otherwise - from a free-form description or from a numbered decision (D1, D2, ...) of an OpenSpec Change, and marks the record it replaces as superseded. Use whenever the user asks to write, record or document an ADR, an architecture decision or a decision record.
+Records one architecture decision as an ADR with BDK's frontmatter (status, date, supersedes, governs, issues) in the project's ADR directory - global/ or the module's directory, or the house directory and format when the project has its own - from a free-form description or a decision the design stage hands over, marks the record it replaces as superseded and regenerates the ADR index with bdk adr index. Use whenever the user asks to write, record or document an ADR, an architecture decision or a decision record, or when the design stage records a decision.
 
 ## `/bdk:auto-review` {#auto-review}
 
@@ -28,7 +28,7 @@ Runs the review stage of an OpenSpec Change - review rounds in a bdk:lead (group
 
 Started by: you, or Claude when your request matches the description below.
 
-Answers questions about the state of a BDK project with the bdk command line - the resolved configuration and where a value comes from, where an autopilot run stands, the findings of a review round, plan part limits, check results, the rules for a stage - and routes work to the right /bdk:* skill. Use when asked to show a BDK setting, why a run or review stopped, what a round holds, or which bdk command does something.
+Answers questions about the state of a BDK project with the bdk command line - the resolved configuration and where a value comes from, where an autopilot run stands, the findings of a review round, plan part limits, check results, the rules for a stage, the ADRs that bind a path - and routes work to the right /bdk:* skill. Use when asked to show a BDK setting, why a run or review stopped, what a round holds, or which bdk command does something.
 
 ## `/bdk:close` {#close}
 

@@ -4,6 +4,7 @@
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
+import { adrGroup } from "./adr/index.ts";
 import { checkGroup } from "./check/index.ts";
 import { configGroup } from "./config/index.ts";
 import { diagnosticsGroup } from "./diagnostics/index.ts";
@@ -28,8 +29,11 @@ declare const __BDK_VERSION__: string;
 /** What the slices need from the OS; each slice's group factory takes the fields it uses. */
 const deps = { files, cwd: process.cwd(), home: homedir(), env: process.env };
 
+// The bundle is `<plugin root>/dist/bdk.mjs`, so the plugin root is its parent directory.
+const pluginRoot = fileURLToPath(new URL("..", import.meta.url));
+
 const GROUPS: readonly Group[] = [
-  checkGroup({ ...deps, git: (cwd, args) => git(cwd, args) }),
+  checkGroup({ ...deps, pluginRoot, git: (cwd, args) => git(cwd, args) }),
   configGroup(deps),
   findingsGroup({ files }),
   runGroup(deps),
@@ -44,12 +48,8 @@ const GROUPS: readonly Group[] = [
     gh: (cwd, args, input) => gh(cwd, args, input),
     git: (cwd, args) => git(cwd, args),
   }),
-  // The bundle is `<plugin root>/dist/bdk.mjs`, so the plugin root is its parent directory.
-  openspecGroup({
-    files,
-    cwd: deps.cwd,
-    pluginRoot: fileURLToPath(new URL("..", import.meta.url)),
-  }),
+  openspecGroup({ files, cwd: deps.cwd, pluginRoot }),
+  adrGroup(deps),
 ];
 
 process.exitCode = await run({

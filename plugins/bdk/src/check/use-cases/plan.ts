@@ -1,12 +1,13 @@
 // `bdk check plan` (ADR-0011): resolves which configured check
 // commands to run and the line the agent runs for each, runs none of them, and writes the plan.
 
-import { isAbsolute, relative } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 
 import { loadConfig } from "../../config/index.ts";
-import type { ConfigDeps } from "../../config/index.ts";
+import type { Settings } from "../../config/index.ts";
 import { CliError } from "../../shared/cli/index.ts";
 import { GitError } from "../../shared/git/index.ts";
+import { BUILTINS } from "../domain/builtin.ts";
 import {
   bashCap,
   bashTimeout,
@@ -16,9 +17,10 @@ import {
   nulPaths,
   planChecks,
   POINTS,
+  quote,
   scopeOf,
 } from "../domain/plan.ts";
-import type { Kind, Point, Tools } from "../domain/plan.ts";
+import type { Entry, Kind, Point, Tools } from "../domain/plan.ts";
 import type { CheckPlan } from "../schema/plan.ts";
 import { outputPath, planPath, writeResult } from "../store/results.ts";
 import { absolute, checkId, checkRunDir, invalid } from "./deps.ts";
@@ -86,7 +88,20 @@ function changedFiles(git: CheckDeps["git"], root: string, ref: string): readonl
   ];
 }
 
-function toolsOf(deps: ConfigDeps): { readonly root: string; readonly tools: Tools } {
+/**
+ * The built-in lint items whose input exists under the root: `bdk` itself, called through the
+ * plugin's launcher, checks BDK's living documentation (ADR-0028).
+ */
+function builtins(deps: CheckDeps, root: string, docs: Settings["docs"]): readonly Entry[] {
+  const bin = quote(join(deps.pluginRoot, "bin", "bdk"));
+  return BUILTINS.filter((builtin) => {
+    const input = join(root, builtin.input(docs));
+    // `list` first: reading a directory as a file throws, listing a file gives undefined.
+    return deps.files.list(input) !== undefined || deps.files.readText(input) !== undefined;
+  }).map((builtin) => ({ id: builtin.id, command: `${bin} ${builtin.args}` }));
+}
+
+function toolsOf(deps: CheckDeps): { readonly root: string; readonly tools: Tools } {
   const config = loadConfig(deps);
   if (config.status === "not-configured") {
     throw new CliError(
@@ -104,7 +119,8 @@ function toolsOf(deps: ConfigDeps): { readonly root: string; readonly tools: Too
     );
   }
   const { test, lint, build } = config.settings.tools;
-  return { root: config.root, tools: { test, lint, build } };
+  const own = builtins(deps, config.root, config.settings.docs);
+  return { root: config.root, tools: { test, lint: [...lint, ...own], build } };
 }
 
 /** A path of the line: relative to the project root when inside it, absolute otherwise. */

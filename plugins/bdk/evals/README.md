@@ -137,12 +137,14 @@ The `e2e-check-*` cases run the product of the scaffolded project as a user woul
 pnpm --filter @bdk/bdk run eval --trust-plugin --allow-tools Write Bash --case 'e2e-check-*'
 ```
 
-The `commit-*` cases run `git` and grade `.git/COMMIT_EDITMSG` and `.git/logs/HEAD`, which their scaffolds clear (on a Mac, see the `git` entry of "Host limits"); the `adr-*` cases need only `Write` and `Edit`:
+The `commit-*` cases run `git` and grade `.git/COMMIT_EDITMSG` and `.git/logs/HEAD`, which their scaffolds clear (on a Mac, see the `git` entry of "Host limits"). The `adr-*` cases (#461) run on the configured ledger fixture and call `bdk adr index`: `adr-fresh` grades a record in `docs/adr/global/` with BDK frontmatter in the minimal template, `adr-from-design` a `proposed` record handed over by the design stage with its `governs` and `issues`, `adr-supersede-house-format` a record in a flat adr-tools directory that keeps the house sections, supersedes record 4 and gives it `status: superseded` and `superseded_by`; each grades the generated index:
 
 ```bash
 pnpm --filter @bdk/bdk run eval --allow-tools Write Edit "Bash(git *)" --case 'commit-*'
-pnpm --filter @bdk/bdk run eval --allow-tools Write Edit --case 'adr-*'
+pnpm --filter @bdk/bdk run eval --allow-tools Write Edit "Bash(*/bin/bdk *)" --case 'adr-*'
 ```
+
+Recorded 2026-12-04 (#461, `--model sonnet --ablation none`, 3 runs): `adr-fresh`, `adr-from-design` and `adr-supersede-house-format` 1.00 each, $1.20 in 120 s.
 
 The `glossary-*` cases start from `tiny-ledger-bdk.sh` and read `docs.glossary` through the skill's `bdk config show` block: `glossary-create` sets it to `docs/glossary.md` and has no glossary yet, and grades that the file is created there, in the format of the skill's reference (bold terms, `_Avoid_` lines), with no implementation detail from the prompt; `glossary-conflict` and `glossary-overloaded-term` add a `GLOSSARY.md` at the default path and grade that a new term is written in the glossary's words and that the existing `Balance` entry stays as it is while the reply calls out the conflict (a run cannot ask):
 

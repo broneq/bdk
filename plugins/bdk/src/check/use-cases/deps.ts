@@ -10,6 +10,8 @@ import { isDirectory } from "../store/results.ts";
 export interface CheckDeps extends ConfigDeps {
   /** Runs `git <args>` in `cwd`: `git` of `shared/git` or a fake in tests. */
   readonly git: (cwd: string, args: readonly string[]) => string;
+  /** The installed plugin's root, whose `bin/bdk` runs the built-in lint items. */
+  readonly pluginRoot: string;
 }
 
 const KEBAB = /^[a-z0-9][a-z0-9-]*$/;
