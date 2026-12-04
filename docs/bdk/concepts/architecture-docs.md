@@ -57,7 +57,7 @@ sources: ["src/*", "src/web/*", "!src/web"]
 | `externals` | The systems around it: `id`, `name`, `description`, `uses` (containers, or the system when there is none) |
 | `containers` | The deployable parts of level 2: `id`, `name`, optional `technology`, `description`, `uses` (containers, external systems) |
 | `modules` | Level 3: `id`, `path` (a directory, relative to the project root), `responsibility`, `container` (needed when there are several), `uses` (modules of the same container) |
-| `sources` | Directory globs whose every match must belong to a module, one directory level per segment; `!` before a glob leaves its matches out |
+| `sources` | Directory globs whose every match must belong to a module, one directory level per segment; `!` before a glob leaves its matches and everything inside them out, dot directories included |
 
 Ids are kebab-case and unique across the map; a module id is also the name of its ADR directory, `docs/adr/<module>/`. A `uses` entry is an id, or `{ to: <id>, label: <what flows> }` for the edge label. Nothing inside a module goes into the map: its files, classes and functions stay in the code.
 

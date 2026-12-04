@@ -1,8 +1,10 @@
 // One architecture decision record of a BDK project (ADR-0028): its number from the file name,
 // its title from the first heading, and its frontmatter, checked against the schema.
 
-import { parse, parseDocument, YAMLParseError } from "yaml";
+import { parseDocument } from "yaml";
 import { z } from "zod";
+
+import { readFrontmatter, splitFrontmatter } from "../../shared/frontmatter/index.ts";
 
 export const STATUSES = [
   "proposed",
@@ -107,18 +109,6 @@ export interface Source {
   readonly text: string;
 }
 
-const FENCE = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
-
-/** The frontmatter block and the body after it; null frontmatter when the text has none. */
-export function splitFrontmatter(text: string): {
-  readonly frontmatter: string | null;
-  readonly body: string;
-} {
-  const match = FENCE.exec(text);
-  if (match === null) return { frontmatter: null, body: text };
-  return { frontmatter: match[1] ?? "", body: text.slice(match[0].length) };
-}
-
 /** The first `# ` heading without an `ADR-NNNN:` or `NNNN.` prefix; the file name without it. */
 function titleOf(body: string, file: string): string {
   const heading = /^#[ \t]+(.+?)[ \t]*$/m.exec(body)?.[1];
@@ -136,18 +126,19 @@ export function readAdr(source: Source): Adr | Unreadable {
     module,
     problems,
   });
-  const { frontmatter: block, body } = splitFrontmatter(source.text);
-  if (block === null) {
-    return unreadable(["no frontmatter; add a --- block with at least status and date"]);
+  const read = readFrontmatter(source.text);
+  if ("fault" in read) {
+    switch (read.fault) {
+      case "missing":
+        return unreadable(["no frontmatter; add a --- block with at least status and date"]);
+      case "yaml":
+        return unreadable([`frontmatter: ${read.message}`]);
+      case "not-mapping":
+        return unreadable(["frontmatter: must be a mapping of keys to values"]);
+    }
   }
-  let data: unknown;
-  try {
-    data = parse(block);
-  } catch (error) {
-    if (error instanceof YAMLParseError) return unreadable([`frontmatter: ${error.message}`]);
-    throw error;
-  }
-  const parsed = frontmatter.safeParse(data ?? {});
+  const { data, body } = read;
+  const parsed = frontmatter.safeParse(data);
   if (!parsed.success) {
     return unreadable(
       parsed.error.issues.map((issue) => {
@@ -189,9 +180,9 @@ export interface Fields {
  * set in its frontmatter; every other key, its comments and the body stay as written.
  */
 export function withFields(text: string, fields: Fields): string {
-  const match = FENCE.exec(text);
-  if (match === null) throw new Error("the record has no frontmatter");
-  const document = parseDocument(match[1] ?? "");
+  const split = splitFrontmatter(text);
+  if (split === undefined) throw new Error("the record has no frontmatter");
+  const document = parseDocument(split.yaml);
   document.set("status", fields.status);
   if (fields.issues !== undefined && fields.issues.length > 0) {
     document.set("issues", [...fields.issues]);
@@ -200,5 +191,5 @@ export function withFields(text: string, fields: Fields): string {
     document.set("implemented-by", [...fields.implementedBy]);
   }
   const yaml = document.toString({ lineWidth: 0, flowCollectionPadding: false });
-  return `---\n${yaml}---\n${text.slice(match[0].length)}`;
+  return `---\n${yaml}---\n${split.body}`;
 }

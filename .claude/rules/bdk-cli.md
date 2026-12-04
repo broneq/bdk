@@ -13,7 +13,7 @@ The `bdk` CLI helps skills; it never runs the process. Decisions: ADR-0009 (`doc
 - One slice per command group: `src/<group>/`. A new verb goes into its group's slice; a new group is a new slice and its row in `src/slices.ts`.
 - A slice owns its whole vertical: `commands/` (argv, help), `use-cases/` (logic; no argv, no stdout), `domain/` (types, pure rules), `store/` (its files), `render/` (text), `schema/` (zod schema of the `--json` result), `tests/`. One file per command in each layer.
 - Reach another slice only through its `index.ts`, and add a matrix edge only for a use case that slice owns. Data several slices read goes through `shared/`.
-- `shared/` takes only an OS boundary, the CLI frame, or code three or more slices import. Two slices needing the same helper keep two copies.
+- `shared/` takes only an OS boundary, the CLI frame, or code three or more slices import. Two slices needing the same helper keep two copies. Of `shared/`, `domain/` may import only the modules admitted by use, which hold no OS access.
 - File system, child processes, environment and `process` only in `src/main.ts` and `shared/` OS boundary modules; use cases get them injected and are unit-tested without them.
 - Output: the result on stdout; `--json` prints one compact JSON document; errors are `<usage|env|internal>/<name>`; exit 0 ok, 1 "the answer is no" with a normal result, 2 usage, 3 environment, 4 internal. Read stdin only for an explicit `-`. Exception: `bdk hooks` prints the host's hook JSON and exits 0 for every decision, a denial included (`plugins/bdk/tests/hooks.test.ts`).
 

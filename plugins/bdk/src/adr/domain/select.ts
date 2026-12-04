@@ -1,7 +1,7 @@
 // Which decisions bind a set of paths (ADR-0028): the records in force whose `governs` matches one
 // of the paths, and every record in force without `governs`, which binds the whole system.
 
-import { minimatch } from "minimatch";
+import { matchesGlob } from "../../shared/glob/index.ts";
 
 import type { Adr } from "./record.ts";
 import { IN_FORCE } from "./record.ts";
@@ -21,9 +21,7 @@ export function binding(adrs: readonly Adr[], paths: readonly string[]): Binding
       continue;
     }
     const { governs } = adr;
-    const matched = paths.filter((path) =>
-      governs.some((glob) => minimatch(path, glob, { dot: true })),
-    );
+    const matched = paths.filter((path) => governs.some((glob) => matchesGlob(path, glob)));
     if (paths.length > 0 && matched.length === 0) continue;
     selected.push({ ...adr, matched });
   }

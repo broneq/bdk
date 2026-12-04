@@ -1,7 +1,7 @@
 // Which commands a check plan holds and how each command line and the line the agent runs are
 // composed (ADR-0011).
 
-import { minimatch } from "minimatch";
+import { matchesGlob } from "../../shared/glob/index.ts";
 
 export const KINDS = ["test", "lint", "build"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -86,7 +86,7 @@ function filesOf(entry: Entry, files: readonly string[]): readonly string[] {
   if (paths === undefined) return files;
   return files.filter((path) => {
     const file = path.startsWith("./") ? path.slice(2) : path;
-    return paths.some((glob) => minimatch(file, glob, { dot: true }));
+    return paths.some((glob) => matchesGlob(file, glob));
   });
 }
 

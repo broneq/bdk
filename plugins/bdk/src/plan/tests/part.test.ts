@@ -48,7 +48,14 @@ describe("readPart", () => {
   it("reports frontmatter that is not YAML or not a mapping", () => {
     expect(readPart("01", "---\nid: [\n---\n").faults[0]).toMatch(/^frontmatter is not YAML: /);
     expect(readPart("01", "---\n- a\n---\n").faults).toEqual(["frontmatter is not a mapping"]);
-    expect(readPart("01", "---\n---\n").faults).toEqual(["frontmatter is not a mapping"]);
+  });
+
+  it("reads an empty frontmatter as one without keys", () => {
+    expect(readPart("01", "---\n---\n").faults).toEqual([
+      'id is missing, not the quoted file stem "01"',
+      "depends-on is missing; use [] for none",
+      "files is missing",
+    ]);
   });
 
   it("names an unquoted id and an id that is not the stem", () => {

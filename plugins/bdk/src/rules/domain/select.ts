@@ -1,7 +1,7 @@
 // Which rules a role reads (`docs/bdk/concepts/rules.md`): pure, so the
 // same rules and inputs give the same answer. Rules switched off never reach it (`entries.ts`).
 
-import { minimatch } from "minimatch";
+import { matchesGlob } from "../../shared/glob/index.ts";
 
 import type { Rule, Stage } from "./rule.ts";
 
@@ -34,7 +34,7 @@ export function select(input: SelectInput): Selected[] {
     if (rule.language !== null && !input.languages.includes(rule.language)) continue;
     if (!rule.stages.includes(input.stage)) continue;
     const matched = input.files.filter((file) =>
-      rule.paths.some((glob) => minimatch(file, glob, { dot: true })),
+      rule.paths.some((glob) => matchesGlob(file, glob)),
     );
     if (input.files.length > 0 && matched.length === 0) continue;
     selected.push({ ...rule, matched });

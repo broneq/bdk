@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { belongs, isExcluded, sourcesOf } from "../domain/coverage.ts";
+import { belongs, isExcluded, matchesSegment, sourcesOf } from "../domain/coverage.ts";
 import {
   containersDiagram,
   contextDiagram,
@@ -260,6 +260,19 @@ describe("coverage", () => {
     expect(isExcluded("src/shared", ["src/shared"])).toBe(true);
     expect(isExcluded("src/shared/x", ["src/shared"])).toBe(true);
     expect(isExcluded("src/sharedx", ["src/shared"])).toBe(false);
+  });
+
+  it("leaves out dot directories inside an excluded directory", () => {
+    expect(isExcluded("apps/web/.storybook", ["apps/web"])).toBe(true);
+    expect(isExcluded("apps/web/.storybook/x", ["apps/*"])).toBe(true);
+    expect(isExcluded("apps/.cache", ["apps/*"])).toBe(true);
+  });
+
+  it("matches a dot directory only by a segment that starts with a dot", () => {
+    expect(matchesSegment(".cache", "*")).toBe(false);
+    expect(matchesSegment(".cache", ".*")).toBe(true);
+    expect(matchesSegment(".cache", ".c*")).toBe(true);
+    expect(matchesSegment("cache", "c*")).toBe(true);
   });
 
   it("counts a module path, a directory inside one and one holding one as belonging", () => {

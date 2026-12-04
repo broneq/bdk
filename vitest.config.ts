@@ -31,7 +31,9 @@ export default defineConfig({
       reporter: ["text-summary"],
       include: ["plugins/*/src/**/*.ts"],
       exclude: ["plugins/*/src/**/*.test.ts", "plugins/bdk-skill-kit/src/cli.ts"],
+      // Floors at the level each plugin reached; raise one when coverage grows, never lower it.
       thresholds: {
+        "plugins/bdk/src/**": { lines: 96, functions: 95, statements: 95, branches: 86 },
         "plugins/bdk-skill-kit/src/**": { lines: 90, functions: 90, statements: 90, branches: 85 },
       },
     },

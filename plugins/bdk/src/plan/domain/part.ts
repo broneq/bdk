@@ -3,7 +3,7 @@
 // and the scenarios and `Verified by:` lines the present-scenario check reads. Faults are values,
 // so one call reports every fault of a plan.
 
-import { parse } from "yaml";
+import { readFrontmatter } from "../../shared/frontmatter/index.ts";
 
 export interface Part {
   /** The file stem, `01` for `01.md`. */
@@ -110,22 +110,20 @@ export function readVerifiedBy(text: string): string[] {
   });
 }
 
-type Frontmatter = { readonly data: Record<string, unknown> } | { readonly fault: string };
-
-function frontmatter(lines: readonly string[]): Frontmatter {
-  const end = lines.indexOf("---", 1);
-  if (lines[0] !== "---" || end === -1) return { fault: "has no frontmatter between --- lines" };
-  let data: unknown;
-  try {
-    data = parse(lines.slice(1, end).join("\n"));
-  } catch (error) {
-    const first = (error as Error).message.split("\n")[0] ?? "";
-    return { fault: `frontmatter is not YAML: ${first}` };
+/** The frontmatter as a mapping, or the fault `bdk plan check` reports for it. */
+function frontmatter(
+  text: string,
+): { readonly data: Readonly<Record<string, unknown>> } | { readonly fault: string } {
+  const read = readFrontmatter(text);
+  if (!("fault" in read)) return read;
+  switch (read.fault) {
+    case "missing":
+      return { fault: "has no frontmatter between --- lines" };
+    case "yaml":
+      return { fault: `frontmatter is not YAML: ${read.message.split("\n")[0] ?? ""}` };
+    case "not-mapping":
+      return { fault: "frontmatter is not a mapping" };
   }
-  if (typeof data !== "object" || data === null || Array.isArray(data)) {
-    return { fault: "frontmatter is not a mapping" };
-  }
-  return { data: data as Record<string, unknown> };
 }
 
 /** Reads part `id` from the text of its file. */
@@ -137,7 +135,7 @@ export function readPart(id: string, text: string): Part {
     scenarios: readScenarios(text),
     verifiedBy: readVerifiedBy(text),
   };
-  const found = frontmatter(text.split(/\r?\n/));
+  const found = frontmatter(text);
   if ("fault" in found) {
     return { ...measures, dependsOn: [], files: [], faults: [found.fault] };
   }

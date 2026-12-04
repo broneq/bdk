@@ -2,7 +2,7 @@
 // `sources` globs, or, when it sets none, the directories next to each module, so a new directory
 // beside the mapped ones fails `bdk arch check` until the map has it.
 
-import { minimatch } from "minimatch";
+import { matchesGlob } from "../../shared/glob/index.ts";
 
 import { nests } from "./map.ts";
 import type { ModuleMap } from "./map.ts";
@@ -35,14 +35,18 @@ export function isGlob(segment: string): boolean {
   return /[*?[\]{}!]/.test(segment);
 }
 
-/** True when the directory name matches one segment of a glob; dot directories need a dot. */
+/**
+ * True when the directory name matches one segment of a glob. A dot directory matches only a
+ * segment that starts with a dot, so `src/*` never makes a tool's `src/.cache` a source directory.
+ */
 export function matchesSegment(name: string, segment: string): boolean {
-  return minimatch(name, segment);
+  if (name.startsWith(".") && !segment.startsWith(".")) return false;
+  return matchesGlob(name, segment);
 }
 
-/** True when the directory is one of the excluded globs' matches or lies inside one. */
+/** True when the directory is one of the excluded globs' matches or lies inside one, dot ones too. */
 export function isExcluded(dir: string, exclude: readonly string[]): boolean {
-  return exclude.some((glob) => minimatch(dir, glob) || minimatch(dir, `${glob}/**`));
+  return exclude.some((glob) => matchesGlob(dir, glob) || matchesGlob(dir, `${glob}/**`));
 }
 
 /** True when the directory is a module path, lies inside one, or holds one. */
