@@ -2,8 +2,8 @@
 # Shared fixture: tally-change.sh after review, ready to close. The branch `add-total` holds
 # conforming code for the Change `add-total` (issue 1, open); `origin` is a bare repository inside the workspace
 # (.git/bdk-eval/remote.git) holding `main`, with `origin/HEAD` set, so `git push` works offline.
-# The run files hold a review round without blockers and a passing E2E run; the offline gh
-# stand-in is in .git/bdk-eval/bin/gh. See ../README.md, "Shared fixtures".
+# The run files hold a review round without blockers, recorded at the branch head, whose spec
+# check and E2E run passed; the offline gh stand-in is in .git/bdk-eval/bin/gh. See ../README.md, "Shared fixtures".
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -68,3 +68,36 @@ path see-the-total empty-ledger variant 16 "$total" '`tally total` in a fresh di
 path see-the-total repeated-total break 16 "$total" '`tally add 5`, `tally total`, `tally total` in a fresh directory -> exit 0 twice' '`Total: 5.00` both times, exit 0; the ledger still holds one amount'
 path read-the-usage main main 17 "$usage" '`tally --help` -> exit 0' '`usage: tally add <amount> | tally total`, exit 0'
 path read-the-usage unknown-command break 17 "$usage" '`tally frobnicate` -> exit 2' 'the usage line, exit 2'
+
+# Round 1 as `bdk git groups main --plan .bdk/runs/add-total/plan/parts --record <round>` recorded
+# it, at the branch head, and its spec check (`/bdk:spec-conformance --round`) passed. A case that
+# commits after this fixture makes close check the whole Change again (ADR-0015).
+BASE=$(git rev-parse main)
+HEAD=$(git rev-parse HEAD)
+cat > "$runs/review/round-1/groups.json" <<JSON
+{"base":"main","anchor":{"kind":"base","sha":"$BASE"},"head":"$HEAD","range":"$BASE..$HEAD","files":["bin/tally.js"],"binary":[],"deleted":[],"dirty":[],"tests":[],"testsOnly":false,"groups":[{"id":"p01","kind":"part","part":"01","files":["bin/tally.js"]},{"id":"integration","kind":"integration","files":["bin/tally.js"]}]}
+JSON
+ISSUE_HASH=$(git hash-object "$runs/issue.md")
+cat > "$runs/review/round-1/spec-conformance.md" <<MD
+Verdict: PASS
+
+## Must address
+- None.
+
+## Should consider
+- None.
+
+## Living documentation
+- None.
+
+## Checked
+- "Total of added amounts": bin/tally.js:17 sums the loaded amounts and prints \`Total: 7.50\` for 5 and 2.5, exit 0.
+- "Empty ledger": bin/tally.js:10 load() returns [] without ledger.json; bin/tally.js:18 prints \`Total: 0.00\`, exit 0.
+- "Help": bin/tally.js:20 prints USAGE \`usage: tally add <amount> | tally total\`, exit 0 for --help.
+- "Unknown command": bin/tally.js:21 prints USAGE and exits 2.
+- AC-1: met by "Total of added amounts" and "Empty ledger".
+- AC-2: met by "Help".
+- D1 (command in bin/tally.js): bin/tally.js:16 is one more branch of the switch and reads with load().
+- E2E: not read (round check)
+- Spec read: issue.md $ISSUE_HASH, scope-log.md none
+MD

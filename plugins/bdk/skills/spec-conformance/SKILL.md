@@ -1,8 +1,8 @@
 ---
 name: spec-conformance
-description: 'Checks on the bdk:verifier agent that the product after a Change - its code and its E2E results - keeps the spec in the Change''s issue (its local copy issue.md under .bdk/runs: acceptance scenarios, acceptance criteria and key decisions), that nothing a user can observe is missing from it, and that the diff left no ADR, module-map or glossary change behind (bdk arch check and bdk adr check at close); writes close/spec-conformance.md with a PASS or FAIL verdict; with --round it runs as a worker of a review round, writes the round''s report and logs each problem as a finding the review loop fixes. Use when a Change is about to close, when /bdk:close checks its spec, when a review round checks the spec, or when asked whether the issue still matches what the product does.'
+description: 'Checks on the bdk:verifier agent that the product after a Change - its code and its E2E results - keeps the spec in the Change''s issue (its local copy issue.md under .bdk/runs: acceptance scenarios, acceptance criteria and key decisions), that nothing a user can observe is missing from it, and that the diff left no ADR, module-map or glossary change behind (bdk arch check and bdk adr check at close); writes close/spec-conformance.md with a PASS or FAIL verdict, carrying the scenario and AC trace of the last review round over when nothing changed after it and its check passed; with --round it runs as a worker of a review round, writes the round''s report and logs each problem as a finding the review loop fixes. Use when a Change is about to close, when /bdk:close checks its spec, when a review round checks the spec, or when asked whether the issue still matches what the product does.'
 argument-hint: "[<change>] [--base <ref>] [--round <round dir>]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git symbolic-ref *) Bash(git rev-parse *) Read Grep Glob Write Agent
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git hash-object *) Read Grep Glob Write Agent
 ---
 
 Current BDK configuration of this project:
@@ -29,8 +29,15 @@ Done when you are `bdk:verifier`, or the agent has answered.
 - Base: `--base <ref>` when given; else the branch `git symbolic-ref --short refs/remotes/origin/HEAD` names; else `main`.
 - Round: `--round <round dir>` when given (a review round's lead passes it, `R/review/round-<N>`). It makes this a **round check**: the same check, run while the review loop can still fix what it finds, so close does not stop on it later. Its log is `<round dir>/findings.jsonl`.
 - Report: `<round dir>/spec-conformance.md` in a round check; else `R/close/spec-conformance.md`. At close, when the report exists, read it first: its open IDs carry over (step 4). A round check starts a fresh report: the round's findings log carries what is open across rounds.
+- Carried trace (at close only): every review round ran this check on the whole Change, so when nothing changed after the last finished round and its check passed, that trace still holds and is not paid for again (ADR-0015). Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" git scope <base> --rounds R/review --json` and carry the trace over only when all of these hold:
+  1. `anchor.kind` is `round` and the result has no `fallback`; `N` is `anchor.round`;
+  2. `files`, `binary`, `deleted` and `dirty` are all empty: no commit and no uncommitted change since round `N`;
+  3. the first line of `R/review/round-<N>/spec-conformance.md` is `Verdict: PASS`;
+  4. `R/issue.md` and `R/scope-log.md` are the ones that report checked (they are not in git, so step 2 does not see an edit): its `- Spec read:` line under `## Checked` names a hash for each, and `git hash-object R/issue.md` and, when the scope log exists, `git hash-object R/scope-log.md` print the same hashes (`none` for a scope log that is still missing). A report without that line fails this condition.
 
-Done when you know the Change, the base, the round if any, and whether an earlier close report exists.
+  Otherwise, and on any `bdk` error, check the whole Change as below.
+
+Done when you know the Change, the base, the round if any, whether an earlier close report exists, and at close whether the trace is carried over from round `N`.
 
 ## 2. Read
 
@@ -43,12 +50,17 @@ Done when you know the Change, the base, the round if any, and whether an earlie
 2. The code: `git diff --stat <base>...HEAD`, then the changed files and every file a scenario runs through from its entry point (a command's dispatch, a route, a page, a configuration loader).
 3. The latest E2E results, when there are any (skip this in a round check: the round's E2E tester runs after you and logs its own failures): of `R/e2e/verdict.md` and `R/review/round-*/e2e/verdict.md`, the file modified last (Glob lists the newest first); read its verdict and every path file next to it (`<process>--<path>.md`) whose first line is not `Result: pass`. When that verdict is a review round's (`review/round-<N>/e2e/verdict.md`) and a path failed, also run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings list .bdk/runs/<change>/review/round-<N>/findings.jsonl --json`: the round's judge levelled each `e2e-check` finding there, and its evidence starts with the path file it is about.
 4. In a round check, `R/explore/design.md` when present, as intent only: it says where a fix goes (step 5), never what the code does.
+5. In a round check, the fingerprint of the spec you read: `git hash-object R/issue.md` and, when `R/scope-log.md` exists, `git hash-object R/scope-log.md`, each a Bash command of its own with `R` written out. Close compares them to decide whether your trace still holds (step 1).
+
+With a carried trace, read only `R/issue.md` (for the place of an item), the report of round `N`, item 3 and the files the E2E paths name; skip item 2.
 
 Judge from the code and the E2E results only. What a design note, a plan part or a commit message says the code does is a claim, not evidence.
 
 Done when every scenario, AC and key decision is on your list and you know the files that implement them.
 
 ## 3. Check
+
+With a carried trace, check only items 2 (E2E failure) below and step 3a; take every other verdict from the report of round `N`: nothing it traced has changed since.
 
 For each scenario, take its own WHEN, follow it from the entry point through the code, and compute the THEN value by value: the text printed, the exit code, the status and body, what the page shows, the file written. The question is whether the sentence is true of the product, not whether the code is good.
 
@@ -80,6 +92,8 @@ The diff must not leave the project's ADRs, module map and glossary behind (ADR-
 
 Each `L` item names the kind, what the diff does (file and line) and where the knowledge goes (the map entry, the glossary entry, an ADR through `/bdk:adr`). An `L` item does not fail the verdict: a missed update is a maintenance cost, `should-fix` by ADR-0006, never a product defect; only a red check of item 1 is.
 
+With a carried trace, run item 1 and copy the `L` items of the report of round `N` for item 2: the diff they compared is the same.
+
 Done when both checks ran (at close) and every module, term and decision of the diff is matched to its document or listed.
 
 ## 4. Sort and write
@@ -109,7 +123,8 @@ Verdict: FAIL
 ```
 
 - Each `Must address` item names the place in the issue (the scenario's `###` name, the AC id, the decision `D<n>` or the `### What changes` bullet), what the issue says, what the product does, and, when the proposal settles it, which side disagrees with the intent. Its `Evidence:` line is a file and line with what the code does there, or the E2E path file.
-- `Checked` lists each scenario, AC and decision that holds, with where it holds, and states the E2E input: the verdict read with the path of its file under `R`, or `no E2E results` when no E2E verdict exists (a `SKIPPED` or `BLOCKED` verdict is stated the same way); in a round check, `E2E: not read (round check)`. Each failed path cleared by the review goes on that `E2E:` line, with the path file, the finding id and the judge's `levelReason`, e.g. `E2E: Verdict: FAIL (review/round-1/e2e/verdict.md); cleared by the review: see-total--empty-ledger.md (f-4d2e8a1c7b90, not-a-problem: load() returns [] without a ledger)`; `/bdk:close` copies that line into the pull request.
+- With a carried trace, `Checked` starts with `- Trace carried over from review/round-<N>/spec-conformance.md (Verdict: PASS): no commit, issue or scope-log change since round <N>.`, followed by the `Checked` items of that report as written, without its `E2E: not read (round check)` and `Spec read:` lines; its `Should consider` items go under `Should consider` as written.
+- `Checked` lists each scenario, AC and decision that holds, with where it holds, and states the E2E input: the verdict read with the path of its file under `R`, or `no E2E results` when no E2E verdict exists (a `SKIPPED` or `BLOCKED` verdict is stated the same way); in a round check, `E2E: not read (round check)`, followed by `- Spec read: issue.md <hash>, scope-log.md <hash or none>` with the hashes of step 2. Each failed path cleared by the review goes on that `E2E:` line, with the path file, the finding id and the judge's `levelReason`, e.g. `E2E: Verdict: FAIL (review/round-1/e2e/verdict.md); cleared by the review: see-total--empty-ledger.md (f-4d2e8a1c7b90, not-a-problem: load() returns [] without a ledger)`; `/bdk:close` copies that line into the pull request.
 - `Verdict: FAIL` if and only if `Must address` holds an item; `L` items never change it. An empty section holds `- None.`
 - IDs: at close, when step 1 found an earlier report, keep the ID of every problem still open, give a new problem the next unused number, and put `Closed: <IDs>` (or `Closed: none`) on the line under the verdict. Then replace the file: there is one report per Change, read by `bdk run status`. A first report has no `Closed:` line.
 

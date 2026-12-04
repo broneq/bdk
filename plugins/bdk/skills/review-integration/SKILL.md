@@ -1,7 +1,7 @@
 ---
 name: review-integration
-description: 'Reviews a whole BDK Change top down after its group reviews - every spec scenario reached by the product and proven by a test, behaviour no scenario names, and the seams between plan parts (units, fields, empty values, error contracts) - and appends each problem to the round findings log with bdk findings add. Use when a review round or a user asks to check a Change or branch as a whole, whether it does what its spec says, or how its parts fit together.'
-argument-hint: "[<round-dir>] [--base <ref>] [--workdir <path>] [--change <path>|none] [--intent <file>]"
+description: 'Reviews a whole BDK Change top down after its group reviews - every spec scenario reached by the product and proven by a test, behaviour no scenario names, and the seams between plan parts (units, fields, empty values, error contracts) - and appends each problem to the round findings log with bdk findings add; with --with-spec-conformance (a review round, whose spec-conformance traces each scenario and acceptance criterion) it checks only tests, seams and behaviour outside the plan. Use when a review round or a user asks to check a Change or branch as a whole, whether it does what its spec says, or how its parts fit together.'
+argument-hint: "[<round-dir>] [--base <ref>] [--workdir <path>] [--change <path>|none] [--intent <file>] [--with-spec-conformance]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git -C *) Bash(cd *) Read Grep Glob
 ---
 
@@ -25,6 +25,10 @@ A caller that reviews code outside the working directory (`/bdk:pr-review` revie
 - `--change <dir>`: the Change's run directory, an absolute path holding its `issue.md` (`/bdk:pr-review` fetches the issue a pull request resolves into its own run directory), in place of `.bdk/runs/<change>/`. `--change none`: the range carries no Change.
 - `--intent <file>`: what the author meant (a pull request's title, description and linked issues). Read it whole as the intent in step 2, next to the issue, or in its place when there is no Change.
 
+## Beside the spec check
+
+`--with-spec-conformance`: the caller runs `/bdk:spec-conformance` in the same round (`/bdk:review-round` does, on `bdk:verifier`). That check follows every scenario and AC of the issue from its entry point to its result, so you skip items 1 and 4 of step 3 and the AC list of step 2: the same trace twice costs a second pass of the slowest model and logs every scenario defect twice. You still read the scenarios, for items 2, 3 and 5. Without the flag (a user's request, `/bdk:pr-review`, which runs no spec check), do every item.
+
 ## 1. Find the round
 
 With a round directory in the arguments or the request (`.bdk/runs/<change>/review/round-<N>/`), use it. Otherwise use the manual round: `.bdk/runs/manual/review/round-<N>/`, `N` the lowest number whose directory holds no `review.md`; when it holds no `groups.json`, record it with `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" git groups <base> --rounds .bdk/runs/manual/review --record <round-dir>` (add `--plan .bdk/runs/<change>/plan/parts` when one Change is found - the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md` - and has plan parts; `<base>` is the `--base` given, else the branch `git symbolic-ref --short refs/remotes/origin/HEAD` names, else `main`).
@@ -37,7 +41,7 @@ Done when you know the range, the changed files, the findings so far, and the Ch
 
 Read the Change's `issue.md` whole (`## Proposal` with its `### Intent` and `### Acceptance`, each scenario of `## Acceptance scenarios`, `## Key decisions`), `scope-log.md` and `source/issue.md` when present (find them with Glob, never with a Bash command), every file of `plan/parts/`, and the fix parts of earlier rounds (`.bdk/runs/<change>/review/round-*/fixes/parts/*.md`; their tasks name the findings they fix). Without a Change, the intent is the commit subjects of the range (`git log --format=%s <range>`) and what the user said.
 
-Done when you have the list of scenarios, the list of AC (every AC of `### Acceptance` that no `By: user` entry of the log dropped), and for each part the contracts it creates or changes (its tasks' `Interface` lines).
+Done when you have the list of scenarios, the list of AC (every AC of `### Acceptance` that no `By: user` entry of the log dropped; not with `--with-spec-conformance`), and for each part the contracts it creates or changes (its tasks' `Interface` lines).
 
 ## 3. Check scenarios, tests and seams
 
@@ -47,13 +51,13 @@ In a fix round, check only the scenarios whose path from the entry point runs th
 
 Following a contract takes you into files outside the scope. Do not search them for problems, but a problem you see there on the way is still a problem of the Change: append it in step 4 like any other, unless a finding of this round or an earlier one already names it. A defect you saw and did not log never gets a level or a decision, so the stage can end `done` over it, or someone further on acts on a suspicion nobody judged. Start its evidence with `Outside the fix scope:`, so the judge and the user see why a round that reviewed a fix holds it.
 
-1. **Scenario to product.** For each scenario, follow it as a user runs it: from the entry point (a command, a route, a page, a configuration key) through the code to the result. Take the scenario's own inputs and compute what the code returns or prints, value by value. A scenario whose result differs, or that no entry point reaches, is a finding.
+1. **Scenario to product** (not with `--with-spec-conformance`). For each scenario, follow it as a user runs it: from the entry point (a command, a route, a page, a configuration key) through the code to the result. Take the scenario's own inputs and compute what the code returns or prints, value by value. A scenario whose result differs, or that no entry point reaches, is a finding.
 2. **Scenario to test.** Each scenario has a test that would fail without it, at a level that proves it: a unit test with hand-built input does not prove what a command prints from a file. Name the scenario without such a test.
 3. **Seams.** For each contract a part changes (an exported function or type, a field and its unit, empty and null values, sort order, an error or exit code, a configuration key, a file format, a command) find every user in the other parts and in the existing code, and check that both sides agree. Test data that one side builds by hand while the other side produces it is where a disagreement hides.
-4. **Acceptance criteria.** Follow each AC of the list as a user checks it, from its entry point through the code, as a scenario. An AC the product does not meet, and one the code narrows or changes with no `By: user` entry of the log naming it, is a finding; its evidence names the AC id and quotes it. In a fix round, only the AC whose path runs through a changed file.
-5. **Outside the plan.** Behaviour no scenario or intent names; changed files no part lists (the `unplanned` group, when it holds code); a part whose files the range does not touch.
+4. **Acceptance criteria** (not with `--with-spec-conformance`). Follow each AC of the list as a user checks it, from its entry point through the code, as a scenario. An AC the product does not meet, and one the code narrows or changes with no `By: user` entry of the log naming it, is a finding; its evidence names the AC id and quotes it. In a fix round, only the AC whose path runs through a changed file.
+5. **Outside the plan.** Behaviour no part's tasks or the intent name; changed files no part lists (the `unplanned` group, when it holds code); a part whose files the range does not touch.
 
-Done when every scenario and every changed contract has a verdict.
+Done when every scenario and every changed contract has a verdict (with `--with-spec-conformance`, every scenario's test and every changed contract).
 
 ## 4. Append the findings
 
@@ -64,6 +68,7 @@ One call per problem that is not already in the log:
 ```
 
 - `--evidence` is the failure scenario: the scenario's input, what the product gives and what the scenario says. For a seam, put the finding where the wrong assumption is, and name the other side in the evidence (`src/parse.js returns cents; src/report.js:14 formats them as currency units`).
+- In a fix round, a problem in a file outside the fix scope (`groups.json` `files`) has evidence that starts with `Outside the fix scope:` (step 3), also when you reached it by following a contract from inside.
 - `--line` is where the fix goes. One finding per problem.
 
 Done when every problem has its line in the log.
