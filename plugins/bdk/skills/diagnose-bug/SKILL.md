@@ -115,7 +115,7 @@ files:
 
 Each task changes one thing; the first task's `Verified by:` names the test that reproduces the bug with the reproduction's exact input, so the implementer sees it red before the fix. `files` lists every file the tasks touch, tests included. The only acceptance scenario is the reproduction scenario, and no task only pins behaviour that already works (a scenario that passes today): the implementer must see every acceptance test red, and such a test cannot fail, so it would block the fix. A related defect gets no scenario and no task either, even when its test would fail today: it is named in `issue.md` and `diagnosis.md`, not fixed here.
 
-Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts`: exit 1 lists problems, fix them and run it again; exit 3 is an environment problem, pass it on and stop.
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md`: exit 1 lists problems, fix them and run it again; exit 3 is an environment problem, pass it on and stop.
 
 Done when `issue.md` holds the three sections, the issue exists on the tracker, and, unless too large, its part passes `bdk plan check`.
 

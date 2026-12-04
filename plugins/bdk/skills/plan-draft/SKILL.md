@@ -94,7 +94,7 @@ Done when every scenario (or, with `None.`, every AC id) is named in one part, e
 
 ## 5. Check
 
-Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts`. Exit 1 lists problems under `problems:`: fix each (split an oversized part, quote an id, remove an `isolation` key, break a dependency cycle, give a present scenario its own `Verified by:` line with the ending) and run it again. Exit 3 is an environment problem: pass it on and stop.
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md`. Exit 1 lists problems under `problems:`: fix each (split an oversized part, quote an id, remove an `isolation` key, break a dependency cycle, give a present scenario its own `Verified by:` line with the ending, give a scenario no part names to the part that makes it true, keep a scenario two parts name in one of them, write a `Scenario:` line exactly as the issue's `###` heading) and run it again. Exit 3 is an environment problem: pass it on and stop.
 
 Done when it exits 0 and its `parts:` rows show no part above seven eighths of its byte limit (otherwise step 3, then check again). Keep its `waves:` lines for the reply.
 

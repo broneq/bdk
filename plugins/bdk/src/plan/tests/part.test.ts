@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { countTasks, partId, readPart, readScenarios, readVerifiedBy } from "../domain/part.ts";
+import {
+  countTasks,
+  partId,
+  readIssueScenarios,
+  readPart,
+  readScenarios,
+  readVerifiedBy,
+} from "../domain/part.ts";
 
 // Part files, their measures and present scenarios (`docs/bdk/concepts/stages.md`).
 
@@ -184,6 +191,33 @@ describe("readScenarios", () => {
       { name: "Empty ledger", present: true },
       { name: "Count flag", present: false },
     ]);
+  });
+});
+
+describe("readIssueScenarios", () => {
+  it("reads the ### headings under ## Acceptance scenarios, outside code", () => {
+    const text = [
+      "## Proposal",
+      "### Intent",
+      "## Acceptance scenarios",
+      "",
+      "### Export skips void entries",
+      "- WHEN the ledger holds a void entry",
+      "- THEN the export skips it",
+      "#### Not a scenario",
+      "### Header row ###",
+      "```",
+      "### In code",
+      "```",
+      "## Key decisions",
+      "### D1: CSV",
+    ].join("\n");
+    expect(readIssueScenarios(text)).toEqual(["Export skips void entries", "Header row"]);
+  });
+
+  it("is empty for None. and undefined without the section", () => {
+    expect(readIssueScenarios("## Acceptance scenarios\n\nNone.\n")).toEqual([]);
+    expect(readIssueScenarios("## Proposal\n### Acceptance scenarios\n")).toBeUndefined();
   });
 });
 

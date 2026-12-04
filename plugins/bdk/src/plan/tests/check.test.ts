@@ -260,6 +260,85 @@ describe("checkPlan within a wave", () => {
   });
 });
 
+describe("checkPlan scenario coverage", () => {
+  const ISSUE = ".bdk/runs/x/issue.md";
+  const named = (...names: string[]) => ({
+    scenarios: names.map((name) => ({ name, present: false })),
+  });
+  const coverage = (parts: readonly Part[], names: readonly string[] | undefined) =>
+    checkPlan(parts, [], LIMITS, { path: ISSUE, names }).problems;
+
+  it("passes a plan that names each scenario of the issue in one part", () => {
+    expect(
+      coverage(
+        [part("01", named("Count flag")), part("02", named("Empty ledger", "Count flag (x)"))],
+        ["Count flag", "Empty ledger", "Count flag (x)"],
+      ),
+    ).toEqual([]);
+  });
+
+  it("reports a scenario of the issue that no part names, by its name", () => {
+    expect(coverage([part("01", named("Count flag"))], ["Count flag", "Void entries"])).toEqual([
+      {
+        check: "scenario-coverage",
+        parts: [],
+        message: `scenario "Void entries" of ${ISSUE} is named by no part`,
+      },
+    ]);
+  });
+
+  it("reports a part that names an unknown or renamed scenario, matching names exactly", () => {
+    expect(coverage([part("01", named("Count Flag"))], ["Count flag"])).toEqual([
+      {
+        check: "scenario-coverage",
+        parts: [],
+        message: `scenario "Count flag" of ${ISSUE} is named by no part`,
+      },
+      {
+        check: "scenario-coverage",
+        parts: ["01"],
+        message: `Scenario: Count Flag names no scenario of ${ISSUE}`,
+      },
+    ]);
+  });
+
+  it("reports a scenario two parts name, once, and a part naming it twice not at all", () => {
+    expect(
+      coverage(
+        [part("01", named("Count flag", "Count flag")), part("02", named("Count flag"))],
+        ["Count flag"],
+      ),
+    ).toEqual([
+      {
+        check: "scenario-coverage",
+        parts: ["01", "02"],
+        message:
+          'scenario "Count flag" is named by parts 01 and 02; it belongs to exactly one part',
+      },
+    ]);
+  });
+
+  it("passes an issue with None. and parts without scenarios, and keeps the waves", () => {
+    const checked = checkPlan([part("01")], [], LIMITS, { path: ISSUE, names: [] });
+    expect(checked.problems).toEqual([]);
+    expect(checked.waves).toEqual([{ wave: 1, parts: ["01"] }]);
+  });
+
+  it("reports an issue without the section", () => {
+    expect(coverage([part("01", named("Count flag"))], undefined)).toEqual([
+      {
+        check: "scenario-coverage",
+        parts: [],
+        message: `${ISSUE} has no ## Acceptance scenarios section`,
+      },
+    ]);
+  });
+
+  it("checks nothing of the scenarios without an issue", () => {
+    expect(checkPlan([part("01", named("Anything"))], [], LIMITS).problems).toEqual([]);
+  });
+});
+
 describe("PROBLEMS", () => {
   it("explains every check, in the order of CHECKS", () => {
     expect(Object.keys(PROBLEMS)).toEqual([...CHECKS]);

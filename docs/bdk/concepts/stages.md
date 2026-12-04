@@ -63,11 +63,11 @@ The execute lead builds the parts one at a time in your checkout, in plan order:
 **When you review a plan**, read each part file for:
 
 - `## Goal`: what works after the part, in one or two sentences.
-- `## Acceptance scenarios`: the scenarios of the issue the part makes true, each named by its heading (`- Scenario: Export skips void entries`). Each scenario belongs to exactly one part. A scenario the code already satisfies ends with ` (behaviour present)`: the part only adds its test, which passes at its first run.
+- `## Acceptance scenarios`: the scenarios of the issue the part makes true, each named by its heading (`- Scenario: Export skips void entries`). Each scenario belongs to exactly one part; `bdk plan check --issue` reports a scenario no part names, one two parts name, and a `Scenario:` line that names no heading of the issue as a `scenario-coverage` problem. Names match exactly: when the design renames a scenario, the plan follows. A scenario the code already satisfies ends with ` (behaviour present)`: the part only adds its test, which passes at its first run.
 - `## Tasks`: numbered contracts, each with the `File` it changes, the `Interface` it adds or changes, and what verifies it (`Verified by`). A task names real paths and signatures; it holds no code. Each present scenario has a `Verified by` line of its own that ends `; it passes at its first run, the behaviour is present`, so a task that tests several scenarios can hold several; `bdk plan check` reports a present scenario without one as a `present-scenario` problem.
 - The frontmatter: does `depends-on` name only parts whose output this one needs? Every extra edge adds a wave. A part has no other key: one that still holds `isolation` from an older plan is a `frontmatter` problem.
 
-`bdk plan check <dir>` prints the waves, a row per part with its size against the limits, and the problems it finds. What each problem means and what to do about it: [the problems of `bdk plan check`](/bdk/reference/cli#plan-check-problems).
+`bdk plan check <dir> --issue <issue.md>` prints the waves, a row per part with its size against the limits, and the problems it finds; without `--issue` (the fix parts of a review round, which cover findings, not scenarios) it skips the scenario check. What each problem means and what to do about it: [the problems of `bdk plan check`](/bdk/reference/cli#plan-check-problems).
 
 ## Execute
 
