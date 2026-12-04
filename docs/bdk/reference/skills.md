@@ -240,11 +240,11 @@ Reviews one group of changed files of a BDK review round - behaviour against the
 
 ## `/bdk:review-integration` {#review-integration}
 
-`/bdk:review-integration [<round-dir>] [--base <ref>] [--workdir <path>] [--change <path>|none] [--intent <file>]`
+`/bdk:review-integration [<round-dir>] [--base <ref>] [--workdir <path>] [--change <path>|none] [--intent <file>] [--with-spec-conformance]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Reviews a whole BDK Change top down after its group reviews - every spec scenario reached by the product and proven by a test, behaviour no scenario names, and the seams between plan parts (units, fields, empty values, error contracts) - and appends each problem to the round findings log with bdk findings add. Use when a review round or a user asks to check a Change or branch as a whole, whether it does what its spec says, or how its parts fit together.
+Reviews a whole BDK Change top down after its group reviews - every spec scenario reached by the product and proven by a test, behaviour no scenario names, and the seams between plan parts (units, fields, empty values, error contracts) - and appends each problem to the round findings log with bdk findings add; with --with-spec-conformance (a review round, whose spec-conformance traces each scenario and acceptance criterion) it checks only tests, seams and behaviour outside the plan. Use when a review round or a user asks to check a Change or branch as a whole, whether it does what its spec says, or how its parts fit together.
 
 ## `/bdk:review-round` {#review-round}
 
@@ -276,7 +276,7 @@ Configures a project for BDK in one run - detects the stack, how to start the pr
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks on the bdk:verifier agent that the product after a Change - its code and its E2E results - keeps the spec in the Change's issue (its local copy issue.md under .bdk/runs: acceptance scenarios, acceptance criteria and key decisions), that nothing a user can observe is missing from it, and that the diff left no ADR, module-map or glossary change behind (bdk arch check and bdk adr check at close); writes close/spec-conformance.md with a PASS or FAIL verdict; with --round it runs as a worker of a review round, writes the round's report and logs each problem as a finding the review loop fixes. Use when a Change is about to close, when /bdk:close checks its spec, when a review round checks the spec, or when asked whether the issue still matches what the product does.
+Checks on the bdk:verifier agent that the product after a Change - its code and its E2E results - keeps the spec in the Change's issue (its local copy issue.md under .bdk/runs: acceptance scenarios, acceptance criteria and key decisions), that nothing a user can observe is missing from it, and that the diff left no ADR, module-map or glossary change behind (bdk arch check and bdk adr check at close); writes close/spec-conformance.md with a PASS or FAIL verdict, carrying the scenario and AC trace of the last review round over when nothing changed after it and its check passed; with --round it runs as a worker of a review round, writes the round's report and logs each problem as a finding the review loop fixes. Use when a Change is about to close, when /bdk:close checks its spec, when a review round checks the spec, or when asked whether the issue still matches what the product does.
 
 ## `/bdk:triage` {#triage}
 

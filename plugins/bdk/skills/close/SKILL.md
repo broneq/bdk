@@ -49,7 +49,7 @@ A close broken off after its pull request resumes at the ADRs: the pushed commit
 3. `git rev-parse HEAD` and `git rev-parse origin/<branch>` print the same commit.
 4. `gh pr view <branch> --json url,state` prints an open pull request.
 
-All four hold: go to step 6 with its URL. Otherwise go to step 3: the spec is checked again even when an earlier report passed, since the code may have changed since, and the verifier carries the earlier IDs over. A step whose result exists is not redone: the push finds the branch up to date, step 5 reuses an open pull request.
+All four hold: go to step 6 with its URL. Otherwise go to step 3: the spec is checked again even when an earlier report passed, since the code may have changed since, and the verifier carries the earlier IDs over. When no commit, issue or scope-log change landed after the last review round and that round's spec check passed, the verifier carries the round's scenario and AC trace over and checks only the E2E results and the living-documentation checks (ADR-0015), so the step is short. A step whose result exists is not redone: the push finds the branch up to date, step 5 reuses an open pull request.
 
 Done when you know the step to start at.
 

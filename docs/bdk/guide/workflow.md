@@ -63,7 +63,7 @@ A part that still fails after `policy.budgets.part-attempts` runs (3, the last o
 A review round runs in parallel:
 
 - reviewers read the diff, group by group, and an integration reviewer reads it as a whole;
-- a verifier checks that the issue describes what the product does, the same check close runs (`/bdk:spec-conformance`), so a gap between the spec and the product is fixed in the review instead of stopping the close;
+- a verifier checks that the issue describes what the product does, the same check close runs (`/bdk:spec-conformance`), so a gap between the spec and the product is fixed in the review instead of stopping the close, and a close after a passing round with nothing changed since does not repeat it;
 - your test, lint and build commands run;
 - the [E2E check](/bdk/concepts/e2e) starts your product and uses every user process the proposal adds or changes as a user would: the main path, its variants and at least one path that tries to break it.
 
