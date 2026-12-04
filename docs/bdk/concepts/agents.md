@@ -69,6 +69,7 @@ flowchart TB
 | `/bdk:diagnose-bug` | author | main thread | fix Change, `R/debug/*.md` | bug report, product, code |
 | `/bdk:commit` | tool | main thread | git commits | diff, commit convention |
 | `/bdk:adr` | tool | main thread | one ADR file | design decision or text |
+| `/bdk:glossary` | author | main thread | the glossary at `docs.glossary` | settled terms, the glossary, code |
 
 The model and effort of each agent can be overridden with `models.<role>.model` and `models.<role>.effort`, where the role is the agent's name (`lead`, `explorer`, `designer`, `planner`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `e2e-tester`, `judge`, `analyst`); every stage that starts the agent passes them, so `models.verifier` sets the verifier of `/bdk:design`, `/bdk:plan`, every review round and `/bdk:close` alike. See [CLI, configuration and hooks](./cli-config-hooks.md#configuration-bdk-settings-yaml).
 
@@ -80,6 +81,10 @@ Both run in the main thread without a BDK configuration, and both follow your pr
 
 - `/bdk:commit` writes the message in the first convention it finds: a commitlint configuration, the commit section of `CONTRIBUTING.md`, then the subjects of the last 20 commits; Conventional Commits otherwise. It adds no `Co-Authored-By`, tool or agent line unless that convention shows one. It commits exactly what is staged; with nothing staged, it stages by path the changes and the new files they use, never with `git add -A` or `git add .`, leaves out files that look like secrets or local artefacts (`.env*`, keys, logs, build output) and lists them, and splits unrelated changes into one commit each. It never passes `--no-verify`, never amends unless asked and never pushes; a hook that rejects for a reason other than the message stops it with the hook's output.
 - `/bdk:adr` writes one record in your ADR directory and format (an `.adr-dir` file, `docs/adr/` and the other usual homes), MADR under `docs/adr/` when the project has none, numbered one above the highest. It takes a free-form decision or a decision `D<N>` of a Change's `design.md`, gives every option its pros and cons, and when the new record replaces an accepted one, changes only that record's status to superseded. It commits nothing.
+
+## The glossary `/bdk:glossary`
+
+`/bdk:glossary` keeps your project's domain glossary at the path [`docs.glossary`](/bdk/reference/settings#docs-glossary) names: a `GLOSSARY.md` for one context, or a `GLOSSARY-MAP.md` that lists the glossary of each context. It records the terms a conversation settled, each in bold with a definition of one or two sentences and the words to avoid under `_Avoid_`, and only domain terms: a general programming concept or an implementation detail (a file, a cache, a retry) stays out. It creates the file only when the first term is settled. Before it writes, it calls out a term used against the glossary: an avoided word, a defined term used in another meaning, a new name for a defined concept, or a statement the code contradicts. It asks you about each conflict; when it cannot ask, it leaves the conflicting entry as it is, writes new terms in the glossary's words and reports the conflict as an open question. It commits nothing. The format follows Matt Pocock's `domain-modeling` skill ([ADR-0028](../../adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md)).
 
 ## Compose your own
 
@@ -95,3 +100,4 @@ Every block runs alone, so a team can change the flow without changing BDK:
 - `plugins/bdk/agents/*.md` (frontmatter `model`, `skills`, `tools`)
 - `plugins/bdk/skills/*/SKILL.md` (step 0 of each block)
 - `plugins/bdk/skills/{commit,adr}/SKILL.md`
+- `plugins/bdk/skills/glossary/SKILL.md`, `plugins/bdk/skills/glossary/references/glossary-format.md`
