@@ -38,6 +38,10 @@ export const SLICES: Readonly<
     imports: ["config"],
     why: "bdk rules for reads languages and the rules entries with their layers through loadConfig, a config use case",
   },
+  tracker: {
+    imports: ["config"],
+    why: "bdk tracker reads tracker.kind and tracker.address through loadConfig, a config use case",
+  },
   run: {
     imports: ["findings"],
     why: "bdk run status folds the last review round through listFindings, a findings use case",
@@ -53,6 +57,10 @@ export const SHARED: Readonly<
     why: "routing, help, flags, output, errors and exit codes of every command",
   },
   fs: { admitted: "os-boundary", why: "file system" },
+  gh: {
+    admitted: "os-boundary",
+    why: "child processes: the GitHub CLI, which holds the credential",
+  },
   git: { admitted: "os-boundary", why: "child processes: the git executable" },
   stdin: { admitted: "os-boundary", why: "standard input, read for an explicit - argument" },
 };

@@ -20,6 +20,7 @@ Command groups:
   plan         Check the plan parts of a Change
   rules        The rules a role reads for its stage and files
   run          State of an autopilot run
+  tracker      Read and write the change's issue on GitHub with few calls
 
 Flags:
   --help, -h  Show help
@@ -695,6 +696,136 @@ Flags:
   --help, -h  Show help
   --version   Print the bdk version
   --json      Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+## `bdk tracker` {#tracker}
+
+```text
+Usage: bdk tracker <verb> [arguments] [flags]
+
+Read and write the change's issue on GitHub with few calls
+
+Commands:
+  create  Create the change's issue and its local copy, in one call
+  fetch   Read the change's issue into the run's local copy, in one call
+  sync    Write a stage boundary to the change's issue: the edited body, a comment and the state, in one read and one write
+  split   Create the sub-issues of the change's issue with their blocked-by relations, in one read and at most two writes
+  states  The state of several issues, in one call
+
+Flags:
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
+
+Run bdk tracker <verb> --help for the arguments and flags of a command.
+```
+
+### `bdk tracker create` {#tracker-create}
+
+```text
+Usage: bdk tracker create [flags]
+
+Create the change's issue and its local copy, in one call
+
+Flags:
+  --title <value>      The issue's title
+  --body-file <value>  The file holding the issue's body
+  --run <value>        The run's directory name under .bdk/runs/, where the local copy of the issue lives
+  --help, -h           Show help
+  --version            Print the bdk version
+  --json               Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk tracker fetch` {#tracker-fetch}
+
+```text
+Usage: bdk tracker fetch <issue> [flags]
+
+Read the change's issue into the run's local copy, in one call
+
+Arguments:
+  <issue>  42, #42, owner/repo#42 or an issue URL; a bare number is an issue of tracker.address
+
+Flags:
+  --run <value>  The run's directory name under .bdk/runs/, where the local copy of the issue lives
+  --help, -h     Show help
+  --version      Print the bdk version
+  --json         Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk tracker sync` {#tracker-sync}
+
+```text
+Usage: bdk tracker sync [flags]
+
+Write a stage boundary to the change's issue: the edited body, a comment and the state, in one read and one write
+
+Flags:
+  --run <value>           The run's directory name under .bdk/runs/, where the local copy of the issue lives
+  --comment-file <value>  The file holding a comment to add, such as a gate summary
+  --state <value>         open or closed; closing the last open sub-issue of a parent closes the parent too
+  --help, -h              Show help
+  --version               Print the bdk version
+  --json                  Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk tracker split` {#tracker-split}
+
+```text
+Usage: bdk tracker split [flags]
+
+Create the sub-issues of the change's issue with their blocked-by relations, in one read and at most two writes
+
+Flags:
+  --run <value>   The run's directory name under .bdk/runs/, where the local copy of the issue lives
+  --file <value>  JSON {"sub-issues": [{"key", "title", "body" or "body-file", "blocked-by": [keys]}]}; a sub-issue with the same title is not created again
+  --help, -h      Show help
+  --version       Print the bdk version
+  --json          Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk tracker states` {#tracker-states}
+
+```text
+Usage: bdk tracker states [flags]
+
+The state of several issues, in one call
+
+Flags:
+  --issue <value>  An issue reference; repeat for each issue (repeatable)
+  --help, -h       Show help
+  --version        Print the bdk version
+  --json           Print the result as one JSON document
 
 Exit codes:
   0  success

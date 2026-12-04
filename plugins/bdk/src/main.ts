@@ -14,9 +14,11 @@ import { openspecGroup } from "./openspec/index.ts";
 import { planGroup } from "./plan/index.ts";
 import { rulesGroup } from "./rules/index.ts";
 import { runGroup } from "./run/index.ts";
+import { trackerGroup } from "./tracker/index.ts";
 import { run } from "./shared/cli/index.ts";
 import type { Group } from "./shared/cli/index.ts";
 import { files } from "./shared/fs/index.ts";
+import { gh } from "./shared/gh/index.ts";
 import { git } from "./shared/git/index.ts";
 import { readStdin } from "./shared/stdin/index.ts";
 
@@ -37,6 +39,11 @@ const GROUPS: readonly Group[] = [
   gitGroup({ ...deps, git: (cwd, args) => git(cwd, args) }),
   planGroup(deps),
   hooksGroup({ ...deps, stdin: readStdin }),
+  trackerGroup({
+    ...deps,
+    gh: (cwd, args, input) => gh(cwd, args, input),
+    git: (cwd, args) => git(cwd, args),
+  }),
   // The bundle is `<plugin root>/dist/bdk.mjs`, so the plugin root is its parent directory.
   openspecGroup({
     files,

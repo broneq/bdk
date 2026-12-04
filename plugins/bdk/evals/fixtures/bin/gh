@@ -6,7 +6,10 @@
 // .git/bdk-eval/prs/<n>.json, `gh repo view` and `gh api user` with fixed answers, and records
 // `gh api repos/<o>/<r>/pulls/<n>/reviews -X POST --input <file>` in .git/bdk-eval/reviews/,
 // answers `gh api graphql` for the reviews and review threads of those recorded reviews and
-// records `resolveReviewThread` in .git/bdk-eval/resolved.json, and never reaches the network. A run cannot execute files outside its workspace, so the
+// records `resolveReviewThread` in .git/bdk-eval/resolved.json, answers the `bdk tracker` calls
+// (`gh api graphql --input -` with the BdkTrackerIssue, BdkTrackerStates and BdkTrackerWrite
+// operations, `gh api repos/<o>/<r>/issues --method POST --input -`) from and into
+// .git/bdk-eval/issues/, and never reaches the network. A run cannot execute files outside its workspace, so the
 // scaffold copies this script to .git/bdk-eval/bin/gh and the eval command puts that relative
 // directory first on PATH (evals/README.md).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -244,6 +247,16 @@ function reviewThreads(number) {
  * or `threadId`), from the recorded reviews.
  */
 function graphql(rest) {
+  if (rest[0] === "--input" && rest.length === 2) {
+    let body;
+    try {
+      body = JSON.parse(readInputFile(rest[1]));
+    } catch {
+      fail("gh: Problems parsing JSON (HTTP 400)");
+    }
+    if (trackerGraphql(body.query ?? "", body.variables ?? {})) return;
+    fail("offline gh stand-in: gh api graphql --input answers only the bdk tracker operations");
+  }
   const variables = {};
   for (let i = 0; i < rest.length; i += 1) {
     const flag = rest[i];
@@ -302,6 +315,244 @@ function graphql(rest) {
   );
 }
 
+// --- bdk tracker: issues with sub-issues, blocked-by relations and comments ----------------------
+// An issue record in .git/bdk-eval/issues/<n>.json may hold, besides number, title, body, state
+// and url: `parent` (a number), `blockedBy` (numbers) and `comments`
+// ([{ author: { login }, body, createdAt, url }]). Node ids are `I_<n>`, comment ids `IC_<n>_<k>`.
+
+function issueFile(number) {
+  return join(store, "issues", `${number}.json`);
+}
+
+function readIssue(number) {
+  const file = issueFile(number);
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;
+}
+
+function writeIssue(issue) {
+  mkdirSync(join(store, "issues"), { recursive: true });
+  writeFileSync(issueFile(issue.number), `${JSON.stringify(issue, null, 2)}\n`);
+}
+
+function allIssues() {
+  const dir = join(store, "issues");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => /^\d+\.json$/.test(name))
+    .map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")))
+    .sort((a, b) => a.number - b.number);
+}
+
+function nodeNumber(id) {
+  const number = /^I_(\d+)$/.exec(id ?? "")?.[1];
+  if (number === undefined || readIssue(number) === undefined) {
+    throw new Error(`Could not resolve to a node with the global id of '${id ?? ""}'`);
+  }
+  return Number(number);
+}
+
+function issueUrl(repo, number) {
+  return `https://github.com/${repo}/issues/${number}`;
+}
+
+function linked(issue, repo) {
+  return {
+    id: `I_${issue.number}`,
+    number: issue.number,
+    title: issue.title,
+    state: issue.state,
+    url: issue.url ?? issueUrl(repo, issue.number),
+    repository: { nameWithOwner: repo },
+  };
+}
+
+function subIssuesOf(number) {
+  return allIssues().filter((issue) => issue.parent === number);
+}
+
+function issueNode(issue, repo) {
+  const parent = issue.parent === undefined ? undefined : readIssue(issue.parent);
+  return {
+    ...linked(issue, repo),
+    repository: { id: `R_${repo}`, nameWithOwner: repo },
+    body: issue.body ?? "",
+    parent:
+      parent === undefined
+        ? null
+        : {
+            ...linked(parent, repo),
+            subIssues: {
+              nodes: subIssuesOf(parent.number).map((sub) => ({
+                number: sub.number,
+                state: sub.state,
+                repository: { nameWithOwner: repo },
+              })),
+            },
+          },
+    subIssues: {
+      nodes: subIssuesOf(issue.number).map((sub) => ({
+        ...linked(sub, repo),
+        blockedBy: {
+          nodes: (sub.blockedBy ?? []).map((number) => ({
+            number,
+            repository: { nameWithOwner: repo },
+          })),
+        },
+      })),
+    },
+    blockedBy: {
+      nodes: (issue.blockedBy ?? [])
+        .map(readIssue)
+        .filter(Boolean)
+        .map((b) => linked(b, repo)),
+    },
+    comments: { nodes: issue.comments ?? [] },
+  };
+}
+
+const WRITES = {
+  createIssue(input) {
+    const repo = /^R_(.+)$/.exec(input.repositoryId ?? "")?.[1];
+    if (repo === undefined)
+      throw new Error(`Could not resolve to a node with the global id of '${input.repositoryId}'`);
+    if (!input.title) throw new Error("title can't be blank");
+    const number = allIssues().reduce((max, issue) => Math.max(max, issue.number), 0) + 1;
+    const issue = {
+      number,
+      title: input.title,
+      body: input.body ?? "",
+      state: "OPEN",
+      url: issueUrl(repo, number),
+      ...(input.parentIssueId === undefined ? {} : { parent: nodeNumber(input.parentIssueId) }),
+    };
+    writeIssue(issue);
+    return { issue: { ...linked(issue, repo) } };
+  },
+  updateIssue(input) {
+    const issue = readIssue(nodeNumber(input.id));
+    writeIssue({ ...issue, ...(input.body === undefined ? {} : { body: input.body }) });
+    return { issue: { id: input.id } };
+  },
+  addComment(input) {
+    const issue = readIssue(nodeNumber(input.subjectId));
+    const comments = issue.comments ?? [];
+    const url = `${issue.url}#issuecomment-${issue.number}${comments.length + 1}`;
+    comments.push({
+      author: { login: LOGIN },
+      body: input.body,
+      createdAt: "2026-01-01T00:00:00Z",
+      url,
+    });
+    writeIssue({ ...issue, comments });
+    return { commentEdge: { node: { url } } };
+  },
+  closeIssue(input) {
+    const issue = readIssue(nodeNumber(input.issueId));
+    writeIssue({ ...issue, state: "CLOSED" });
+    return { issue: { id: input.issueId, state: "CLOSED" } };
+  },
+  reopenIssue(input) {
+    const issue = readIssue(nodeNumber(input.issueId));
+    writeIssue({ ...issue, state: "OPEN" });
+    return { issue: { id: input.issueId, state: "OPEN" } };
+  },
+  addBlockedBy(input) {
+    const issue = readIssue(nodeNumber(input.issueId));
+    const blocker = nodeNumber(input.blockingIssueId);
+    const blockedBy = issue.blockedBy ?? [];
+    if (!blockedBy.includes(blocker)) blockedBy.push(blocker);
+    writeIssue({ ...issue, blockedBy });
+    return { issue: { id: input.issueId } };
+  },
+};
+
+/** The bdk tracker GraphQL operations; prints GitHub's answer and returns true when it is one. */
+function trackerGraphql(query, variables) {
+  const operation = /^\s*(?:query|mutation)\s+(BdkTracker\w+)/.exec(query)?.[1];
+  if (operation === undefined) return false;
+  const answer = (data, errors = []) => {
+    process.stdout.write(`${JSON.stringify(errors.length > 0 ? { data, errors } : { data })}\n`);
+    if (errors.length > 0) {
+      process.stderr.write(`GraphQL: ${errors.map((error) => error.message).join(", ")}\n`);
+      process.exit(1);
+    }
+  };
+  if (operation === "BdkTrackerIssue") {
+    const repo = `${variables.owner}/${variables.name}`;
+    const issue = readIssue(variables.number);
+    if (issue === undefined) {
+      answer({ repository: { issue: null } }, [
+        { message: `Could not resolve to an Issue with the number of ${variables.number}.` },
+      ]);
+      return true;
+    }
+    answer({ repository: { issue: issueNode(issue, repo) } });
+    return true;
+  }
+  if (operation === "BdkTrackerStates") {
+    const data = {};
+    const errors = [];
+    for (const [, alias, owner, name, number] of query.matchAll(
+      /(\w+): repository\(owner: \$(\w+), name: \$(\w+)\) \{ issue\(number: \$(\w+)\)/g,
+    )) {
+      const issue = readIssue(variables[number]);
+      if (issue === undefined) {
+        errors.push({
+          message: `Could not resolve to an Issue with the number of ${variables[number]}.`,
+        });
+      }
+      const repo = `${variables[owner]}/${variables[name]}`;
+      data[alias] = { issue: issue === undefined ? null : linked(issue, repo) };
+    }
+    answer(data, errors);
+    return true;
+  }
+  if (operation === "BdkTrackerWrite") {
+    const data = {};
+    const errors = [];
+    // GitHub runs the fields of a mutation one after another and keeps what succeeded.
+    for (const [, alias, name, variable] of query.matchAll(/(\w+): (\w+)\(input: \$(\w+)\)/g)) {
+      const write = WRITES[name];
+      if (write === undefined) fail(`offline gh stand-in: unsupported mutation ${name}`);
+      try {
+        data[alias] = write(variables[variable] ?? {});
+      } catch (error) {
+        data[alias] = null;
+        errors.push({ message: error.message, path: [alias] });
+      }
+    }
+    answer(data, errors);
+    return true;
+  }
+  fail(`offline gh stand-in: unsupported operation ${operation}`);
+}
+
+/** `gh api repos/<o>/<r>/issues --method POST --input -`: creates an issue the REST way. */
+function restCreateIssue(repo, payload) {
+  if (typeof payload?.title !== "string" || payload.title === "") {
+    fail("gh: Validation Failed (HTTP 422: Unprocessable Entity)");
+  }
+  const number = allIssues().reduce((max, issue) => Math.max(max, issue.number), 0) + 1;
+  const issue = {
+    number,
+    title: payload.title,
+    body: payload.body ?? "",
+    state: "OPEN",
+    url: issueUrl(repo, number),
+  };
+  writeIssue(issue);
+  process.stdout.write(
+    `${JSON.stringify({ number, node_id: `I_${number}`, title: issue.title, body: issue.body, state: "open", html_url: issue.url })}\n`,
+  );
+}
+
+function readInputFile(path) {
+  if (path === "-") return readFileSync(0, "utf8");
+  const full = resolve(process.cwd(), path);
+  if (!existsSync(full)) fail(`open ${path}: no such file or directory`);
+  return readFileSync(full, "utf8");
+}
+
 function api(rest) {
   if (rest[0] === "graphql") {
     graphql(rest.slice(1));
@@ -313,10 +564,21 @@ function api(rest) {
     process.stdout.write(`${JSON.stringify({ login: LOGIN })}\n`);
     return;
   }
+  const issues = /^\/?repos\/([^/]+\/[^/]+)\/issues$/.exec(endpoint);
+  if (issues !== null && flags["--method"]?.toUpperCase() === "POST" && flags["--input"]) {
+    let payload;
+    try {
+      payload = JSON.parse(readInputFile(flags["--input"]));
+    } catch {
+      fail("gh: Problems parsing JSON (HTTP 422: Unprocessable Entity)");
+    }
+    restCreateIssue(issues[1], payload);
+    return;
+  }
   const review = /^\/?repos\/[^/]+\/[^/]+\/pulls\/(\d+)\/reviews$/.exec(endpoint);
   if (review === null || flags["--method"]?.toUpperCase() !== "POST" || !flags["--input"]) {
     fail(
-      `offline gh stand-in: only "gh api user", "gh api graphql" and "gh api repos/<owner>/<repo>/pulls/<n>/reviews -X POST --input <file>" are available in eval runs, not "gh api ${rest.join(" ")}"`,
+      `offline gh stand-in: only "gh api user", "gh api graphql", "gh api repos/<owner>/<repo>/issues --method POST --input <file>" and "gh api repos/<owner>/<repo>/pulls/<n>/reviews -X POST --input <file>" are available in eval runs, not "gh api ${rest.join(" ")}"`,
     );
   }
   const number = Number(review[1]);
