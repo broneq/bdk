@@ -15,7 +15,7 @@ import { hooksGroup } from "./hooks/index.ts";
 import { planGroup } from "./plan/index.ts";
 import { rulesGroup } from "./rules/index.ts";
 import { runGroup } from "./run/index.ts";
-import { trackerGroup } from "./tracker/index.ts";
+import { states, trackerGroup } from "./tracker/index.ts";
 import { run } from "./shared/cli/index.ts";
 import type { Group } from "./shared/cli/index.ts";
 import { files } from "./shared/fs/index.ts";
@@ -28,6 +28,12 @@ declare const __BDK_VERSION__: string;
 
 /** What the slices need from the OS; each slice's group factory takes the fields it uses. */
 const deps = { files, cwd: process.cwd(), home: homedir(), env: process.env };
+
+const trackerDeps = {
+  ...deps,
+  gh: (cwd: string, args: readonly string[], input?: string) => gh(cwd, args, input),
+  git: (cwd: string, args: readonly string[]) => git(cwd, args),
+};
 
 // The bundle is `<plugin root>/dist/bdk.mjs`, so the plugin root is its parent directory.
 const pluginRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -44,12 +50,12 @@ const GROUPS: readonly Group[] = [
   gitGroup({ ...deps, git: (cwd, args) => git(cwd, args) }),
   planGroup(deps),
   hooksGroup({ ...deps, stdin: readStdin }),
-  trackerGroup({
+  trackerGroup(trackerDeps),
+  adrGroup({
     ...deps,
-    gh: (cwd, args, input) => gh(cwd, args, input),
-    git: (cwd, args) => git(cwd, args),
+    moduleNames: () => moduleNames(deps),
+    issueStates: (refs) => states(trackerDeps, { issues: refs }).issues.map((each) => each.state),
   }),
-  adrGroup({ ...deps, moduleNames: () => moduleNames(deps) }),
 ];
 
 process.exitCode = await run({

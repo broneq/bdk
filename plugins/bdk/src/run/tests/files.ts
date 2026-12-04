@@ -36,5 +36,8 @@ export function memoryFiles(tree: Readonly<Record<string, string>>): Files & {
     appendText(path) {
       throw new Error(`bdk run status appended to ${path}`);
     },
+    remove(path) {
+      throw new Error(`bdk run status removed ${path}`);
+    },
   };
 }

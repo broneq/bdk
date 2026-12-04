@@ -4,7 +4,7 @@
 import { loadConfig } from "../../config/index.ts";
 import type { ConfigDeps } from "../../config/index.ts";
 import { CliError } from "../../shared/cli/index.ts";
-import { readAdr } from "../domain/record.ts";
+import { isAdr, readAdr, refNumber } from "../domain/record.ts";
 import type { Adr, Unreadable } from "../domain/record.ts";
 import { readRecords } from "../store/records.ts";
 import type { Layout } from "../store/records.ts";
@@ -15,6 +15,11 @@ export interface AdrDeps extends ConfigDeps {
    * slice's reader here; without it the module check is skipped.
    */
   readonly moduleNames?: (() => readonly string[] | null) | undefined;
+  /**
+   * The state of each issue, in the order of `refs`. `main.ts` wires the tracker slice's reader
+   * here; without it `bdk adr status --issue` cannot read the states of a record's other issues.
+   */
+  readonly issueStates?: ((refs: readonly string[]) => readonly ("open" | "closed")[]) | undefined;
 }
 
 export interface AdrSettings {
@@ -59,4 +64,28 @@ export function loadAdrs(deps: ConfigDeps): Loaded {
     records: found.sources.map(readAdr).sort((a, b) => a.number - b.number),
     misplaced: found.misplaced,
   };
+}
+
+/** The readable record `ref` names; a usage or environment error otherwise. */
+export function findRecord(loaded: Loaded, ref: string, help: string): Adr {
+  const number = refNumber(ref);
+  if (number === undefined) {
+    throw new CliError("usage/invalid-argument", `${ref} names no ADR; write ADR-NNNN`, help);
+  }
+  const record = loaded.records.find((each) => each.number === number);
+  if (record === undefined) {
+    throw new CliError(
+      "env/adr-missing",
+      `no ADR numbered ${String(number)} under ${loaded.dir}`,
+      "Pass the ID of a record the index lists.",
+    );
+  }
+  if (!isAdr(record)) {
+    throw new CliError(
+      "env/adr-invalid",
+      `${record.file}: ${record.problems.join("; ")}`,
+      "Fix its frontmatter; bdk adr check lists every problem.",
+    );
+  }
+  return record;
 }

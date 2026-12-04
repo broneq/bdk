@@ -1,8 +1,8 @@
 ---
 name: design-draft
-description: 'Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal and the code map - approaches with diagrams and self-critique, questions to the user through a Lavish page or AskUserQuestion (or decided and recorded by policy), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.'
+description: 'Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal and the code map - approaches with diagrams and self-critique, questions to the user through a Lavish page or AskUserQuestion (or decided and recorded by policy), the living-documentation changes (proposed ADRs written with /bdk:adr, module map and glossary changes), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.'
 argument-hint: "[change-name] [what to focus on]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Bash(rm .bdk/runs/*/design/split.json) Read Grep Glob Write Edit Agent SendMessage ToolSearch AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Bash(rm .bdk/runs/*/design/split.json) Read Grep Glob Write Edit Skill Agent SendMessage ToolSearch AskUserQuestion
 ---
 
 Current BDK configuration of this project:
@@ -15,7 +15,7 @@ Arguments: $ARGUMENTS
 
 When the block above says "BDK not configured: run /bdk:setup", stop: reply with that line and write nothing.
 
-You write the `## Acceptance scenarios` and `## Key decisions` of the Change's issue body `.bdk/runs/<change>/issue.md`, the `## Proposal` edits a scope answer needs, the entries you append to `scope-log.md`, a proposed split (`design/split.json` and its body files), the intent page `.bdk/runs/<change>/design/intent.html`, and your Lavish pages, nothing else: no code, no plan parts, no other run files, nothing to the tracker (the design gate syncs the issue). Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish commands too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
+You write the `## Acceptance scenarios` and `## Key decisions` of the Change's issue body `.bdk/runs/<change>/issue.md`, the `## Proposal` edits a scope answer needs, the entries you append to `scope-log.md`, a proposed split (`design/split.json` and its body files), the intent page `.bdk/runs/<change>/design/intent.html`, your Lavish pages, and the `proposed` ADRs of step 6 (through `/bdk:adr`, removed with `bdk adr reject`), nothing else: no code, no module map or glossary edit (the plan puts those into the part that makes them true), no plan parts, no other run files, nothing to the tracker (the design gate syncs the issue and accepts the ADRs). Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish commands too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
 
 ## 0. Run on the designer
 
@@ -40,7 +40,7 @@ Note `policy.questions` from the configuration above (`stop` when absent). Text 
 
 ## 2. Ground in the code
 
-Read `issue.md` (the `### Intent` and `### Acceptance` of its `## Proposal` are the reference: every AC is answered, and only the user changes one), `scope-log.md`, `source/issue.md` when present, and `explore/index.md` when present, then the `explore/` files whose question you need (the map `explore/design.md`, the recon `explore/propose-recon.md`; without an index, every file of `explore/`), and the project's rules: `CLAUDE.md` at the root and `.claude/rules/*.md`, each when present. Read, when they exist, the ADR index at `docs.adr.index` of the configuration above and the ADRs that bind the paths the change touches, the glossary at `docs.glossary` and the architecture doc at `docs.architecture`. Every recommendation follows them, and step 4 checks the user's answers against them. Without the map, read the code the proposal touches yourself (its nouns, their callers one level out, their tests) before anything else. Every claim you later make about the code comes from a file and line you read; the verifier checks each one.
+Read `issue.md` (the `### Intent` and `### Acceptance` of its `## Proposal` are the reference: every AC is answered, and only the user changes one), `scope-log.md`, `source/issue.md` when present, and `explore/index.md` when present, then the `explore/` files whose question you need (the map `explore/design.md`, the recon `explore/propose-recon.md`; without an index, every file of `explore/`), and the project's rules: `CLAUDE.md` at the root and `.claude/rules/*.md`, each when present. Read, when they exist, the ADR index at `docs.adr.index` of the configuration above and the ADRs that bind the paths the change touches (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <path> --files <path> ...` prints them), the glossary at `docs.glossary` and the module map of the architecture doc at `docs.architecture` (its `yaml bdk-architecture` block). Every recommendation follows them, and step 4 checks the user's answers against them. Without the map, read the code the proposal touches yourself (its nouns, their callers one level out, their tests) before anything else. Every claim you later make about the code comes from a file and line you read; the verifier checks each one.
 
 Read the files with Read, not with `cat`. Then run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage design`, without files, as a Bash command of its own: it prints the design rules of the BDK pack and of the project, each under its id. Each rule is a constraint on the design. When a rule and the proposal pull apart, the departure is an open decision (step 3).
 
@@ -104,7 +104,23 @@ Write `## Key decisions` into `issue.md`, after the scenarios, the same way:
 - A small Mermaid diagram under the decision whose flow or structure prose leaves ambiguous, edges labelled.
 - `### Risks` from the self-critique of [approaches](references/approaches.md): at least a bottleneck, a failure mode or operational risk, a hidden cost, an assumption the user did not confirm, each `- [risk] -> mitigation`.
 - The decisions name the modules, interfaces and data they add or change; the code they build on is in the map. No code. Only decisions a reviewer must know: detail that decides nothing stays out of the issue.
+- `### Living documentation`, after the decisions (and before `### Acceptance`), as the next section says.
 - With `None.` as the scenarios, a last `### Acceptance` naming each AC id and the decision or module that meets it.
+
+**Living documentation.** The design proposes what the change does to the project's ADRs, module map and glossary; the user accepts it with the design at the gate. One bullet per change, or `- None.` when there is none:
+
+```markdown
+### Living documentation
+- ADR: ADR-0012 Store the ledger as JSON lines (proposed, docs/adr/ledger/0012-json-lines.md), from D2
+- Module map: add `export` (path `src/export`, "Writes the ledger as CSV", uses `ledger`) to docs/architecture.md
+- Glossary: add **Void entry**: an entry kept in the ledger but left out of totals and exports. _Avoid_: cancelled entry
+```
+
+- **ADR** for each decision that meets the bar of `/bdk:adr`: hard to reverse, surprising without context, the result of a real trade-off. Call the Skill tool with `bdk:adr` and the arguments `Decision of the design stage, status proposed, no issues (the design gate sets them), governs <the path globs it binds>: <the problem, the options with why each lost, the choice>`. Name the ADR it reports. A decision that only follows an ADR in force cites it and needs none; one that reverses an ADR in force supersedes it, and the bullet names both.
+- **Module map** for each module the change adds, removes, renames or moves, and each change of a module's responsibility or of the modules it uses: the entry as the map will hold it (id, path, responsibility, uses). A new directory where the map's `sources` (or the directories beside its modules) expect a module is a new module: `bdk arch check` fails on a directory no module holds. Without a module map, a change that adds a module proposes the doc at `docs.architecture`.
+- **Glossary** for each domain term the change introduces, renames or gives a new meaning, in the format of `/bdk:glossary` (the term, one sentence, `_Avoid_:` words); a term used against the glossary is an open decision (step 3), not a bullet.
+
+The ADRs are written now, as `proposed`; the map and glossary changes are only proposed here: the plan gives each to the part that makes it true.
 
 **A split.** When the change is too large for one pull request (more than one reviewable pull request's worth, or deliverables that can land apart), propose a split; the user decides at the design gate. Add a decision `### D<n>: Split into sub-issues` naming each piece (its key, title, AC ids and the pieces it waits for) and why; under `## Acceptance scenarios` write only `Split into sub-issues.`; every AC goes to a piece. Write `design/split.json`, each `key` matching `^[a-z0-9-]+$`, `body-file` relative to it:
 
@@ -151,12 +167,12 @@ Called with `<change> intent page` by the design gate: the scope changed after p
 
 ## Fix after a failed verification
 
-Read the latest `verify-N.md`. For each `Must address` item, change the scenarios, the key decisions or the split files so the defect is gone: read the code the evidence names before you change a claim about it. For each `Should consider` item, fix it or keep a one-line reason to leave it. Ask the user (step 4) only when a fix changes a decision the user took; under `decide-and-record`, record the new answer instead.
+Read the latest `verify-N.md`. For each `Must address` item, change the scenarios, the key decisions, `### Living documentation`, a proposed ADR or the split files so the defect is gone: read the code the evidence names before you change a claim about it. For each `Should consider` item, fix it or keep a one-line reason to leave it. Ask the user (step 4) only when a fix changes a decision the user took; under `decide-and-record`, record the new answer instead.
 
 Change only what the items need. Reply with the IDs fixed and the IDs left, each left one with its reason.
 
 ## Revise on a request
 
-The text after the Change name is a change the user asked for, often at the design gate of `/bdk:design`. Read `issue.md` and the code the request touches. Change the scenarios and key decisions only as far as the request needs, and the Proposal when it changes the scope ([Scope changes and deviations](#scope-changes-and-deviations)); keep every other decision as it is. A request to keep the change whole withdraws a split: move the pieces' scenarios back under `## Acceptance scenarios`, drop the split decision and run `rm .bdk/runs/<change>/design/split.json` as a Bash command of its own. When the request leaves a decision open, ask it as step 4 says (under `decide-and-record`, take the recommended answer and record it).
+The text after the Change name is a change the user asked for, often at the design gate of `/bdk:design`. Read `issue.md` and the code the request touches. Change the scenarios and key decisions only as far as the request needs, and the Proposal when it changes the scope ([Scope changes and deviations](#scope-changes-and-deviations)); keep every other decision as it is. A decision the request drops or reverses takes its proposed ADR with it: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr reject --adr ADR-<NNNN>` as a Bash command of its own (it deletes only a `proposed` record and rewrites the index) and drop its bullet; a decision the request changes gets its proposed ADR edited to match. A request to keep the change whole withdraws a split: move the pieces' scenarios back under `## Acceptance scenarios`, drop the split decision and run `rm .bdk/runs/<change>/design/split.json` as a Bash command of its own. When the request leaves a decision open, ask it as step 4 says (under `decide-and-record`, take the recommended answer and record it).
 
 Reply with what you changed, in a few lines.

@@ -36,7 +36,7 @@ Answers questions about the state of a BDK project with the bdk command line - t
 
 Started by: you, or Claude when your request matches the description below.
 
-Closes a reviewed Change - commits work left in the tree, checks the product against the spec in the Change's issue with spec-conformance on bdk:verifier, pushes the branch, opens a pull request into the base branch (no stacking), and closes the issue with a summary comment naming the pull request through bdk tracker sync. Stops before the push when the product does not match the issue. Resumes from its first missing step. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.
+Closes a reviewed Change - commits work left in the tree, checks the product against the spec in the Change's issue with spec-conformance on bdk:verifier, pushes the branch, opens a pull request into the base branch (no stacking), records the pull request in the ADRs the issue implements with bdk adr status (their status derived from their issues), and closes the issue with a summary comment naming the pull request through bdk tracker sync. Reports what the diff left behind in the ADRs, module map and glossary. Stops before the push when the product does not match the issue. Resumes from its first missing step. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.
 
 ## `/bdk:comment-audit` {#comment-audit}
 
@@ -76,7 +76,7 @@ Fixes a reported bug end to end - diagnose-bug reproduces it on the product and 
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary and creates the sub-issues of an approved split. Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
+Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
 
 ## `/bdk:design-draft` {#design-draft}
 
@@ -84,7 +84,7 @@ Runs the design stage of a BDK Change - maps the code with explore, drafts the a
 
 Started by: you, or Claude when your request matches the description below.
 
-Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal and the code map - approaches with diagrams and self-critique, questions to the user through a Lavish page or AskUserQuestion (or decided and recorded by policy), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
+Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal and the code map - approaches with diagrams and self-critique, questions to the user through a Lavish page or AskUserQuestion (or decided and recorded by policy), the living-documentation changes (proposed ADRs written with /bdk:adr, module map and glossary changes), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
 
 ## `/bdk:diagnose-bug` {#diagnose-bug}
 
@@ -276,7 +276,7 @@ Configures a project for BDK in one run - detects the stack, how to start the pr
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks on the bdk:verifier agent that the product after a Change - its code and its E2E results - keeps the spec in the Change's issue (its local copy issue.md under .bdk/runs: acceptance scenarios, acceptance criteria and key decisions), and that nothing a user can observe is missing from it; writes close/spec-conformance.md with a PASS or FAIL verdict; with --round it runs as a worker of a review round, writes the round's report and logs each problem as a finding the review loop fixes. Use when a Change is about to close, when /bdk:close checks its spec, when a review round checks the spec, or when asked whether the issue still matches what the product does.
+Checks on the bdk:verifier agent that the product after a Change - its code and its E2E results - keeps the spec in the Change's issue (its local copy issue.md under .bdk/runs: acceptance scenarios, acceptance criteria and key decisions), that nothing a user can observe is missing from it, and that the diff left no ADR, module-map or glossary change behind (bdk arch check and bdk adr check at close); writes close/spec-conformance.md with a PASS or FAIL verdict; with --round it runs as a worker of a review round, writes the round's report and logs each problem as a finding the review loop fixes. Use when a Change is about to close, when /bdk:close checks its spec, when a review round checks the spec, or when asked whether the issue still matches what the product does.
 
 ## `/bdk:triage` {#triage}
 

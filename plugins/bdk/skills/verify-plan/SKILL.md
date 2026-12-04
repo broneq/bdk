@@ -34,7 +34,7 @@ Done when you know the Change and your report path.
 
 Read every part and, from `.bdk/runs/<change>/`, `issue.md` in full, the code map `explore/design.md` when present, `scope-log.md`, and `source/issue.md` when present. When `design/gate.md` names `Parent: <parent>` (a sub-issue), also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`. List every AC of `### Acceptance` under `## Proposal` that no `By: user` entry of the log dropped. List every scenario of `## Acceptance scenarios` as `Scenario: <name>`, the text of its `###` heading; when it holds `None.`, there are none, and each AC is carried by a task naming its id. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts` as a Bash command of its own and keep its output: waves and problems.
 
-For each part, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage plan --files <file> --files <file> ...` with the part's `files`, one `--files` per path, as a Bash command of its own, and keep the rules it prints for that part. A rule another part's files select does not hold for this part.
+For each part, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage plan --files <file> --files <file> ...` with the part's `files`, one `--files` per path, as a Bash command of its own, and keep the rules it prints for that part. A rule another part's files select does not hold for this part. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <file> ...` the same way and keep the ADRs it prints for that part.
 
 ## 3. Check
 
@@ -54,6 +54,9 @@ Put into **Must address** what makes an implementer build the wrong thing, fail 
 10. An interface the plan changes whose callers behave differently and no task covers them. Find the callers with Grep.
 11. An AC of the list in step 2 that no part carries, through a scenario under `## Acceptance scenarios` that answers it or a task that names its id; or an AC a part narrows or changes with no `By: user` entry naming it (an entry `By: setting ...` or `By: needs-user` does not count). Evidence: the AC quoted and the parts searched.
 12. A part that breaks a rule selected for its files in step 2. The item names the rule's id and the part; evidence: the rule's sentence and the part's task or `files` that break it.
+
+13. A part whose task contradicts an ADR kept for it in step 2. Evidence: the ADR's id and sentence, and the task.
+14. A module-map or glossary bullet of `### Living documentation` (under `## Key decisions`, the parent's too) that no task makes, or whose task's part does not hold the doc in its `files`; a part that creates, moves or removes a module without the module-map task, so `bdk arch check` turns red in its wave.
 
 Put into **Should consider** the rest: a cut with fewer waves (more than three waves needs a reason), code written into a task, an unclear sentence, a part close to a limit.
 

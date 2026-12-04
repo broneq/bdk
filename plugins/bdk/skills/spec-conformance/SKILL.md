@@ -1,6 +1,6 @@
 ---
 name: spec-conformance
-description: 'Checks on the bdk:verifier agent that the product after a Change - its code and its E2E results - keeps the spec in the Change''s issue (its local copy issue.md under .bdk/runs: acceptance scenarios, acceptance criteria and key decisions), and that nothing a user can observe is missing from it; writes close/spec-conformance.md with a PASS or FAIL verdict; with --round it runs as a worker of a review round, writes the round''s report and logs each problem as a finding the review loop fixes. Use when a Change is about to close, when /bdk:close checks its spec, when a review round checks the spec, or when asked whether the issue still matches what the product does.'
+description: 'Checks on the bdk:verifier agent that the product after a Change - its code and its E2E results - keeps the spec in the Change''s issue (its local copy issue.md under .bdk/runs: acceptance scenarios, acceptance criteria and key decisions), that nothing a user can observe is missing from it, and that the diff left no ADR, module-map or glossary change behind (bdk arch check and bdk adr check at close); writes close/spec-conformance.md with a PASS or FAIL verdict; with --round it runs as a worker of a review round, writes the round''s report and logs each problem as a finding the review loop fixes. Use when a Change is about to close, when /bdk:close checks its spec, when a review round checks the spec, or when asked whether the issue still matches what the product does.'
 argument-hint: "[<change>] [--base <ref>] [--round <round dir>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git symbolic-ref *) Bash(git rev-parse *) Read Grep Glob Write Agent
 ---
@@ -67,6 +67,21 @@ Everything else you notice goes to `Should consider`: wording a test cannot chec
 
 Done when every scenario, AC and key decision has a verdict and the diff's user-visible behaviour is matched to the issue or listed.
 
+## 3a. Check the living documentation
+
+The diff must not leave the project's ADRs, module map and glossary behind (ADR-0028, rule `BDK-ARCH-8`). Read the ADR index at `docs.adr.index`, the module map of `docs.architecture` (its `yaml bdk-architecture` block) and the glossary at `docs.glossary` of the configuration above, each when it exists, and `### Living documentation` of `## Key decisions` (the parent's too for a sub-issue).
+
+1. **Checks** (at close only; in a round check `bdk check` runs them): run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" arch check` when the architecture doc exists, and `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr check` when the ADR directory `docs.adr.dir` exists, each as a Bash command of its own. Exit 1 is a red check: a `Must address` item, because a red check is a `blocker` (ADR-0006); its `Evidence:` is the problem line the command printed (`src/export belongs to no module`).
+2. **Left behind.** Compare `git diff --name-status <base>...HEAD` and the changed code with the three documents. Each of these is an `L<n>` item:
+   - **New module**: the diff adds, moves or removes a module, or changes the modules one uses (a new import across module paths), and the module map does not say so.
+   - **New term**: the diff introduces a domain term (a new concept in names a user or domain expert would recognise, in user-facing text, in the scenarios) the glossary lacks, or uses a word the glossary lists under `_Avoid_`. Only when the glossary exists or the diff adds the project's first domain term; general programming terms never count.
+   - **New decision**: the diff takes a decision that meets the ADR bar (hard to reverse, surprising without context, the result of a real trade-off: a storage format, a protocol, a new dependency, a boundary) that no ADR records, or contradicts an ADR in force.
+   - **Promised, not made**: a bullet of `### Living documentation` the diff does not carry out (a module-map or glossary change missing, an ADR still `proposed` or missing).
+
+Each `L` item names the kind, what the diff does (file and line) and where the knowledge goes (the map entry, the glossary entry, an ADR through `/bdk:adr`). An `L` item does not fail the verdict: a missed update is a maintenance cost, `should-fix` by ADR-0006, never a product defect; only a red check of item 1 is.
+
+Done when both checks ran (at close) and every module, term and decision of the diff is matched to its document or listed.
+
 ## 4. Sort and write
 
 Write the report of step 1 in the report body of your agent instructions:
@@ -83,6 +98,9 @@ Verdict: FAIL
 ## Should consider
 - S1 issue.md "Two notes": the scenario names the function `serializeNotes`; a reader of the issue needs the command only.
 
+## Living documentation
+- L1 new module: src/export/ (src/export/csv.js:1) is a module the module map of docs/architecture.md does not list; add `export` (path `src/export`, uses `ledger`) and run bdk arch render.
+
 ## Checked
 - "Two notes": src/export.js:12 prints both notes as a JSON array, exit 0.
 - AC-1: met by "Two notes".
@@ -92,7 +110,7 @@ Verdict: FAIL
 
 - Each `Must address` item names the place in the issue (the scenario's `###` name, the AC id, the decision `D<n>` or the `### What changes` bullet), what the issue says, what the product does, and, when the proposal settles it, which side disagrees with the intent. Its `Evidence:` line is a file and line with what the code does there, or the E2E path file.
 - `Checked` lists each scenario, AC and decision that holds, with where it holds, and states the E2E input: the verdict read with the path of its file under `R`, or `no E2E results` when no E2E verdict exists (a `SKIPPED` or `BLOCKED` verdict is stated the same way); in a round check, `E2E: not read (round check)`. Each failed path cleared by the review goes on that `E2E:` line, with the path file, the finding id and the judge's `levelReason`, e.g. `E2E: Verdict: FAIL (review/round-1/e2e/verdict.md); cleared by the review: see-total--empty-ledger.md (f-4d2e8a1c7b90, not-a-problem: load() returns [] without a ledger)`; `/bdk:close` copies that line into the pull request.
-- `Verdict: FAIL` if and only if `Must address` holds an item. An empty section holds `- None.`
+- `Verdict: FAIL` if and only if `Must address` holds an item; `L` items never change it. An empty section holds `- None.`
 - IDs: at close, when step 1 found an earlier report, keep the ID of every problem still open, give a new problem the next unused number, and put `Closed: <IDs>` (or `Closed: none`) on the line under the verdict. Then replace the file: there is one report per Change, read by `bdk run status`. A first report has no `Closed:` line.
 
 Change no other file; a round check also appends to its log (step 5).
@@ -114,12 +132,20 @@ Skip this step at close. In a round check, the round's judge, triage and fix pla
 - The proposal settles neither side: `issue.md` at the same place, and say so in the evidence; the fix planner leaves it to the user.
 - An AC not kept: the code line where the AC is not met; for an AC changed or deferred without the user, the line of the AC in `issue.md`, and say in the evidence that only the user can change it (a `scope-log.md` entry `By: user`).
 
-Then run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings list <round dir>/findings.jsonl` and check that each item has its finding with the source `spec-conformance`.
+Then one finding per `L` item, with its own source and the rule, so the judge levels it as a broken rule (`should-fix`), not as a spec mismatch:
+
+```
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings add <round dir>/findings.jsonl --source living-docs --rule BDK-ARCH-8 --file <path> --line <n> --summary "<one line: what the diff left behind and where it goes>" --evidence "<the item's ID (L1), its kind, what the diff does and the document entry to write>"
+```
+
+`--file` and `--line` point at the document to change (the architecture doc, the glossary, the ADR directory's index) when it exists, else at the code that needs it.
+
+Then run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings list <round dir>/findings.jsonl` and check that each `M` item has its finding with the source `spec-conformance` and each `L` item one with the source `living-docs`.
 
 Done when every `Must address` item is in the log.
 
 ## 6. Reply
 
-Reply with three lines at most: the verdict line, the report path, and the `Must address` IDs (in a round check, the ids of the findings you added).
+Reply with four lines at most: the verdict line, the report path, the `Must address` IDs and the `L` IDs (in a round check, the ids of the findings you added).
 
 At close, when continued after a fix, go back to step 1: read the report you wrote, check again, and replace it with the next one.

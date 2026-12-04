@@ -75,6 +75,7 @@ describe("bdk rules for, built", () => {
     expect(result.rules.map((rule) => rule.id)).toEqual([
       "BDK-ARCH-3",
       "BDK-ARCH-4",
+      "BDK-ARCH-8",
       "BDK-CQ-1",
       "BDK-DP-2",
       "BDK-DP-4",
@@ -108,6 +109,7 @@ describe("bdk rules for, built", () => {
     expect(forSchema.parse(JSON.parse(design.stdout)).rules.map((rule) => rule.id)).toEqual([
       "BDK-ARCH-3",
       "BDK-ARCH-4",
+      "BDK-ARCH-8",
     ]);
   });
 
@@ -116,6 +118,7 @@ describe("bdk rules for, built", () => {
     expect(forSchema.parse(JSON.parse(plan.stdout)).rules.map((rule) => rule.id)).toEqual([
       "BDK-ARCH-3",
       "BDK-ARCH-4",
+      "BDK-ARCH-8",
       "BDK-CQ-1",
     ]);
   });

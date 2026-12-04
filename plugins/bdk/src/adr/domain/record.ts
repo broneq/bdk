@@ -177,16 +177,28 @@ export function isAdr(record: Adr | Unreadable): record is Adr {
   return !("problems" in record);
 }
 
+/** The frontmatter keys `bdk adr` writes; a key left undefined stays as written. */
+export interface Fields {
+  readonly status: Status;
+  readonly issues?: readonly string[] | undefined;
+  readonly implementedBy?: readonly string[] | undefined;
+}
+
 /**
- * The record's text with `status` and `implemented-by` set in its frontmatter; every other key,
- * its comments and the body stay as written.
+ * The record's text with `status`, and `issues` and `implemented-by` when given and not empty,
+ * set in its frontmatter; every other key, its comments and the body stay as written.
  */
-export function withStatus(text: string, status: Status, implementedBy: readonly string[]): string {
+export function withFields(text: string, fields: Fields): string {
   const match = FENCE.exec(text);
   if (match === null) throw new Error("the record has no frontmatter");
   const document = parseDocument(match[1] ?? "");
-  document.set("status", status);
-  if (implementedBy.length > 0) document.set("implemented-by", [...implementedBy]);
+  document.set("status", fields.status);
+  if (fields.issues !== undefined && fields.issues.length > 0) {
+    document.set("issues", [...fields.issues]);
+  }
+  if (fields.implementedBy !== undefined && fields.implementedBy.length > 0) {
+    document.set("implemented-by", [...fields.implementedBy]);
+  }
   const yaml = document.toString({ lineWidth: 0, flowCollectionPadding: false });
   return `---\n${yaml}---\n${text.slice(match[0].length)}`;
 }

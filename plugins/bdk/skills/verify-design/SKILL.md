@@ -31,7 +31,7 @@ When `issue.md` lacks `## Acceptance scenarios` or `## Key decisions`, write a r
 
 ## 2. Read
 
-Read `issue.md` whole, `scope-log.md`, `source/issue.md` when present, `design/split.json` and its body files when present, and `explore/index.md` when present with the `explore/` files whose question the design relies on (without an index, every file of `explore/`). The source, `### Intent`, `### Acceptance` and the scope log are the reference: the design answers to them, not only to the rest of the proposal. Read the ADRs the key decisions cite, and the ADR index at `docs.adr.index` of the configuration above when it exists, for the ADRs that bind the paths the design touches. On a later pass, read `issue.md` again, the run files the caller names and every file an open item names.
+Read `issue.md` whole, `scope-log.md`, `source/issue.md` when present, `design/split.json` and its body files when present, and `explore/index.md` when present with the `explore/` files whose question the design relies on (without an index, every file of `explore/`). The source, `### Intent`, `### Acceptance` and the scope log are the reference: the design answers to them, not only to the rest of the proposal. Read the ADRs the key decisions cite, and the ADR index at `docs.adr.index` of the configuration above when it exists, for the ADRs that bind the paths the design touches (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <path> ...` prints them). Read each ADR `### Living documentation` names, the module map of `docs.architecture` (its `yaml bdk-architecture` block) and the glossary at `docs.glossary`, each when it exists. On a later pass, read `issue.md` again, the run files the caller names and every file an open item names.
 
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage design`, without files, as a Bash command of its own, and keep the rules it prints, each under its id.
 
@@ -57,6 +57,11 @@ Done when you can list each claim the design makes about existing code, and the 
 
     Write one `Checked` line per AC: its id, the quoted condition, and the scenarios and decisions read, with every option or mode of the design under which the AC holds.
 11. **Rules.** The design breaks no rule of step 2, unless a decision records the user's agreement to depart from it.
+12. **Living documentation.** `## Key decisions` holds `### Living documentation`, and it is complete and true:
+    - every ADR it names exists with `status: proposed` and says what its decision says; every decision that meets the ADR bar (hard to reverse, surprising without context, the result of a real trade-off) has one, and a decision that reverses an ADR in force supersedes it;
+    - every module the decisions add, remove, rename or move, and every new directory where the module map expects a module (its `sources`, else the directories beside its modules), has its module-map bullet with id, path, responsibility and uses;
+    - every domain term the scenarios or decisions introduce, rename or give a new meaning has its glossary bullet, and no term is used against an `_Avoid_` word of the glossary.
+    A missing or false bullet is `Must address`: the plan writes only what the design names, and close reports what it left behind.
 
 ## 4. Sort
 

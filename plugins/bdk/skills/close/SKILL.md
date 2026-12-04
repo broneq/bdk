@@ -1,6 +1,6 @@
 ---
 name: close
-description: 'Closes a reviewed Change - commits work left in the tree, checks the product against the spec in the Change''s issue with spec-conformance on bdk:verifier, pushes the branch, opens a pull request into the base branch (no stacking), and closes the issue with a summary comment naming the pull request through bdk tracker sync. Stops before the push when the product does not match the issue. Resumes from its first missing step. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.'
+description: 'Closes a reviewed Change - commits work left in the tree, checks the product against the spec in the Change''s issue with spec-conformance on bdk:verifier, pushes the branch, opens a pull request into the base branch (no stacking), records the pull request in the ADRs the issue implements with bdk adr status (their status derived from their issues), and closes the issue with a summary comment naming the pull request through bdk tracker sync. Reports what the diff left behind in the ADRs, module map and glossary. Stops before the push when the product does not match the issue. Resumes from its first missing step. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.'
 argument-hint: "[change-name] [--base <branch>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git branch *) Bash(git switch *) Bash(git log *) Bash(git push *) Bash(gh pr view *) Bash(gh pr create *) Read Glob Grep Write Edit Skill Agent
 ---
@@ -13,12 +13,12 @@ Arguments: $ARGUMENTS
 
 # Close
 
-You compose the steps that end a Change: commit, check, push, pull request, issue. You never do a block's work: you do not check the spec yourself, write a commit message yourself, or edit the issue's spec or code - not even to make a check pass. You never rebase, reset, amend, force-push or merge. The only files you write are `.bdk/runs/<change>/close/pr-body.md`, `close/comment.md` and `close/pr.md`, and `issue.md` only to merge a body changed on the tracker (step 6). Run each command on its own, without `;`, `&&` or pipes.
+You compose the steps that end a Change: commit, check, push, pull request, ADR status, issue. You never do a block's work: you do not check the spec yourself, write a commit message yourself, or edit the issue's spec or code - not even to make a check pass. You never rebase, reset, amend, force-push or merge. The only files you write are `.bdk/runs/<change>/close/pr-body.md`, `close/comment.md` and `close/pr.md`, and `issue.md` only to merge a body changed on the tracker (step 7); the ADRs change only through `bdk adr status` (step 6). Run each command on its own, without `;`, `&&` or pipes.
 
 The blocks:
 
 - **commit**: call the Skill tool with `bdk:commit` and the arguments this skill gives. It stages by path, follows the project's commit convention and reports the commits.
-- **spec-conformance**: start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:spec-conformance with the arguments: <change> --base <diff base>`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it, where the diff base is `origin/<base>` when `git rev-parse --verify --quiet origin/<base>` prints a commit, else `<base>`: the pull request compares with the remote base, and a local base may already hold the Change's commits. It writes `.bdk/runs/<change>/close/spec-conformance.md` and returns its verdict line.
+- **spec-conformance** (it also checks the living documentation: a red `bdk arch check` or `bdk adr check` fails it, and what the diff left behind in the ADRs, module map and glossary it lists as `L` items without failing): start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:spec-conformance with the arguments: <change> --base <diff base>`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it, where the diff base is `origin/<base>` when `git rev-parse --verify --quiet origin/<base>` prints a commit, else `<base>`: the pull request compares with the remote base, and a local base may already hold the Change's commits. It writes `.bdk/runs/<change>/close/spec-conformance.md` and returns its verdict line.
 
 Before each step, tell the user in one line what runs and what it writes, e.g. `Checking the spec: bdk:verifier writes .bdk/runs/add-csv-export/close/spec-conformance.md`.
 
@@ -42,7 +42,7 @@ Done when you hold the Change, the base and the branch, and you are on the branc
 
 ## 2. Find where to start
 
-A close broken off after its pull request resumes at the issue: the pushed commit is the one that passed. Check that in order, each command on its own, and stop checking at the first that fails:
+A close broken off after its pull request resumes at the ADRs: the pushed commit is the one that passed. Check that in order, each command on its own, and stop checking at the first that fails:
 
 1. Read the first line of `R/close/spec-conformance.md`: `Verdict: PASS`.
 2. `git status --porcelain` prints nothing.
@@ -80,6 +80,7 @@ Otherwise gather the body from files (Read and Grep, not from memory):
 - Review: the number of `R/review/round-N/` directories, or `no review round ran`.
 - Decisions taken without the user, in up to three groups, each only when it has a line: `Proposal:` the bullets under `### Decided without the user` of `issue.md`; `Design:` every line of `## Key decisions` of `issue.md` that starts with `Decided without the user:`; `Review:` every bullet under `## Decisions taken without the user` of `R/review/result.md`, in its order, auto triage lines included. Copy the lines as they are written, never pick among them: the stage that wrote them decided what belongs there. A `- None.` bullet or a missing file adds nothing. With no line in any group, `none`.
 - Scope changes: every `## SL-<n>` entry of `R/scope-log.md`, in its order, copied as written (id, stage, AC, before, after, why, `By:` line). Copy, never pick: the user's decisions are what the reviewer checks the scope against. With no entry or no log, `none`.
+- Living documentation: every bullet under `## Living documentation` of `R/close/spec-conformance.md`, in its order, as written: what the diff left behind in the ADRs, the module map and the glossary, for the reviewer to weigh. With only `- None.` or no section, leave this part out.
 - Deferred: every bullet under `## Deferred` of `R/review/result.md`, in its order, as written (place, summary, level, and the issue when it has one), `nice-to-have` findings without an issue included: they are the review's open ends, and the pull request is where the reviewer weighs them. Copy, never pick or count. With only `- None.` or no file, leave this part out.
 
 Write the body to `R/close/pr-body.md`. The title says what the Change does, in the style of the project's commit subjects (`git log --format=%s -10`). Run:
@@ -90,7 +91,22 @@ When `gh` fails (not logged in, no repository), stop: quote the error, write no 
 
 Done when you hold the pull request URL.
 
-## 6. Close the issue
+## 6. Record the pull request in the ADRs
+
+The accepted ADRs that list the issue in their `issues` get the pull request in `implemented-by` and a status derived from their issues: `accepted` while none is closed, `partially-implemented`, `implemented` once all are. You never set either by hand. Run:
+
+`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr status --issue <the issue's url from R/issue.json> --pr <pull request URL>`
+
+It counts this issue as closed (step 7 closes it) and reads the states of the records' other issues from the tracker in one call.
+
+- `no accepted ADR lists ...; nothing written`: go to step 7.
+- `index: ... written`: run `git status --porcelain`; when it lists files, run **commit** with the arguments `the ADR status after <pull request URL>`, then `git push origin <branch>` (never forced). A failed push stops as step 4 says.
+- `env/tracker-not-github` or `env/no-tracker`: find the records whose `issues` list the issue (Grep the ADR directory `docs.adr.dir` for its number), read the state of each of their other issues as `tracker.instructions` say, and run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr status ADR-<NNNN> --pr <pull request URL> --closed <this issue> --closed <ref> ... --open <ref> ...` for each record, then commit and push as above.
+- Any other error: stop, quote it, write no `pr.md`, and say that the pull request is open and `/bdk:close <change>` records the ADRs and closes the issue once the cause is fixed.
+
+Done when every ADR of the issue holds the pull request and is pushed, or none lists the issue.
+
+## 7. Close the issue
 
 Write `R/close/comment.md`: `Closed by <pull request URL>.`, the spec-conformance verdict line, the E2E line and the review line of the body. Run:
 
@@ -104,7 +120,7 @@ It writes the body of `issue.md` when the run changed it, the comment and the cl
 
 Done when the issue is closed.
 
-## 7. Record and report
+## 8. Record and report
 
 Write `R/close/pr.md` last, because `bdk run status` reads its existence as "PR opened":
 
@@ -119,10 +135,11 @@ Branch: add-csv-export
 Reply in a few lines:
 
 - the pull request URL and its base branch;
-- the issue closed, and each commit this close made (hash and subject, from `git log --oneline <base>..HEAD` or the commit reports);
+- the issue closed, each ADR whose status changed (`ADR-<NNNN>: <before> -> <after>`), and each commit this close made (hash and subject, from `git log --oneline <base>..HEAD` or the commit reports);
 - the spec-conformance verdict;
 - every decision taken without the user, as in the body, with its group;
 - every scope change, as in the body;
+- the living-documentation items, as in the body, when it has that part;
 - the deferred findings, as in the body, when it has a `Deferred` part.
 
 End your turn there. The pull request waits for the user's review; you do not merge it.

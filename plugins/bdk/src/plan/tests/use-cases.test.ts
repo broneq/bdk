@@ -33,6 +33,7 @@ function memory(tree: Record<string, string>): Files & { readonly writes: string
     },
     writeText: (path) => writes.push(path),
     appendText: (path) => writes.push(path),
+    remove: (path) => writes.push(path),
   };
 }
 

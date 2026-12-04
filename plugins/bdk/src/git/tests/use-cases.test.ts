@@ -65,6 +65,10 @@ class MemoryFiles implements Files {
   appendText(path: string, text: string): void {
     this.written.set(path, (this.readText(path) ?? "") + text);
   }
+
+  remove(path: string): void {
+    this.written.delete(path);
+  }
 }
 
 function deps(script: Script, tree: Record<string, string> = {}): GitDeps & { files: MemoryFiles } {
