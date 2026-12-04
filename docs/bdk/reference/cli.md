@@ -14,7 +14,7 @@ Command groups:
   config       Show, check and set the BDK configuration
   diagnostics  Count a run from the host transcripts: time, tokens, cost share and waste
   findings     Record findings, levels and decisions of a review round; list them folded; write the report
-  git          Review scope and reviewer groups of a branch
+  git          Review scope, reviewer groups and new comments of a branch
   hooks        Hook commands of the bdk plugin (SessionStart, PreToolUse)
   openspec     The BDK OpenSpec schema in a project
   plan         Check the plan parts of a Change
@@ -383,11 +383,12 @@ Exit codes:
 ```text
 Usage: bdk git <verb> [arguments] [flags]
 
-Review scope and reviewer groups of a branch
+Review scope, reviewer groups and new comments of a branch
 
 Commands:
-  scope   The range and the changed files a review round covers
-  groups  The scope of a review round split into reviewer groups
+  scope     The range and the changed files a review round covers
+  groups    The scope of a review round split into reviewer groups
+  comments  The comments a range adds to source files, per language
 
 Flags:
   --help, -h  Show help
@@ -438,6 +439,28 @@ Flags:
   --help, -h           Show help
   --version            Print the bdk version
   --json               Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk git comments` {#git-comments}
+
+```text
+Usage: bdk git comments <range> [flags]
+
+The comments a range adds to source files, per language
+
+Arguments:
+  <range>  <from>..<to>, such as the range of a round's groups.json
+
+Flags:
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
 
 Exit codes:
   0  success

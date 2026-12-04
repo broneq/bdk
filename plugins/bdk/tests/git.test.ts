@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { gitGroup } from "../src/git/index.ts";
+import { commentsSchema } from "../src/git/schema/comments.ts";
 import { groupsSchema } from "../src/git/schema/groups.ts";
 import { scopeSchema } from "../src/git/schema/scope.ts";
 import { run } from "../src/shared/cli/index.ts";
@@ -235,6 +236,51 @@ describe("bdk git groups", () => {
       ["m2", 2],
       ["integration", 4],
     ]);
+  });
+});
+
+describe("bdk git comments", () => {
+  it("lists the comments the range adds, per language, and skips files without a known syntax", async () => {
+    write("src/keep.ts", "// kept\nexport const a = 1;\n");
+    write("app/ledger.py", "def total(xs):\n    return sum(xs)\n");
+    const from = commit("before");
+    write("src/keep.ts", '// kept\nexport const a = 1; // why one\nconst url = "http://x";\n');
+    write(
+      "app/ledger.py",
+      'def total(xs):\n    """Sums the amounts."""\n    # skip refunds\n    return sum(xs)\n',
+    );
+    write("cmd/main.go", "package main\n\n// main runs it.\nfunc main() {}\n");
+    write("notes.md", "# not code\n");
+    sh(["rm", "-q", "src/old.ts"]);
+    const to = commit("after");
+    const result = commentsSchema.parse(await json(["git", "comments", `${from}..${to}`]));
+    expect(result.range).toBe(`${from}..${to}`);
+    expect(result.skipped).toEqual(["notes.md"]);
+    expect(
+      result.comments.map(({ file, line, language, doc, text }) => [
+        file,
+        line,
+        language,
+        doc,
+        text,
+      ]),
+    ).toEqual([
+      ["app/ledger.py", 2, "python", true, '"""Sums the amounts."""'],
+      ["app/ledger.py", 3, "python", false, "# skip refunds"],
+      ["cmd/main.go", 3, "go", true, "// main runs it."],
+      ["src/keep.ts", 2, "typescript", false, "// why one"],
+    ]);
+    const { stdout } = await bdk(["git", "comments", `${from}..${to}`]);
+    expect(stdout).toContain("4 new comments in 3 files");
+    expect(stdout).toContain("src/keep.ts:2 (typescript, trailing)\n  // why one");
+  });
+
+  it("rejects a range that is not <from>..<to> or names no commit", async () => {
+    for (const range of ["main", "main..nope"]) {
+      const { code, stdout } = await bdk(["git", "comments", range, "--json"]);
+      expect(code).toBe(2);
+      expect(JSON.parse(stdout)).toMatchObject({ error: { code: "usage/invalid-argument" } });
+    }
   });
 });
 

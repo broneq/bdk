@@ -1,6 +1,6 @@
 ---
 name: review-round
-description: 'One review round of an OpenSpec Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.'
+description: 'One review round of an OpenSpec Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group, the bdk:comment-auditor and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.'
 argument-hint: "<change> --run-dir <absolute path> --round <N>"
 user-invocable: false
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git symbolic-ref *) Bash(git rev-parse *) Read Write Glob Agent
@@ -61,6 +61,7 @@ First plan the round's checks, in a Bash call of its own:
 with `<base>` of step 2. It runs nothing: it plans the items of the `review` point, such as the whole and slow suites, and prints, per check, a header with its Bash timeout and the line to run indented under it. Then, in one message:
 
 - one Agent call per group other than `integration`: `subagent_type: "bdk:reviewer"`, `run_in_background: false`, prompt `Review group <id> of the round <round dir>`, `model` `models.reviewer.model` and `effort` `models.reviewer.effort`, each when set;
+- unless `groups` is empty, one Agent call for the comment audit: `subagent_type: "bdk:comment-auditor"`, `run_in_background: false`, prompt `Audit the comments of the round <round dir>`, `model` `models.comment-auditor.model` and `effort` `models.comment-auditor.effort`, each when set. It lists the comments the round's range adds with `bdk git comments` and logs each that breaks `BDK-CQ-4`, so no reviewer has to notice them;
 - one Bash call per printed line, in plan order: the line character for character, with the `timeout` of its header, in the foreground. Add nothing to it (no `cd`, pipe, `tail` or `echo`): the line writes the whole output to the file it names, and a longer call is refused by the permission check. The Bash tool reports each exit code (a result that shows no `Exit code` line is code 0); a non-zero code is a result, not an error.
 
 When every line has ended, record the check run with the code each call reported:
@@ -77,7 +78,7 @@ A group with no files, or a round whose `groups` is empty (nothing changed since
 
 A worker that returns an error or an empty reply is started once more with the same prompt. When the second run also fails, note it under `Gaps`.
 
-Done when every reviewer has returned and the check run is recorded.
+Done when every reviewer and the comment auditor have returned and the check run is recorded.
 
 ## 4. Spec check, integration and E2E
 
@@ -123,6 +124,7 @@ Report: review.md
 ## Groups
 - p03: 2 files, 0 findings
 - integration: 2 files, 1 finding
+- comments: 3 new, 1 finding
 
 ## Checks
 - checks/round-2.json: pass
@@ -137,7 +139,7 @@ Report: review.md
 - None.
 ```
 
-- The counts per group come from each worker's reply; the checks verdict from the output of `bdk check record`; the spec conformance line is the first line of `<round dir>/spec-conformance.md` (`missing` when the verifier wrote none, also a gap); the E2E line is the first line of `<round dir>/e2e/verdict.md`, where the E2E tester writes its evidence when given the round's log.
+- The counts per group come from each worker's reply, the `comments` line from the comment auditor's; the checks verdict from the output of `bdk check record`; the spec conformance line is the first line of `<round dir>/spec-conformance.md` (`missing` when the verifier wrote none, also a gap); the E2E line is the first line of `<round dir>/e2e/verdict.md`, where the E2E tester writes its evidence when given the round's log.
 - A round that carried the verdict over (step 4) has this E2E line instead, with the count of `tests` and the carried file and its first line:
 
   ```markdown

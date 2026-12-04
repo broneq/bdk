@@ -30,11 +30,12 @@ Which skill calls which command. Every skill that reads the configuration also r
 | `bdk openspec install` | `/bdk:setup` |
 | `bdk run status` | `/bdk:run`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close` |
 | `bdk plan check` | `/bdk:plan`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:plan-fixes`, `/bdk:diagnose-bug`, `/bdk:execute-waves`, `/bdk:repair-wave` |
-| `bdk rules for` | `/bdk:design-draft`, `/bdk:verify-design` (stage `design`); `/bdk:plan-draft`, `/bdk:verify-plan` (stage `plan`); `/bdk:implement-part`, `/bdk:conform-part` (stage `execute`); `/bdk:review-group`, `/bdk:judge` (stage `review`) |
+| `bdk rules for` | `/bdk:design-draft`, `/bdk:verify-design` (stage `design`); `/bdk:plan-draft`, `/bdk:verify-plan` (stage `plan`); `/bdk:implement-part`, `/bdk:conform-part` (stage `execute`); `/bdk:review-group`, `/bdk:comment-audit`, `/bdk:judge` (stage `review`) |
 | `bdk check plan`, `bdk check record` | `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:execute-waves` (the wave check), `/bdk:review-round`; between the two, the agent runs each printed command line itself |
 | `bdk git groups` | `/bdk:review-round`, `/bdk:pr-review-round`; `/bdk:review-group` and `/bdk:review-integration` for a manual round |
+| `bdk git comments` | `/bdk:comment-audit` |
 | `bdk git scope` | no skill (`bdk git groups` uses the same range logic) |
-| `bdk findings add` | `/bdk:review-group`, `/bdk:review-integration`, `/bdk:e2e-check` |
+| `bdk findings add` | `/bdk:review-group`, `/bdk:comment-audit`, `/bdk:review-integration`, `/bdk:e2e-check` |
 | `bdk findings level` | `/bdk:judge` |
 | `bdk findings decide` | `/bdk:triage` |
 | `bdk findings list` | `/bdk:judge`, `/bdk:triage`, `/bdk:plan-fixes`, `/bdk:auto-review`, `/bdk:review-round`, `/bdk:pr-review`, `/bdk:review-group`, `/bdk:review-integration`, `/bdk:implement-part` and `/bdk:conform-part` (fix parts) |
@@ -148,7 +149,7 @@ The same as a list, key by key; types, defaults and allowed values are in the [s
 | `plan.part.max-tasks`, `plan.part.max-files`, `plan.part.max-bytes` | `bdk plan check`, `/bdk:plan-draft`, `/bdk:plan-fixes`, `/bdk:diagnose-bug` |
 | `execution.lead` | `/bdk:execute`, `/bdk:auto-review`, `/bdk:pr-review` |
 | `execution.max-parallel` | `/bdk:review-round`, `/bdk:pr-review`, `/bdk:pr-review-round` |
-| `models.<role>.model`, `models.<role>.effort` for the roles `lead`, `explorer`, `designer`, `planner`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `e2e-tester`, `judge`, `analyst` | the `Agent` call that starts that role (`model` and `effort`) |
+| `models.<role>.model`, `models.<role>.effort` for the roles `lead`, `explorer`, `designer`, `planner`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `analyst` | the `Agent` call that starts that role (`model` and `effort`) |
 | `hooks.subagent-git` | `bdk hooks pre-tool-use` |
 
 ## Hooks

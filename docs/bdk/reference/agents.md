@@ -12,6 +12,12 @@ Model: `sonnet` · Tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Skill`
 
 Analyses how a finished BDK run went - stages, agents, time, tokens, cost and waste - from the run files of a Change and the host transcripts of its sessions, and writes one cited diagnostics report. Started by the skill bdk:diagnose-run with a prompt naming that skill and its arguments; continue it with SendMessage to ask a follow-up question about the same run.
 
+## `comment-auditor` {#comment-auditor}
+
+Model: `sonnet` · Tools: `Read`, `Grep`, `Glob`, `Bash`
+
+Audits the comments a BDK review round adds - each new comment against BDK-CQ-4 - and appends a finding with its fix (a split, a name, a pattern or an ADR) to the round log. Started by a review round lead with a round directory; follows the preloaded comment-audit skill.
+
 ## `conformer` {#conformer}
 
 Model: `sonnet` · Tools: `Read`, `Edit`, `Write`, `Bash`, `Grep`, `Glob`, `Skill`

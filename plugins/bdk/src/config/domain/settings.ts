@@ -102,6 +102,7 @@ export const MODEL_ROLES = [
   "conformer",
   "reviewer",
   "integration-reviewer",
+  "comment-auditor",
   "e2e-tester",
   "judge",
   "designer",
@@ -405,7 +406,7 @@ export const SettingsSchema = z
       .default({})
       .meta({
         ...about(
-          "Model and effort per agent role, each role named after its agent: `lead`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `e2e-tester`, `judge`, `designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort.",
+          "Model and effort per agent role, each role named after its agent: `lead`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort.",
         ),
         entry: "role",
         examples: [
