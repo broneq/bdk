@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.0](https://github.com/broneq/bdk/compare/bdk-skill-kit--v0.3.0...bdk-skill-kit--v0.4.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **plugins:** bdk-skill-kit no longer commits dist/. Pin a commit of the release branch of broneq/bdk with path plugins/bdk-skill-kit instead of a tag of broneq/bdk-skill-kit; existing tag pins keep working.
+
+### Features
+
+* **plugins:** bring git-identity and bdk-skill-kit into the repository ([d832cb7](https://github.com/broneq/bdk/commit/d832cb740e59934f6b037a7834a31dac974b521e))
+* **skill-kit:** add an ignore option to unused-files ([bea807e](https://github.com/broneq/bdk/commit/bea807ea95674b2a4791549e5bb7afc979b8223f)), closes [#446](https://github.com/broneq/bdk/issues/446)
+
+
+### Bug Fixes
+
+* **skill-kit:** report an internal error as exit 3 with one line ([08654c8](https://github.com/broneq/bdk/commit/08654c8b25f7d8bd5e65bebcf85aec6d4753d8be))
+* **skill-kit:** report an internal error as exit 3 with one line ([331149f](https://github.com/broneq/bdk/commit/331149fccee3ee245cfc4d32e91a0ee8fd2d02f3))
+* **skill-kit:** resolve absolute target dirs in discovery ([7498407](https://github.com/broneq/bdk/commit/74984079a59eff8b2d53763332f924f927fb793d))
+* **skill-kit:** resolve absolute target dirs in discovery ([f1344e6](https://github.com/broneq/bdk/commit/f1344e66a19e8e2bc3451424899e5ab2f6f4a5a6)), closes [#310](https://github.com/broneq/bdk/issues/310)
+
 ## [0.3.0](https://github.com/broneq/bdk-skill-kit/compare/v0.2.2...v0.3.0) (2026-10-07)
 
 
