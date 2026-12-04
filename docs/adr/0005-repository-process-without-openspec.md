@@ -34,7 +34,7 @@ The main specs were converted into ADRs and Concepts pages by #437-#440 and dele
 
 **Chosen option: 1.** A contributor or agent ships work as a GitHub issue, a branch from that issue and one pull request into `staging/v3` with one Conventional Commit. A decision that is hard to reverse, surprising without context and the result of a real trade-off is recorded as an ADR (format in `CONTRIBUTING.md`, "ADRs") in the same pull request. The current state of the product is described by its code, its tests and the Concepts pages of the docs site, which the name check and the docs-impact rule keep tied to the sources. `openspec/`, the `opsx` commands and `openspec-*` skills under `.claude/`, the `openspec` CI job and the `openspec/specs/` path of the docs-impact rule are removed.
 
-The `bdk` product is not part of this decision: its skills, CLI and schema keep using OpenSpec in the projects it is installed in ([ADR-0003](0003-v3-architecture-skills-first.md); [OpenSpec Changes](../bdk/concepts/openspec-changes.md)). This ADR replaces only ADR-0003's step to initialise OpenSpec in this repository. ([ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md) later removed OpenSpec from the product as well.)
+The `bdk` product is not part of this decision: its skills, CLI and schema keep using OpenSpec in the projects it is installed in ([ADR-0003](0003-v3-architecture-skills-first.md)). This ADR replaces only ADR-0003's step to initialise OpenSpec in this repository. ([ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md) later removed OpenSpec from the product as well.)
 
 ### Consequences
 

@@ -21,6 +21,9 @@
 | **Triage** | Deciding what happens to each finding, by you or by policy. |
 | **Rule** | A short coding choice or fact the implementers follow and the reviewers check ([rules](./rules.md)). |
 | **Run state** | The files under `.bdk/runs/` every stage writes, so the work can resume and be traced ([run state](./run-state.md)). |
+| **Living documentation** | The ADRs, the glossary and the C4 architecture docs of your project: how it works today, kept current by the stages and checked by `bdk adr check` and `bdk arch check` ([living documentation](./living-docs.md)). |
+| **ADR** | A record of a decision in force that is hard to reverse, surprising without context and the result of a real trade-off; its `status` follows the issues that implement it. |
+| **Module map** | Level 3 of the C4 docs: each module with its responsibility, its path and the modules it uses, the data the diagrams are drawn from ([architecture docs](./architecture-docs.md)). |
 | **Autopilot** | `/bdk:run`: the stages for a queue of Changes, one after another, each to its own pull request. |
 
 ## Notation in the diagrams

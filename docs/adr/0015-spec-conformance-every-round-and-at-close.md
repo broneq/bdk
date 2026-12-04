@@ -72,4 +72,4 @@ It is the only option that gives every spec gap a fix loop and still lets close 
 
 ## More Information
 
-Sources: archived Changes of #202 (D2, D3), #265 (D1-D4), #374 (D1-D4) and #396 (D1-D3). What the check compares is described in [Concepts: OpenSpec Changes](../bdk/concepts/openspec-changes.md); its place in the round in [Concepts: `/bdk:review-round`](../bdk/concepts/orchestrators.md#bdk-review-round-lead-skill).
+Sources: archived Changes of #202 (D2, D3), #265 (D1-D4), #374 (D1-D4) and #396 (D1-D3). What the check compares is described in [Concepts: Tracker specs](../bdk/concepts/tracker-specs.md); its place in the round in [Concepts: `/bdk:review-round`](../bdk/concepts/orchestrators.md#bdk-review-round-lead-skill).

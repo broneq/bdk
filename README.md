@@ -1,6 +1,6 @@
 # BDK - Broneq Dev Kit
 
-BDK is a set of [Claude Code](https://code.claude.com/docs) plugins. The main one, `bdk`, takes an idea to a reviewed pull request: you describe what you want, and BDK writes down the intent, designs it, plans it, builds it, checks the product as a user would, and opens a pull request. Every stage writes files you can read, and every stage can stop for your decision or run on its own.
+BDK is a set of [Claude Code](https://code.claude.com/docs) plugins. The main one, `bdk`, takes an idea to a reviewed pull request: you describe what you want, and BDK writes the intent into an issue in your tracker, designs it, plans it, builds it, checks the product as a user would, and opens a pull request. The issue holds the spec of the change; your project's ADRs, glossary and C4 architecture docs say how the product works today, and every stage keeps them current. Every stage writes files you can read, and every stage can stop for your decision or run on its own.
 
 **Documentation: https://broneq.github.io/bdk/**
 

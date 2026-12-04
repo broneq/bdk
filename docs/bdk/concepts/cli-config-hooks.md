@@ -35,9 +35,12 @@ Which skill calls which command. Every skill that reads the configuration also r
 | `bdk check plan`, `bdk check record` | `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:execute-waves` (the wave check), `/bdk:review-round`; between the two, the agent runs each printed command line itself |
 | `bdk adr index` | `/bdk:adr`, after it writes or supersedes a record |
 | `bdk adr check` | `bdk check plan`, as the built-in lint item `bdk-adr` when `docs.adr.dir` exists |
-| `bdk adr status`, `bdk adr for` | no skill yet: the stages call them once they keep the ADRs current (#466) |
+| `bdk adr accept` | `/bdk:design`, when you approve a design that proposes ADRs |
+| `bdk adr reject` | `/bdk:design-draft`, when you drop a proposed ADR at the gate |
+| `bdk adr status` | `/bdk:close`, after the pull request opens |
+| `bdk adr for` | `/bdk:design-draft`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:review-group` |
 | `bdk arch check` | every check run: `bdk check plan` adds it as the lint item `bdk-arch` when the architecture doc exists ([Architecture docs](./architecture-docs.md#the-check)) |
-| `bdk arch render` | no skill yet; run it after changing the module map |
+| `bdk arch render` | `/bdk:implement-part`, as the task `/bdk:plan-draft` gives the part that changes the module map; run it yourself after editing the map |
 | `bdk tracker create`, `bdk tracker fetch` | `/bdk:propose` (a new issue, or the source issue); `fetch` also `/bdk:run` (an issue not fetched yet), `/bdk:design` (each sub-issue after a split) and `/bdk:pr-review-round` (the pull request's linked issue) |
 | `bdk tracker sync` | `/bdk:design` (at the gate), `/bdk:close` (the summary, closing the issue) |
 | `bdk tracker split` | `/bdk:design`, when you approve a split at the gate |
