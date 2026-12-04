@@ -60,6 +60,7 @@ export const PLUGINS: readonly PluginSite[] = [
           "workflow",
           "stages",
           "openspec-changes",
+          "tracker-specs",
           "orchestrators",
           "agents",
           "run-state",

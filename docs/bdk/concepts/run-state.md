@@ -33,6 +33,8 @@ openspec/specs/<capability>/spec.md   main specs: openspec archive merges the de
   <change>/                           R
     state.json                        execute lead (only writer)
     source/issue.md                   propose (the source, word for word)
+    issue.md, issue.json              bdk tracker (the local copy of the change's issue)
+    issue.remote.md                   bdk tracker sync (GitHub's body, on a conflict)
     explore/index.md                  propose, /bdk:design
     explore/propose-recon.md          /bdk:recon (in propose)
     explore/design.md                 explore
@@ -75,6 +77,7 @@ openspec/specs/<capability>/spec.md   main specs: openspec archive merges the de
 | `state.json` | the execute lead only | the lead on a restart, `bdk run status` | each part's status (`pending`, `done`, `blocked`) and attempts, and each started wave's base commit and wave check status | every part counts as pending again, so the next `/bdk:execute` builds the done parts again too |
 | `setup/project-map.md` | `/bdk:explore-project` | `/bdk:setup` | how the project builds, tests and runs: rules, hooks, wrappers, suite setup, side effects, CI | rewritten by the next `/bdk:setup` run |
 | `source/issue.md` | `/bdk:propose`, once | `/bdk:recon`, `/bdk:design-draft`, every verifier (`/bdk:verify-design`, `/bdk:verify-plan`, `/bdk:review-integration`, `/bdk:spec-conformance`) | the issue or intent word for word: the reference the `## Acceptance` of `proposal.md` is checked against | the verifiers check against `## Acceptance` and `scope-log.md` alone |
+| `issue.md`, `issue.json`, `issue.remote.md` | `bdk tracker` (`issue.md` also the run, which edits it) | `bdk tracker sync` and `bdk tracker split`, the stages that work from the spec | the local copy of the change's issue and the base a write is compared against ([tracker specs](./tracker-specs.md#the-local-copy)) | the next `bdk tracker sync` stops with `env/no-local-copy`: fetch the issue again |
 | `scope-log.md` | `/bdk:propose`, `/bdk:design-draft` (append only) | the drafters, every verifier, the design gate, `/bdk:run`, `/bdk:close` (the `Scope changes` part of the PR body) | every change of scope with its stage, AC, before and after, why, options and who decided; an AC changes only through an entry `By: user`, and an open `By: needs-user` entry stops the Change for you | a changed AC has no record, so every verifier reports it as dropped |
 | `explore/propose-recon.md` | `bdk:explorer` (`/bdk:recon`, in propose) | propose's decision round, `/bdk:explore`, `/bdk:design-draft` | whether each conditional or unclear AC holds in the code, with `file:line`, no recommendation | the decision round has no facts; recon runs again with the next `/bdk:propose` |
 | `explore/design.md` | `/bdk:explore` | `/bdk:design-draft`, `/bdk:verify-design` | the code map the design is grounded in, with front matter (question, summary, stage, files) | not regenerated once `design.md` exists; the drafter reads the code itself |
