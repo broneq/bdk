@@ -385,6 +385,99 @@ Type: integer, at least 1 · Default: `10`
 
 Most read-only agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together. The execute lead builds one part at a time.
 
+## `docs` {#docs}
+
+Type: mapping of the keys below
+
+Where the living documentation lives: ADRs, the architecture doc and the glossary. Skills and the CLI take these paths from here only; `/bdk:setup` writes the locations a project already uses.
+
+```yaml
+docs:
+  # Where the project keeps its architecture decision records
+  adr:
+    # Directory of the project's ADRs, relative to the project root (default: docs/adr)
+    dir: doc/decisions
+    # `modules`: system-wide ADRs in `<dir>/global/`, the ADRs of one module in `<dir>/<module>/`, the module named in the module map (modules | flat, default: modules)
+    layout: flat
+  # The C4 architecture doc with the module map, relative to the project root (default: docs/architecture.md)
+  architecture: ARCHITECTURE.md
+  # The domain glossary, relative to the project root: a `GLOSSARY.md` for one context, or the `GLOSSARY-MAP.md` that lists the glossary of each context (default: GLOSSARY.md)
+  glossary: docs/glossary.md
+```
+
+### `docs.adr` {#docs-adr}
+
+Type: mapping of the keys below
+
+Where the project keeps its architecture decision records.
+
+### `docs.adr.dir` {#docs-adr-dir}
+
+Type: string · Default: `"docs/adr"`
+
+Directory of the project's ADRs, relative to the project root; with `layout: modules` the system-wide ones are in its `global/`.
+
+### `docs.adr.index` {#docs-adr-index}
+
+Type: string
+
+The ADR index `bdk adr index` generates, relative to the project root; `<docs.adr.dir>/README.md` when absent.
+
+### `docs.adr.layout` {#docs-adr-layout}
+
+Type: one of `modules`, `flat` · Default: `"modules"`
+
+`modules`: system-wide ADRs in `<dir>/global/`, the ADRs of one module in `<dir>/<module>/`, the module named in the module map; `flat`: every ADR in `<dir>`.
+
+### `docs.architecture` {#docs-architecture}
+
+Type: string · Default: `"docs/architecture.md"`
+
+The C4 architecture doc with the module map, relative to the project root.
+
+### `docs.glossary` {#docs-glossary}
+
+Type: string · Default: `"GLOSSARY.md"`
+
+The domain glossary, relative to the project root: a `GLOSSARY.md` for one context, or the `GLOSSARY-MAP.md` that lists the glossary of each context.
+
+## `tracker` {#tracker}
+
+Type: mapping of the keys below
+
+The issue tracker that holds the spec of each change; `/bdk:setup` detects it from the repository.
+
+```yaml
+tracker:
+  # The issue tracker that holds the spec of each change: `github`, which BDK uses through `gh`, or `jira` or `other`, which it uses as `tracker.instructions` say (github | jira | other, default: github)
+  kind: jira
+  # Where the issues live: `owner/repo` for `github`, the project's URL for `jira` or `other` (for Jira the URL of the project's board or issue list, which names the project key). For `github` an absent value means the repository of the `origin` remote
+  address: https://acme.atlassian.net/jira/software/projects/LEDG/boards/1
+  # How an agent reads, creates and edits an issue, adds a comment, sets the status and creates sub-issues with their blocked-by relations, with the tools this project has (a CLI or a tracker MCP server)
+  instructions: "Use the Atlassian MCP server: getJiraIssue to read, editJiraIssue
+    to edit the description, addCommentToJiraIssue for a comment,
+    transitionJiraIssue for the status, createJiraIssue with parent for a
+    sub-issue and createIssueLink of type Blocks for blocked-by."
+```
+
+### `tracker.kind` {#tracker-kind}
+
+Type: one of `github`, `jira`, `other` · Default: `"github"`
+
+The issue tracker that holds the spec of each change: `github`, which BDK uses through `gh`, or `jira` or `other`, which it uses as `tracker.instructions` say.
+
+### `tracker.address` {#tracker-address}
+
+Type: string
+
+Where the issues live: `owner/repo` for `github`, the project's URL for `jira` or `other` (for Jira the URL of the project's board or issue list, which names the project key). For `github` an absent value means the repository of the `origin` remote; required for the other kinds.
+
+### `tracker.instructions` {#tracker-instructions}
+
+Type: string
+
+How an agent reads, creates and edits an issue, adds a comment, sets the status and creates sub-issues with their blocked-by relations, with the tools this project has (a CLI or a tracker MCP server); required for `jira` and `other`, extra notes for `github`.
+
 ## `hooks` {#hooks}
 
 Type: mapping of the keys below

@@ -40,6 +40,14 @@ describe("describeSettings", () => {
         "steps.<orchestrator>.<id>.use",
         "execution.max-parallel",
         "hooks.subagent-git",
+        "docs.adr.dir",
+        "docs.adr.index",
+        "docs.adr.layout",
+        "docs.architecture",
+        "docs.glossary",
+        "tracker.kind",
+        "tracker.address",
+        "tracker.instructions",
       ]),
     );
   });

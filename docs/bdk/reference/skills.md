@@ -252,7 +252,7 @@ Autopilot over a queue of OpenSpec Changes - builds the queue from an intent, an
 
 Started by: you, or Claude when your request matches the description below.
 
-Configures a project for BDK in one run - detects the stack and how to start the product for E2E, writes .bdk/settings.yaml, adds permission allow rules, initialises OpenSpec with the BDK schema. Use when setting up or starting BDK in a project, when a BDK skill says "BDK not configured: run /bdk:setup" or reports an invalid configuration, or to change what setup detected.
+Configures a project for BDK in one run - detects the stack, how to start the product for E2E, where the ADRs, architecture doc and glossary live and the issue tracker, writes .bdk/settings.yaml, adds permission allow rules, initialises OpenSpec with the BDK schema. Use when setting up or starting BDK in a project, when a BDK skill says "BDK not configured: run /bdk:setup" or reports an invalid configuration, or to change what setup detected.
 
 ## `/bdk:spec-conformance` {#spec-conformance}
 

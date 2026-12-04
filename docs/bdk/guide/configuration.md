@@ -227,6 +227,24 @@ What these settings cost in time and money is on [cost and footprint](./footprin
 
 ## Common changes
 
+### Where your docs and issues live
+
+BDK keeps its living documentation (ADRs, the architecture doc, the glossary) and the spec of each change in the issue tracker. [`docs`](/bdk/reference/settings#docs) says where the documents are and [`tracker`](/bdk/reference/settings#tracker) which tracker holds the issues. `/bdk:setup` writes the locations your project already uses and reads the tracker from the `origin` remote; a project that has none of the documents yet keeps the defaults, and BDK creates each one there when a stage first needs it.
+
+```yaml
+# ADRs flat in doc/decisions/, the glossary under docs/, issues on GitHub
+docs:
+  adr:
+    dir: doc/decisions
+    layout: flat
+  glossary: docs/glossary.md
+tracker:
+  kind: github
+  address: acme/ledger
+```
+
+A Jira or other tracker needs `address` and `instructions`: how an agent reads, creates and edits an issue, comments, sets the status and creates sub-issues, with the tools your project has (a tracker MCP server, a CLI). To switch with `bdk config set`, set `tracker.instructions` and `tracker.address` first, then `tracker.kind`.
+
 ### Run without stopping for decisions
 
 ```yaml
