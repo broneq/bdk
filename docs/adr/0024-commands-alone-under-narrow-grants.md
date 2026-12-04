@@ -19,7 +19,7 @@ BDK skills call the `bdk` CLI and `lavish-axi` through Bash. `/bdk:setup` grants
 - **Least privilege:** a user's permission rules stay narrow and auditable; an unattended run must not need `Bash(*)`.
 - **Correctness of the verdict:** a verifier's `FAIL` must mean the artifact is wrong, never that the host refused a call.
 - **Same behaviour in evals and real sessions:** a grant widened only in evals hides the problem.
-- **No machinery for a wording problem** (CLAUDE.md, "Building skills (v3)").
+- **No machinery for a wording problem** (CONTRIBUTING.md, "Adding a skill").
 
 ## Considered Options
 
