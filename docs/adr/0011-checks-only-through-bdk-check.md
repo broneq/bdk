@@ -8,7 +8,7 @@ measured-by:
   - plugins/bdk/evals/implement-part-csv
 ---
 
-# ADR-0011: Project checks run only as the lines `bdk check plan` prints, and are recorded by `bdk check record`
+# ADR-0011: Project checks run only as the lines `bdk check prepare` prints, and are recorded by `bdk check record`
 
 ## Context and Problem Statement
 
@@ -24,16 +24,16 @@ Every execute and review block runs the project's tests, linters and build. Left
 
 ## Considered Options
 
-1. **`bdk check plan` prints the lines, the working agent runs each as its own Bash call, `bdk check record` takes the exit codes.**
+1. **`bdk check prepare` prints the lines, the working agent runs each as its own Bash call, `bdk check record` takes the exit codes.**
 2. **`bdk check run`:** the CLI runs every command in its own shell and records the result.
 3. **A runner subagent** that runs the checks for the working agent.
 4. **Agents run the configured commands themselves**, composing them from `settings.yaml`.
 
 ## Decision Outcome
 
-**Chosen option: 1.** No agent runs a test, lint or build command other than a line `bdk check plan` printed.
+**Chosen option: 1.** No agent runs a test, lint or build command other than a line `bdk check prepare` printed.
 
-- **Plan.** `bdk check plan <run-dir> <id>` selects the configured `tools.test`, `tools.lint` and `tools.build` items for a check point (`--at part|wave|review`, the items' `when`), hands each its files (`--changed`, `--scope`, the picked tests of `--tests`, routed by `paths` and `{files}`), runs nothing, writes `checks/<id>/plan.json` and prints for each item exactly `<command> </dev/null > <output file> 2>&1` with the Bash timeout of the call (the item's `timeout`, 600 s by default, capped by `BASH_MAX_TIMEOUT_MS`). The line holds no `cd`, variable, group or pipe, because the host's permission check refuses those.
+- **Prepare.** `bdk check prepare <run-dir> <id>` selects the configured `tools.test`, `tools.lint` and `tools.build` items for a check point (`--at part|wave|review`, the items' `when`), hands each its files (`--changed`, `--scope`, the picked tests of `--tests`, routed by `paths` and `{files}`), runs nothing, writes `checks/<id>/plan.json` and prints for each item exactly `<command> </dev/null > <output file> 2>&1` with the Bash timeout of the call (the item's `timeout`, 600 s by default, capped by `BASH_MAX_TIMEOUT_MS`). The line holds no `cd`, variable, group or pipe, because the host's permission check refuses those.
 - **Run.** The working agent (`bdk:implementer`, `bdk:conformer`, `bdk:lead`) runs each line as its own Bash call, one after another, never in parallel or in the background, and runs every line, also after a red one.
 - **Record.** `bdk check record <run-dir> <id> --exit <kind>-<tool>=<code>...` writes `checks/<id>.json` with each check's status (`pass`, `fail`, `timeout`, or `not-run` for a line nobody reported, which is red), the tail of each red output, and exits 1 on a red verdict. With `--round <n>` each red check becomes a finding whose id comes from a stable dedupe key, so recording the same red check again in a round adds no second finding.
 
@@ -70,3 +70,7 @@ It is the only option that keeps the selection deterministic, the result on file
 
 - Good: no CLI involved.
 - Bad: selection by point, kind and `paths`, the `{files}` replacement and the quoting re-derived by a model on every call; no record a later agent can trust; the 93-minute hang.
+
+## More Information
+
+`bdk check prepare` was named `bdk check plan` until #486, which renamed it so it no longer reads like `bdk plan check`, the check of the plan parts.

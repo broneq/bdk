@@ -1,4 +1,4 @@
-// The plan of `bdk check plan`, in `checks/<id>/plan.json` and under `--json` (ADR-0011).
+// The plan of `bdk check prepare`, in `checks/<id>/plan.json` and under `--json` (ADR-0011).
 
 import { z } from "zod";
 

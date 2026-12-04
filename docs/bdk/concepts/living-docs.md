@@ -13,7 +13,7 @@ Notation in the diagrams: see the [glossary](./glossary.md#notation-in-the-diagr
 | Architecture doc with the module map | `docs/architecture.md` | [`docs.architecture`](/bdk/reference/settings#docs-architecture) | `bdk arch check` |
 | Glossary | `GLOSSARY.md`, or `GLOSSARY-MAP.md` for several contexts | [`docs.glossary`](/bdk/reference/settings#docs-glossary) | the stages, against the diff |
 
-`/bdk:setup` finds the locations your project already uses and writes them into the settings ([configuration](/bdk/guide/configuration)); a project with none of them keeps the defaults, and BDK creates each document there when a stage first needs it. Skills and the CLI take these paths from the settings only. `bdk check plan` adds `bdk adr check` (lint item `bdk-adr`) and `bdk arch check` (lint item `bdk-arch`) to every check run when their documents exist, so a stale index or a module the map lacks is a red check like a failing test.
+`/bdk:setup` finds the locations your project already uses and writes them into the settings ([configuration](/bdk/guide/configuration)); a project with none of them keeps the defaults, and BDK creates each document there when a stage first needs it. Skills and the CLI take these paths from the settings only. `bdk check prepare` adds `bdk adr check` (lint item `bdk-adr`) and `bdk arch check` (lint item `bdk-arch`) to every check run when their documents exist, so a stale index or a module the map lacks is a red check like a failing test.
 
 ## ADRs
 

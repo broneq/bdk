@@ -28,7 +28,7 @@ Runs the review stage of a Change - review rounds in a bdk:lead (group reviews, 
 
 Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
-How a BDK agent runs a check point - bdk check plan, each printed line as its own Bash call, bdk check record. Preloaded into bdk:implementer, bdk:conformer and bdk:lead; not for users. Use when a BDK block says to run a check.
+How a BDK agent runs a check point - bdk check prepare, each printed line as its own Bash call, bdk check record. Preloaded into bdk:implementer, bdk:conformer and bdk:lead; not for users. Use when a BDK block says to run a check.
 
 ## `/bdk:cli` {#cli}
 
@@ -268,7 +268,7 @@ Reviews a whole BDK Change top down after its group reviews - every spec scenari
 
 Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
-One review round of a Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group, the bdk:comment-auditor and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.
+One review round of a Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check prepare, runs one bdk:reviewer per group, the bdk:comment-auditor and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.
 
 ## `/bdk:run` {#run}
 

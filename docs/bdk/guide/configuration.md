@@ -89,7 +89,7 @@ A heavy suite that needs ports, browsers or a database is your project's to run:
 The agents run each check command themselves, as `<command> </dev/null > <output file> 2>&1` in a Bash call of their own, so the transcript shows your command, its time and its exit code. Two settings in `.claude/settings.json` let such a call through, and `/bdk:setup` writes both:
 
 - the allow rule `Edit(.bdk/runs/**)`, so the write of the output file under `.bdk/runs/` needs no approval, next to the `Bash(<command>)` rule of each command;
-- `env.BASH_MAX_TIMEOUT_MS`, when an item's `timeout` is above 600 seconds: the Bash tool ends a call after 600 seconds by default, and this raises its cap. `bdk check plan` prints a note naming the value when an item's `timeout` is above the cap.
+- `env.BASH_MAX_TIMEOUT_MS`, when an item's `timeout` is above 600 seconds: the Bash tool ends a call after 600 seconds by default, and this raises its cap. `bdk check prepare` prints a note naming the value when an item's `timeout` is above the cap.
 
 ```json
 {
@@ -243,7 +243,7 @@ tracker:
   address: acme/ledger
 ```
 
-With `docs.adr.layout: modules` (the default) system-wide ADRs go into `<docs.adr.dir>/global/` and the ADRs of one module into `<docs.adr.dir>/<module>/`, each directory created with its first record; numbers run across all of them. Every ADR starts with a frontmatter block: `status` (`proposed`, `accepted`, `partially-implemented`, `implemented`, `superseded` or `deprecated`), `date`, and when they apply `supersedes` and `superseded_by` (each naming the other), `governs` (the path globs the decision binds; without it, the whole system), `issues` and `implemented-by`. `bdk adr index` writes the index (`docs.adr.index`) from that frontmatter, so never edit it by hand, and `bdk check plan` adds `bdk adr check` to your lint checks, which fails on a stale index, a supersession that does not name both records, or an `implemented-by` that contradicts the status. `/bdk:adr` writes a record in this shape and runs `bdk adr index` for you.
+With `docs.adr.layout: modules` (the default) system-wide ADRs go into `<docs.adr.dir>/global/` and the ADRs of one module into `<docs.adr.dir>/<module>/`, each directory created with its first record; numbers run across all of them. Every ADR starts with a frontmatter block: `status` (`proposed`, `accepted`, `partially-implemented`, `implemented`, `superseded` or `deprecated`), `date`, and when they apply `supersedes` and `superseded_by` (each naming the other), `governs` (the path globs the decision binds; without it, the whole system), `issues` and `implemented-by`. `bdk adr index` writes the index (`docs.adr.index`) from that frontmatter, so never edit it by hand, and `bdk check prepare` adds `bdk adr check` to your lint checks, which fails on a stale index, a supersession that does not name both records, or an `implemented-by` that contradicts the status. `/bdk:adr` writes a record in this shape and runs `bdk adr index` for you.
 
 A Jira or other tracker needs `address` and `instructions`: how an agent reads, creates and edits an issue, comments, sets the status and creates sub-issues, with the tools your project has (a tracker MCP server, a CLI). To switch with `bdk config set`, set `tracker.instructions` and `tracker.address` first, then `tracker.kind`.
 

@@ -55,7 +55,7 @@ Done when the cause is repaired, or you stopped on a contradiction.
 Run the wave check again with the id `wave-<n>` (`check-protocol`):
 
 ```
-"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run-dir> wave-<n> --at wave --changed <base>
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check prepare <run-dir> wave-<n> --at wave --changed <base>
 ```
 
 On `fail`, read the output file of each red check and repair again within the same files; three runs in all (plan, lines, record). A verdict still `fail` after the third run is `Kind: other` with the output path as evidence.

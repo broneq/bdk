@@ -18,7 +18,7 @@ export const SLICES: Readonly<
   },
   check: {
     imports: ["config", "findings"],
-    why: "bdk check plan reads tools.* through loadConfig and bdk check record appends red checks through addFinding",
+    why: "bdk check prepare reads tools.* through loadConfig and bdk check record appends red checks through addFinding",
   },
   config: { imports: [], why: "leaf: the configuration every other slice may read" },
   diagnostics: {

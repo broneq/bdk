@@ -66,7 +66,7 @@ async function bdk(
 
 /** Plans `<id>` with `--json`, runs each line from the project root, and returns the `--exit` flags. */
 async function planAndRun(id: string, extra: readonly string[] = []): Promise<string[]> {
-  const planned = await bdk(["check", "plan", RUN, id, ...extra, "--json"]);
+  const planned = await bdk(["check", "prepare", RUN, id, ...extra, "--json"]);
   expect(planned).toMatchObject({ code: 0, stderr: "" });
   const plan: CheckPlan = checkPlan.parse(JSON.parse(planned.stdout));
   expect(planned.stdout).toBe(read(`${RUN}/checks/${id}/plan.json`));
@@ -85,7 +85,7 @@ const LIST_ARGS = `tools:
       command: "cat; echo read-eof"
 `;
 
-describe("bdk check plan and record", () => {
+describe("bdk check prepare and record", () => {
   it("plans quoted lines, runs them through the shell and records the result", async () => {
     settings(LIST_ARGS);
     const exits = await planAndRun("01", ["--scope", "src/b c.ts", "--scope", "src/it's.ts"]);
@@ -169,7 +169,7 @@ describe("bdk check plan and record", () => {
 
     const unknown = await bdk([
       "check",
-      "plan",
+      "prepare",
       RUN,
       "02",
       "--changed",
@@ -187,12 +187,12 @@ describe("bdk check plan and record", () => {
 
   it("plans the built-in ADR check when the ADR directory exists on disk", async () => {
     settings("tools:\n  lint:\n    - id: eslint\n      command: eslint .\n");
-    const before = await bdk(["check", "plan", RUN, "01", "--json"]);
+    const before = await bdk(["check", "prepare", RUN, "01", "--json"]);
     expect(checkPlan.parse(JSON.parse(before.stdout)).checks).toEqual([
       expect.objectContaining({ tool: "eslint" }),
     ]);
     mkdirSync(join(project, "docs", "adr", "global"), { recursive: true });
-    const after = await bdk(["check", "plan", RUN, "02", "--json"]);
+    const after = await bdk(["check", "prepare", RUN, "02", "--json"]);
     expect(after).toMatchObject({ code: 0, stderr: "" });
     expect(
       checkPlan.parse(JSON.parse(after.stdout)).checks.map((check) => [check.tool, check.command]),
@@ -210,7 +210,7 @@ describe("bdk check plan and record", () => {
       paths: ["e2e/**/*.spec.ts"]
       timeout: 900
 `);
-    const args = ["check", "plan", RUN, "02-red", "--tests", "e2e/a.spec.ts"];
+    const args = ["check", "prepare", RUN, "02-red", "--tests", "e2e/a.spec.ts"];
     const capped = await bdk(args);
     expect(capped).toMatchObject({ code: 0, stderr: "" });
     expect(capped.stdout).toBe(
@@ -302,10 +302,10 @@ describe("bdk check plan and record", () => {
 
   it("refuses --changed outside a git work tree, an unknown point and a record without a plan", async () => {
     settings(LIST_ARGS);
-    const outside = await bdk(["check", "plan", RUN, "01", "--changed", "HEAD", "--json"]);
+    const outside = await bdk(["check", "prepare", RUN, "01", "--changed", "HEAD", "--json"]);
     expect(outside.code).toBe(3);
     expect(JSON.parse(outside.stdout)).toMatchObject({ error: { code: "env/not-a-repo" } });
-    const point = await bdk(["check", "plan", RUN, "01", "--at", "merge", "--json"]);
+    const point = await bdk(["check", "prepare", RUN, "01", "--at", "merge", "--json"]);
     expect(point.code).toBe(2);
     expect(JSON.parse(point.stdout)).toMatchObject({
       error: {
@@ -319,9 +319,9 @@ describe("bdk check plan and record", () => {
   });
 
   it("shows the repeatable flags in the help of both verbs", async () => {
-    const plan = await bdk(["check", "plan", "--help"]);
+    const plan = await bdk(["check", "prepare", "--help"]);
     expect(plan.code).toBe(0);
-    expect(plan.stdout).toContain("Usage: bdk check plan <run-dir> <id> [flags]");
+    expect(plan.stdout).toContain("Usage: bdk check prepare <run-dir> <id> [flags]");
     for (const flag of ["scope", "tests", "kind"]) {
       expect(plan.stdout).toMatch(new RegExp(`^ {2}--${flag} <value> +.* \\(repeatable\\)$`, "m"));
     }
@@ -342,7 +342,7 @@ describe("bdk check plan and record", () => {
   });
 
   it("refuses to plan in a project that is not configured", async () => {
-    const { code, stdout } = await bdk(["check", "plan", RUN, "01", "--json"]);
+    const { code, stdout } = await bdk(["check", "prepare", RUN, "01", "--json"]);
     expect(code).toBe(3);
     expect(JSON.parse(stdout)).toMatchObject({ error: { code: "env/not-configured" } });
   });

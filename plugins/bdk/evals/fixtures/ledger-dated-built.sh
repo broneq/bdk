@@ -2,7 +2,7 @@
 # Shared fixture: ledger-dated-planned.sh after the execute lead built both parts of wave 1 on
 # the Change branch dated-entries, each green alone, and ran the wave check: `npm test` fails
 # because the test of src/report.js builds entries without a date, which balance() now rejects.
-# state.json records the wave's base, and checks/wave-1.json the red check, as `bdk check plan`,
+# state.json records the wave's base, and checks/wave-1.json the red check, as `bdk check prepare`,
 # the lead's run of the printed line and `bdk check record` leave them. See ../README.md.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"

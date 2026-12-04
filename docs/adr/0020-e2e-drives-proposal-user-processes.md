@@ -10,6 +10,8 @@ measured-by:
 
 # ADR-0020: E2E drives the user processes of the proposal, not the spec scenarios - the proposal line is the promise
 
+> **Amended by [ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md).** OpenSpec left the product. The tester reads `## Proposal` of the Change's `issue.md` (its opening Why, `### Intent` and `### What changes`) in place of `proposal.md`, and the acceptance scenarios and key decisions of the same file in place of the spec deltas and `design.md`; a failed path is a finding at its proposal line in `.bdk/runs/<change>/issue.md`. A promise the scenarios word more narrowly than the proposal is a gap in the scenarios. Read the file names below in these terms.
+
 ## Context and Problem Statement
 
 `/bdk:e2e-check` uses the product of a Change as its user would, in every review round and before close. Its first version replayed the scenarios of the spec deltas. Those scenarios are what the implementer turns into acceptance tests, so a replay re-ran what the test suite already proves, and it could not see what the proposal promises but no scenario states: in the measured case the proposal promised `tally total --json`, no delta named it, and the product ignored the flag. What does the E2E tester drive, what is a failure measured against, and where does a failure point?

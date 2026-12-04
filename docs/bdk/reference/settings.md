@@ -65,7 +65,7 @@ tools:
 
 Type: list of items, each with an `id`; layers merge items by `id` · Default: `[]`
 
-Commands that run the project's tests; `bdk check plan` prints each as a line the agent runs, named by its `id`.
+Commands that run the project's tests; `bdk check prepare` prints each as a line the agent runs, named by its `id`.
 
 | Key | Type | Required or default | Description |
 |---|---|---|---|
@@ -79,7 +79,7 @@ Commands that run the project's tests; `bdk check plan` prints each as a line th
 
 Type: list of items, each with an `id`; layers merge items by `id` · Default: `[]`
 
-Commands that lint the project; `bdk check plan` prints each as a line the agent runs, named by its `id`.
+Commands that lint the project; `bdk check prepare` prints each as a line the agent runs, named by its `id`.
 
 | Key | Type | Required or default | Description |
 |---|---|---|---|
@@ -93,7 +93,7 @@ Commands that lint the project; `bdk check plan` prints each as a line the agent
 
 Type: list of items, each with an `id`; layers merge items by `id` · Default: `[]`
 
-Commands that build the project; `bdk check plan` prints each as a line the agent runs, named by its `id`.
+Commands that build the project; `bdk check prepare` prints each as a line the agent runs, named by its `id`.
 
 | Key | Type | Required or default | Description |
 |---|---|---|---|
