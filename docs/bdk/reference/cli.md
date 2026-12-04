@@ -11,6 +11,7 @@ Usage: bdk <group> [<verb>] [arguments] [flags]
 
 Command groups:
   adr          Index, check and update the status of the project's ADRs
+  arch         Render and check the C4 architecture doc and its module map
   check        Plan the project's test, lint and build commands and record their result
   config       Show, check and set the BDK configuration
   diagnostics  Count a run from the host transcripts: time, tokens, cost share and waste
@@ -132,6 +133,65 @@ Flags:
 
 Exit codes:
   0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+## `bdk arch` {#arch}
+
+```text
+Usage: bdk arch <verb> [arguments] [flags]
+
+Render and check the C4 architecture doc and its module map
+
+Commands:
+  render  Write the C4 diagrams (context, containers, modules) the module map generates into the architecture doc
+  check   Check the module map: every module path exists, every source directory belongs to a module, the diagrams match
+
+Flags:
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
+
+Run bdk arch <verb> --help for the arguments and flags of a command.
+```
+
+### `bdk arch render` {#arch-render}
+
+```text
+Usage: bdk arch render [flags]
+
+Write the C4 diagrams (context, containers, modules) the module map generates into the architecture doc
+
+Flags:
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
+
+Exit codes:
+  0  success
+  1  the module map is invalid; nothing is written
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk arch check` {#arch-check}
+
+```text
+Usage: bdk arch check [flags]
+
+Check the module map: every module path exists, every source directory belongs to a module, the diagrams match
+
+Flags:
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
+
+Exit codes:
+  0  success
+  1  the map is invalid, or the tree or the diagrams do not match it
   2  usage error
   3  environment error
   4  internal error

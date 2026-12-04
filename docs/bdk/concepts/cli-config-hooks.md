@@ -11,6 +11,7 @@ The CLI computes and saves turns; it never decides the order of the work. Each c
 ```mermaid
 flowchart LR
   adr --> config
+  arch --> config
   check --> config
   check --> findings
   hooks --> config
@@ -36,6 +37,8 @@ Which skill calls which command. Every skill that reads the configuration also r
 | `bdk adr index` | `/bdk:adr`, after it writes or supersedes a record |
 | `bdk adr check` | `bdk check plan`, as the built-in lint item `bdk-adr` when `docs.adr.dir` exists |
 | `bdk adr status`, `bdk adr for` | no skill yet: the stages call them once they keep the ADRs current (#466) |
+| `bdk arch check` | every check run: `bdk check plan` adds it as the lint item `bdk-arch` when the architecture doc exists ([Architecture docs](./architecture-docs.md#the-check)) |
+| `bdk arch render` | no skill yet; run it after changing the module map |
 | `bdk git groups` | `/bdk:review-round`, `/bdk:pr-review-round`; `/bdk:review-group` and `/bdk:review-integration` for a manual round |
 | `bdk git comments` | `/bdk:comment-audit` |
 | `bdk git scope` | no skill (`bdk git groups` uses the same range logic) |

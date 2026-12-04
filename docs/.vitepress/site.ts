@@ -68,6 +68,7 @@ export const PLUGINS: readonly PluginSite[] = [
           "gates-and-budgets",
           "e2e",
           "rules",
+          "architecture-docs",
           "cli-config-hooks",
           "glossary",
         ],

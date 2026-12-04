@@ -36,7 +36,7 @@ Done when you have read the map, or the agent failed: then say so in the report 
 
 ## 3. Detect
 
-From the map and the project's manifests, lockfiles, scripts and the configs they name, before writing anything. Use [the stack table](references/stacks.md) for `languages`, `tools.test`, `tools.lint`, `tools.build`, their forms on changed files and their check points (`when`), [the E2E table](references/e2e.md) for `tools.e2e`, and [Living documentation and the tracker](references/docs-and-tracker.md) for `docs` and `tracker`. A v2 `.bdk/settings.json` is a hint: [v2 projects](references/stacks.md#v2-projects).
+From the map and the project's manifests, lockfiles, scripts and the configs they name, before writing anything. Use [the stack table](references/stacks.md) for `languages`, `tools.test`, `tools.lint`, `tools.build`, their forms on changed files and their check points (`when`), [the E2E table](references/e2e.md) for `tools.e2e`, [Import conformance](references/stacks.md#import-conformance) for the tool that checks the module map's uses, and [Living documentation and the tracker](references/docs-and-tracker.md) for `docs` and `tracker`. A v2 `.bdk/settings.json` is a hint: [v2 projects](references/stacks.md#v2-projects).
 
 Note for every value the file it came from. In a repository of several packages, detect the items per package and decide each item's `paths` by [the paths rules](references/stacks.md#paths-in-a-repository-of-several-packages). A suite run through a wrapper, or a runner a rule or hook forbids calling directly, follows [Wrapper scripts](references/stacks.md#wrapper-scripts); a suite that starts its own server gives the E2E entry by [Suite owns the server](references/e2e.md#suite-owns-the-server).
 
@@ -148,6 +148,7 @@ Report briefly:
 - OpenSpec: `schema: bdk` set, or, when the project keeps its own schema, "OpenSpec keeps `<schema>` as the project's default; BDK opens its own Changes with `--schema bdk`";
 - a removed ignore rule, in a line of its own: "Removed `/.bdk/` from `.gitignore` (BDK v2 ignored all of `.bdk/`): `.bdk/settings.yaml` is now tracked for the team; `.bdk/runs/` and `.bdk/settings.local.yaml` stay ignored", followed by the entries added for other content under `.bdk/` ("Kept ignored: `/.bdk/tmp/`");
 - living documentation and tracker, in one line each: the `docs` keys written with the files found (`docs.adr.dir: doc/decisions (14 records, flat)`) or "ADRs, architecture doc and glossary at their defaults", and the tracker (`tracker: github acme/ledger (origin remote)`);
+- import conformance, in one line, as [Import conformance](references/stacks.md#import-conformance) says;
 - E2E: the entries written, or "E2E skipped" with the reason (a library has nothing to run); for a `browser` item, the Playwright line of [Playwright](references/e2e.md#playwright);
 - the decision surface, in one line: "questions and triage use a Lavish page" or "questions and triage use AskUserQuestion; install lavish-axi for a browser review page";
 - the files created or changed, left uncommitted for review, and the map `.bdk/runs/setup/project-map.md` (ignored);
