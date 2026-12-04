@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Implement a part
 
-Build one plan part whole: its acceptance tests first, then its tasks, then its checks green. The part is your contract; when it is wrong, stop and say so instead of working around it. Run `bdk` always as `"${CLAUDE_PLUGIN_ROOT}/bin/bdk"`, each command on its own, without pipes or `&&`.
+Build one plan part whole: its acceptance tests first, then its tasks, then its checks green. The part is your contract; when it is wrong, stop and say so instead of working around it. Run every command as `command-rules` says and every check as `check-protocol` says, both preloaded into your agent.
 
 When the block above says `BDK not configured` or `BDK configuration invalid`, reply with that line and stop: write nothing. If it shows the command instead of its output, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" config show` first.
 
@@ -63,7 +63,7 @@ Done when every task passed the check, or you stopped on a defect.
 
 For each acceptance scenario, write a test that encodes its WHEN and its THEN, in the project's test conventions, inside the part's `files`. Name the scenario in the test's name or a nearby line, so a reader finds it.
 
-Run them before any code of the tasks, as a check (see "How to run a check" below) with the id `<part-id>-red`, on the test items of the part point and on these tests only:
+Run them before any code of the tasks, as a check (`check-protocol`) with the id `<part-id>-red`, on the test items of the part point and on these tests only:
 
 ```
 "${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run-dir> <part-id>-red --at part --kind test --tests <test file> --tests <test file>
@@ -94,7 +94,7 @@ First pick the tests of the part, the ones that show it works and broke nothing:
 - the existing tests of the modules you changed: the test file next to a changed source file, or the tests that import it (Grep for its module name in the test files);
 - the end-to-end specs of the flows the part touched, when the project has them (`e2e/`, `tests/e2e/`, `*.spec.ts` of Playwright): a spec that drives a page, command or endpoint whose code you changed.
 
-Pick only files that exist. No E2E spec for a flow is fine: then no E2E item runs, which is the point (a change to `src/checkout.ts` runs `e2e/checkout.spec.ts`, not every spec, and a part with no E2E spec runs no E2E suite). Then run the check with the id `<part-id>` (see "How to run a check" below):
+Pick only files that exist. No E2E spec for a flow is fine: then no E2E item runs, which is the point (a change to `src/checkout.ts` runs `e2e/checkout.spec.ts`, not every spec, and a part with no E2E spec runs no E2E suite). Then run the check with the id `<part-id>` (`check-protocol`):
 
 ```
 "${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run-dir> <part-id> --at part --changed HEAD --tests <test file> --tests <test file>
@@ -102,21 +102,11 @@ Pick only files that exist. No E2E spec for a flow is fine: then no E2E item run
 
 Test items run the picked tests; lint and build items run on the files you changed (against `HEAD`, untracked files included): the parts before this one are committed, so the changes are this part's. On `fail`, read the output file of each red check, fix the cause in the part's files, and run the check again (plan, lines, record): three runs in all. A verdict still `fail` after the third run is a blocker of `Kind: other`, with the output path as evidence. A tool that cannot run at all (command not found) is `Kind: environment`.
 
-Never run a test, linter or build command other than a line `bdk check plan` printed, and never one that installs, spends money or reaches the network.
-
 When the part edits the scenarios in `.bdk/runs/<change>/issue.md` (a fix part does), each scenario it adds or changes is a `### <name>` heading under `## Acceptance scenarios` with the name the task gives, unique in the issue, followed by `WHEN` and `THEN` lines (`AND` continues either).
 
+A note under a check header goes into the report under `Decisions taken without the user`. A check line the host refuses to run is `Kind: environment`, with the refusal as evidence.
+
 Done when the recorded verdict is `pass` (or `none`: no item runs at `part` on these files, stated in the report), or you have a blocker.
-
-## How to run a check
-
-A check is three steps, each its own Bash call, one after another:
-
-1. `bdk check plan <run-dir> <id> ...` with the flags the step gives. It runs nothing; it prints, per check, a header with its Bash timeout, the line to run indented under it, and at the end the `bdk check record` call to make.
-2. Each printed line, as its own Bash call from the project root, character for character, with the `timeout` its header gives, one after another (never in parallel and never in the background). Do not add `cd`, a pipe, `tail`, `echo` or anything else to it: the line already writes the whole output to the file it names, and a longer call is refused by the permission check. The Bash tool reports the exit code (a result that shows no `Exit code` line is code 0); a non-zero code is a result, not an error, so go on to the next line.
-3. `bdk check record <run-dir> <id> --exit <kind>-<tool>=<code> ...` with the code the tool reported for each line, or `--timed-out <kind>-<tool>` for a line the tool ended at its timeout. It writes `checks/<id>.json` and prints the verdict and the last lines of each red check. A line you did not run is `not-run`, and the verdict is `fail`.
-
-A note under a header (a timeout above the Bash cap, a command whose redirect binds only to its last part) goes into the report under `Decisions taken without the user`. A line the host refuses to run is `Kind: environment`, with the refusal as evidence.
 
 ## 7. Write the report
 

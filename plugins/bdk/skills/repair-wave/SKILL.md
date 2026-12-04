@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Repair a wave
 
-The parts of a wave run one after another in the main checkout, each green on its own checks, which cover only the files it changed. The wave check runs the `wave` point (the whole suite, a type check) on everything the wave changed, and it is red: a later part broke what an earlier one built (it changed a function an earlier part's test calls, or a format an earlier part reads). Make the files hold what both parts meant, check them, and leave the commit to the lead. Run `bdk` always as `"${CLAUDE_PLUGIN_ROOT}/bin/bdk"`, each command on its own, without pipes or `&&`.
+The parts of a wave run one after another in the main checkout, each green on its own checks, which cover only the files it changed. The wave check runs the `wave` point (the whole suite, a type check) on everything the wave changed, and it is red: a later part broke what an earlier one built (it changed a function an earlier part's test calls, or a format an earlier part reads). Make the files hold what both parts meant, check them, and leave the commit to the lead. Run every command as `command-rules` says and every check as `check-protocol` says, both preloaded into your agent.
 
 When the block above says `BDK not configured` or `BDK configuration invalid`, reply with that line and stop: write nothing. If it shows the command instead of its output, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" config show` first.
 
@@ -52,25 +52,17 @@ Done when the cause is repaired, or you stopped on a contradiction.
 
 ## 4. Check
 
-Run the wave check again with the id `wave-<n>` (see "How to run a check" below):
+Run the wave check again with the id `wave-<n>` (`check-protocol`):
 
 ```
 "${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run-dir> wave-<n> --at wave --changed <base>
 ```
 
-On `fail`, read the output file of each red check and repair again within the same files; three runs in all (plan, lines, record). A verdict still `fail` after the third run is `Kind: other` with the output path as evidence. Never run a test, linter or build command other than a line `bdk check plan` printed.
+On `fail`, read the output file of each red check and repair again within the same files; three runs in all (plan, lines, record). A verdict still `fail` after the third run is `Kind: other` with the output path as evidence.
+
+A note under a check header goes into the report under `Decisions taken without the user`. A check line the host refuses to run is `Kind: other`, with the refusal as evidence.
 
 Done when the verdict is `pass` or `none`, or you have a blocker.
-
-## How to run a check
-
-A check is three steps, each its own Bash call, one after another:
-
-1. `bdk check plan <run-dir> <id> ...` with the flags the step gives. It runs nothing; it prints, per check, a header with its Bash timeout, the line to run indented under it, and at the end the `bdk check record` call to make.
-2. Each printed line, as its own Bash call from the project root, character for character, with the `timeout` its header gives, one after another (never in parallel and never in the background). Do not add `cd`, a pipe, `tail`, `echo` or anything else to it: the line already writes the whole output to the file it names, and a longer call is refused by the permission check. The Bash tool reports the exit code (a result that shows no `Exit code` line is code 0); a non-zero code is a result, not an error, so go on to the next line.
-3. `bdk check record <run-dir> <id> --exit <kind>-<tool>=<code> ...` with the code the tool reported for each line, or `--timed-out <kind>-<tool>` for a line the tool ended at its timeout. It writes `checks/<id>.json` and prints the verdict and the last lines of each red check. A line you did not run is `not-run`, and the verdict is `fail`.
-
-A note under a header (a timeout above the Bash cap, a command whose redirect binds only to its last part) goes into the report under `Decisions taken without the user`. A line the host refuses to run is `Kind: other`, with the refusal as evidence.
 
 ## 5. Write the report
 

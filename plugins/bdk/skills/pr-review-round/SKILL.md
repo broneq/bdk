@@ -14,7 +14,7 @@ Arguments: $ARGUMENTS
 
 # PR review round
 
-Review one pull request with the review blocks, in its own worktree, and leave a judged round. You compose; the workers review. You never review, level or fix code yourself, never post to GitHub, and never change the user's checkout, branch or index. Run each command on its own, without `;`, `&&` or pipes, except `cd <worktree> && <one bdk command>`; run git in the worktree with `git -C <worktree>`.
+Review one pull request with the review blocks, in its own worktree, and leave a judged round. You compose; the workers review. You never review, level or fix code yourself, never post to GitHub, and never change the user's checkout, branch or index. In the worktree, run `bdk` as `cd <worktree> && <one bdk command>` and git as `git -C <worktree>`.
 
 When the block above says `BDK not configured` or `BDK configuration invalid`, reply with that line and stop. If it shows the command instead of its output, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" config show` first.
 
@@ -86,7 +86,7 @@ Done when `groups.json` exists and you hold the group ids.
 
 ## 6. Run the workers
 
-Every worker gets the same inputs after its own: `--workdir <worktree> --change <change or none> --intent <run dir>/pr.md`. Start each as a foreground `Agent` call with `run_in_background: false` (a call without it may start in the background, and you end when your turn ends). Never read or poll a worker's task output file and never sleep to wait for one: a foreground call returns the worker's reply.
+Every worker gets the same inputs after its own: `--workdir <worktree> --change <change or none> --intent <run dir>/pr.md`. Start each as a foreground `Agent` call with `run_in_background: false`, as your `bdk:lead` instructions say.
 
 1. **Reviewers.** One Agent call per group except `integration`, at most `execution.max-parallel` in one message, in group order; a larger round in batches: `subagent_type: "bdk:reviewer"`, `run_in_background: false`, prompt `Review group <id> of the round <round dir> --workdir <worktree> --change <change> --intent <run dir>/pr.md`, `model` `models.reviewer.model` and `effort` `models.reviewer.effort`, each when set.
 2. **Integration.** After every reviewer returned, one Agent call: `subagent_type: "bdk:integration-reviewer"`, `run_in_background: false`, prompt `Review the round <round dir> as a whole --workdir <worktree> --change <change> --intent <run dir>/pr.md`, `model` `models.integration-reviewer.model` and `effort` `models.integration-reviewer.effort`, each when set.
