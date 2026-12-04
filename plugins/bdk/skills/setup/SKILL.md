@@ -1,9 +1,9 @@
 ---
 name: setup
-description: 'Configures a project for BDK in one run - detects the stack and how to start the product for E2E, writes .bdk/settings.yaml, adds permission allow rules, initialises OpenSpec with the BDK schema. Use when setting up or starting BDK in a project, when a BDK skill says "BDK not configured: run /bdk:setup" or reports an invalid configuration, or to change what setup detected.'
+description: 'Configures a project for BDK in one run - detects the stack, how to start the product for E2E, where the ADRs, architecture doc and glossary live and the issue tracker, writes .bdk/settings.yaml, adds permission allow rules, initialises OpenSpec with the BDK schema. Use when setting up or starting BDK in a project, when a BDK skill says "BDK not configured: run /bdk:setup" or reports an invalid configuration, or to change what setup detected.'
 model: opus
 argument-hint: "[what to change, e.g. 'add the e2e entry']"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(openspec *) Bash(npx -y @fission-ai/openspec@1.13.2 *) Bash(git check-ignore *) Bash(git ls-files *) Bash(node -e *) Bash(pnpm add -D @playwright/test@1.63.0) Bash(pnpm --filter * add -D @playwright/test@1.63.0) Bash(npm install -D @playwright/test@1.63.0) Bash(npm install -D @playwright/test@1.63.0 -w *) Bash(yarn add -D @playwright/test@1.63.0) Bash(yarn workspace * add -D @playwright/test@1.63.0) Bash(bun add -d @playwright/test@1.63.0) Bash(bun add -d @playwright/test@1.63.0 --cwd *) Bash(pnpm exec playwright install chromium) Bash(pnpm --filter * exec playwright install chromium) Bash(npx playwright install chromium) Bash(yarn playwright install chromium) Bash(bunx playwright install chromium) Bash(npx -y lavish-axi --version) Read Write Edit Glob Grep Agent AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(openspec *) Bash(npx -y @fission-ai/openspec@1.13.2 *) Bash(git check-ignore *) Bash(git ls-files *) Bash(git remote -v) Bash(node -e *) Bash(pnpm add -D @playwright/test@1.63.0) Bash(pnpm --filter * add -D @playwright/test@1.63.0) Bash(npm install -D @playwright/test@1.63.0) Bash(npm install -D @playwright/test@1.63.0 -w *) Bash(yarn add -D @playwright/test@1.63.0) Bash(yarn workspace * add -D @playwright/test@1.63.0) Bash(bun add -d @playwright/test@1.63.0) Bash(bun add -d @playwright/test@1.63.0 --cwd *) Bash(pnpm exec playwright install chromium) Bash(pnpm --filter * exec playwright install chromium) Bash(npx playwright install chromium) Bash(yarn playwright install chromium) Bash(bunx playwright install chromium) Bash(npx -y lavish-axi --version) Read Write Edit Glob Grep Agent AskUserQuestion
 ---
 
 Current BDK configuration of this project:
@@ -36,15 +36,15 @@ Done when you have read the map, or the agent failed: then say so in the report 
 
 ## 3. Detect
 
-From the map and the project's manifests, lockfiles, scripts and the configs they name, before writing anything. Use [the stack table](references/stacks.md) for `languages`, `tools.test`, `tools.lint`, `tools.build`, their forms on changed files and their check points (`when`), and [the E2E table](references/e2e.md) for `tools.e2e`. A v2 `.bdk/settings.json` is a hint: [v2 projects](references/stacks.md#v2-projects).
+From the map and the project's manifests, lockfiles, scripts and the configs they name, before writing anything. Use [the stack table](references/stacks.md) for `languages`, `tools.test`, `tools.lint`, `tools.build`, their forms on changed files and their check points (`when`), [the E2E table](references/e2e.md) for `tools.e2e`, and [Living documentation and the tracker](references/docs-and-tracker.md) for `docs` and `tracker`. A v2 `.bdk/settings.json` is a hint: [v2 projects](references/stacks.md#v2-projects).
 
 Note for every value the file it came from. In a repository of several packages, detect the items per package and decide each item's `paths` by [the paths rules](references/stacks.md#paths-in-a-repository-of-several-packages). A suite run through a wrapper, or a runner a rule or hook forbids calling directly, follows [Wrapper scripts](references/stacks.md#wrapper-scripts); a suite that starts its own server gives the E2E entry by [Suite owns the server](references/e2e.md#suite-owns-the-server).
 
-Keep a list of every test, lint, format, type, build and E2E tool the map or the files name that gets no item, each with its `file:line` and the reason (a load test against a running app, a visual test that needs a secret token, a `build` that deploys, a runner that runs only behind its wrapper item). Done when every group has a value, an empty answer with a reason, or an open question, and every tool found is in an item or on that list.
+Keep a list of every test, lint, format, type, build and E2E tool the map or the files name that gets no item, each with its `file:line` and the reason (a load test against a running app, a visual test that needs a secret token, a `build` that deploys, a runner that runs only behind its wrapper item). Done when every group has a value, an empty answer with a reason, or an open question, every tool found is in an item or on that list, and you know the tracker and each documentation location the project already uses.
 
 ## 4. Ask, only when something is open
 
-Open questions are only these: two commands competing for one group, a test or lint group with no command found, an E2E `start` or port the files do not settle, an existing `openspec/config.yaml` naming a schema other than `bdk` (step 8), deleting v2 files, and installing Playwright for a `browser` item ([Playwright](references/e2e.md#playwright)). When none is open, ask nothing and go on.
+Open questions are only these: two commands competing for one group, a test or lint group with no command found, an E2E `start` or port the files do not settle, a tracker that is not on GitHub or its instructions ([Tracker](references/docs-and-tracker.md#tracker)), an existing `openspec/config.yaml` naming a schema other than `bdk` (step 8), deleting v2 files, and installing Playwright for a `browser` item ([Playwright](references/e2e.md#playwright)). When none is open, ask nothing and go on.
 
 Otherwise ask them all in one `AskUserQuestion` call (at most 4 questions), the recommended answer first in each. A group with no command found offers "The project has none" first. When you cannot ask, take the recommended answers and name them in the report, except deleting files and installing: then keep the v2 files, install nothing, and list both in the report.
 
@@ -89,7 +89,7 @@ tools:
       driver: browser
 ```
 
-Leave out a group that has no item. Write `when` on every check item by [the points table](references/stacks.md#check-points). Write `timeout` only on an item whose wrapper, rule or CI gives it a budget over 600 seconds, as [Wrapper scripts](references/stacks.md#wrapper-scripts) says. Write `paths` only as the paths rules say: a single-package repository gets them only on its `{files}` items. On a re-run, rewrite an item holding the removed `scoped` as [Rewrite the removed `scoped`](references/stacks.md#rewrite-the-removed-scoped) says. Done when the file holds every detected value.
+Add the `docs` and `tracker` keys as [Living documentation and the tracker](references/docs-and-tracker.md) says: `tracker` on every first run that found one, a `docs` key only for a location the project already uses that differs from the default. Leave out a group that has no item. Write `when` on every check item by [the points table](references/stacks.md#check-points). Write `timeout` only on an item whose wrapper, rule or CI gives it a budget over 600 seconds, as [Wrapper scripts](references/stacks.md#wrapper-scripts) says. Write `paths` only as the paths rules say: a single-package repository gets them only on its `{files}` items. On a re-run, rewrite an item holding the removed `scoped` as [Rewrite the removed `scoped`](references/stacks.md#rewrite-the-removed-scoped) says. Done when the file holds every detected value.
 
 ## 6. Check the settings
 
@@ -147,6 +147,7 @@ Report briefly:
 - the `paths` written on each check item (`tools.test.pytest: api/**`), or "`paths` only on the `{files}` items: one package";
 - OpenSpec: `schema: bdk` set, or, when the project keeps its own schema, "OpenSpec keeps `<schema>` as the project's default; BDK opens its own Changes with `--schema bdk`";
 - a removed ignore rule, in a line of its own: "Removed `/.bdk/` from `.gitignore` (BDK v2 ignored all of `.bdk/`): `.bdk/settings.yaml` is now tracked for the team; `.bdk/runs/` and `.bdk/settings.local.yaml` stay ignored", followed by the entries added for other content under `.bdk/` ("Kept ignored: `/.bdk/tmp/`");
+- living documentation and tracker, in one line each: the `docs` keys written with the files found (`docs.adr.dir: doc/decisions (14 records, flat)`) or "ADRs, architecture doc and glossary at their defaults", and the tracker (`tracker: github acme/ledger (origin remote)`);
 - E2E: the entries written, or "E2E skipped" with the reason (a library has nothing to run); for a `browser` item, the Playwright line of [Playwright](references/e2e.md#playwright);
 - the decision surface, in one line: "questions and triage use a Lavish page" or "questions and triage use AskUserQuestion; install lavish-axi for a browser review page";
 - the files created or changed, left uncommitted for review, and the map `.bdk/runs/setup/project-map.md` (ignored);

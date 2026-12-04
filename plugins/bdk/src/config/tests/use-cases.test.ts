@@ -247,6 +247,31 @@ describe("set", () => {
   });
 });
 
+describe("docs and tracker", () => {
+  it("sets a doc path and refuses one outside the project", () => {
+    const { deps: d, fs } = configured();
+    set(d, "docs.adr.dir", "doc/decisions");
+    expect(fs.data.get(PROJECT)).toBe("docs:\n  adr:\n    dir: doc/decisions\n");
+    expect(usage(() => set(d, "docs.glossary", "../GLOSSARY.md")).message).toMatch(
+      /docs\.glossary: must be a path relative to the project root/,
+    );
+  });
+
+  it("switches the tracker to jira key by key and refuses the kind before its address", () => {
+    const { deps: d } = configured();
+    expect(usage(() => set(d, "tracker.kind", "jira")).message).toMatch(
+      /tracker\.address: required when kind is jira/,
+    );
+    set(d, "tracker.instructions", "Use the Atlassian MCP server.");
+    set(d, "tracker.address", "https://acme.atlassian.net/browse/LEDG");
+    set(d, "tracker.kind", "jira");
+    expect(loadConfig(d)).toMatchObject({
+      status: "ok",
+      settings: { tracker: { kind: "jira", address: "https://acme.atlassian.net/browse/LEDG" } },
+    });
+  });
+});
+
 describe("rules entries", () => {
   it("sets a rule entry by its id, keeping the id's case, and shows each field's layer", () => {
     const { deps: d, fs } = configured({

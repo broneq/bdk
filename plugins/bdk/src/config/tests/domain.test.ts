@@ -34,6 +34,12 @@ describe("defaults", () => {
       plan: { part: { "max-tasks": 5, "max-files": 10, "max-bytes": 8192 } },
       steps: {},
       execution: { lead: "background", "max-parallel": 10 },
+      docs: {
+        adr: { dir: "docs/adr", layout: "modules" },
+        architecture: "docs/architecture.md",
+        glossary: "GLOSSARY.md",
+      },
+      tracker: { kind: "github" },
       hooks: { "subagent-git": false },
     });
   });
@@ -481,5 +487,78 @@ describe("validate", () => {
     ]);
     expect(keys({ "-bad": { text: "x" } })).toEqual(["rules.-bad"]);
     expect(keys({ disabled: ["BDK-DP-2"] })).toEqual(["rules.disabled"]);
+  });
+
+  it("accepts doc paths inside the project and reports an absolute, parent or empty one", () => {
+    const docs = (data: Record<string, unknown>) => layer("project", { docs: data });
+    const { problems, settings } = validate(
+      [docs({ adr: { dir: "doc/decisions", layout: "flat" }, glossary: "docs/glossary.md" })],
+      suggest,
+    );
+    expect(problems).toEqual([]);
+    expect(settings?.docs).toEqual({
+      adr: { dir: "doc/decisions", layout: "flat" },
+      architecture: "docs/architecture.md",
+      glossary: "docs/glossary.md",
+    });
+    const bad = validate(
+      [
+        docs({
+          adr: { dir: "/srv/adr", index: "../README.md", layout: "nested" },
+          architecture: "C:\\docs\\arch.md",
+          glossary: "",
+        }),
+      ],
+      suggest,
+    ).problems;
+    expect(bad.map((problem) => problem.key)).toEqual([
+      "docs.adr.dir",
+      "docs.adr.index",
+      "docs.adr.layout",
+      "docs.architecture",
+      "docs.glossary",
+    ]);
+    expect(bad[0]?.message).toBe("must be a path relative to the project root, without ..");
+  });
+
+  it("defaults the tracker to github and takes its address and notes", () => {
+    const { settings } = validate(
+      [layer("project", { tracker: { address: "acme/ledger", instructions: "Label bugs." } })],
+      suggest,
+    );
+    expect(settings?.tracker).toEqual({
+      kind: "github",
+      address: "acme/ledger",
+      instructions: "Label bugs.",
+    });
+  });
+
+  it("requires an address and instructions for a jira or other tracker, from any layer", () => {
+    const project = layer("project", {
+      tracker: { kind: "jira", address: "https://acme.atlassian.net/browse/LEDG" },
+    });
+    expect(validate([project], suggest).problems).toEqual([
+      {
+        layer: "project",
+        file: "/p/project.yaml",
+        key: "tracker.instructions",
+        message: "required when kind is jira",
+      },
+    ]);
+    const local = layer("local", { tracker: { instructions: "Use the Atlassian MCP server." } });
+    expect(validate([project, local], suggest).problems).toEqual([]);
+    expect(
+      validate([layer("project", { tracker: { kind: "other" } })], suggest).problems.map(
+        (problem) => [problem.key, problem.message],
+      ),
+    ).toEqual([
+      ["tracker.address", "required when kind is other"],
+      ["tracker.instructions", "required when kind is other"],
+    ]);
+    expect(
+      validate([layer("project", { tracker: { kind: "linear" } })], suggest).problems.map(
+        (problem) => problem.key,
+      ),
+    ).toEqual(["tracker.kind"]);
   });
 });

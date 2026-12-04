@@ -261,6 +261,58 @@ function checkRules(rules: Record<string, z.infer<typeof RuleEntry>>, ctx: z.Ref
   }
 }
 
+/** A path inside the project: relative to its root, without a `..` segment. */
+const projectPath = text.refine(
+  (path) =>
+    !path.startsWith("/") && !/^[A-Za-z]:/.test(path) && !path.split(/[\\/]/).includes(".."),
+  "must be a path relative to the project root, without ..",
+);
+
+/** The trackers `tracker.kind` names (ADR-0028); BDK knows how to use `github` itself. */
+export const TRACKER_KINDS = ["github", "jira", "other"] as const;
+
+const Tracker = z.strictObject({
+  kind: z
+    .enum(TRACKER_KINDS)
+    .default("github")
+    .meta(
+      about(
+        "The issue tracker that holds the spec of each change: `github`, which BDK uses through `gh`, or `jira` or `other`, which it uses as `tracker.instructions` say.",
+      ),
+    ),
+  address: text
+    .optional()
+    .meta(
+      about(
+        "Where the issues live: `owner/repo` for `github`, the project's URL for `jira` or `other` (for Jira the URL of the project's board or issue list, which names the project key). For `github` an absent value means the repository of the `origin` remote; required for the other kinds.",
+      ),
+    ),
+  instructions: text
+    .optional()
+    .meta(
+      about(
+        "How an agent reads, creates and edits an issue, adds a comment, sets the status and creates sub-issues with their blocked-by relations, with the tools this project has (a CLI or a tracker MCP server); required for `jira` and `other`, extra notes for `github`.",
+      ),
+    ),
+});
+
+/**
+ * The tracker's checks across its fields (ADR-0028). Each carries `resolved: true`: a higher
+ * layer may still set `kind`, `address` or `instructions`, so only the full merge decides. The
+ * address is free text for every kind, so `bdk config set` can switch a project from `github`
+ * to another kind key by key (instructions, address, then kind).
+ */
+function checkTracker(tracker: z.infer<typeof Tracker>, ctx: z.RefinementCtx): void {
+  const fail = (path: string, message: string): void => {
+    ctx.addIssue({ code: "custom", path: [path], message, params: { resolved: true } });
+  };
+  if (tracker.kind === "github") return;
+  if (tracker.address === undefined) fail("address", `required when kind is ${tracker.kind}`);
+  if (tracker.instructions === undefined) {
+    fail("instructions", `required when kind is ${tracker.kind}`);
+  }
+}
+
 const gate = (description: string) =>
   z.enum(["manual", "auto"]).default("manual").meta(about(description));
 
@@ -483,6 +535,77 @@ export const SettingsSchema = z
       .meta({
         ...about("How the lead agents run."),
         examples: [{ lead: "foreground", "max-parallel": 4 }],
+      }),
+    docs: z
+      .strictObject({
+        adr: z
+          .strictObject({
+            dir: projectPath
+              .default("docs/adr")
+              .meta(
+                about(
+                  "Directory of the project's ADRs, relative to the project root; with `layout: modules` the system-wide ones are in its `global/`.",
+                ),
+              ),
+            index: projectPath
+              .optional()
+              .meta(
+                about(
+                  "The ADR index `bdk adr index` generates, relative to the project root; `<docs.adr.dir>/README.md` when absent.",
+                ),
+              ),
+            layout: z
+              .enum(["modules", "flat"])
+              .default("modules")
+              .meta(
+                about(
+                  "`modules`: system-wide ADRs in `<dir>/global/`, the ADRs of one module in `<dir>/<module>/`, the module named in the module map; `flat`: every ADR in `<dir>`.",
+                ),
+              ),
+          })
+          .prefault({})
+          .meta(about("Where the project keeps its architecture decision records.")),
+        architecture: projectPath
+          .default("docs/architecture.md")
+          .meta(
+            about("The C4 architecture doc with the module map, relative to the project root."),
+          ),
+        glossary: projectPath
+          .default("GLOSSARY.md")
+          .meta(
+            about(
+              "The domain glossary, relative to the project root: a `GLOSSARY.md` for one context, or the `GLOSSARY-MAP.md` that lists the glossary of each context.",
+            ),
+          ),
+      })
+      .prefault({})
+      .meta({
+        ...about(
+          "Where the living documentation lives: ADRs, the architecture doc and the glossary. Skills and the CLI take these paths from here only; `/bdk:setup` writes the locations a project already uses.",
+        ),
+        examples: [
+          {
+            adr: { dir: "doc/decisions", layout: "flat" },
+            architecture: "ARCHITECTURE.md",
+            glossary: "docs/glossary.md",
+          },
+        ],
+      }),
+    tracker: Tracker.superRefine(checkTracker)
+      .prefault({})
+      .meta({
+        ...about(
+          "The issue tracker that holds the spec of each change; `/bdk:setup` detects it from the repository.",
+        ),
+        examples: [
+          { kind: "github", address: "acme/ledger" },
+          {
+            kind: "jira",
+            address: "https://acme.atlassian.net/jira/software/projects/LEDG/boards/1",
+            instructions:
+              "Use the Atlassian MCP server: getJiraIssue to read, editJiraIssue to edit the description, addCommentToJiraIssue for a comment, transitionJiraIssue for the status, createJiraIssue with parent for a sub-issue and createIssueLink of type Blocks for blocked-by.",
+          },
+        ],
       }),
     hooks: z
       .strictObject({
