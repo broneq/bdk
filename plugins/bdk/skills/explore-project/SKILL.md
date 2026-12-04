@@ -33,7 +33,7 @@ Done when you have the list of files to read for each section of step 2.
 
 ## 2. Read and follow
 
-Read with `Read`, `Grep` and `Glob`, not with Bash; read excerpts, not whole trees. For each fact note the `file:line` you read it at.
+Read excerpts, not whole trees. For each fact note the `file:line` you read it at.
 
 - **Rules.** Every line of the rules that says how, when or when not to run a command (a test, a suite, the build, the dev server), and every hook: what it matches and what it blocks or changes.
 - **Packages.** Each manifest's directory, language, and the package manager or build tool that runs it (from the lockfile or wrapper: `pnpm-lock.yaml`, `uv.lock`, `mvnw`, `gradlew`).

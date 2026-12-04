@@ -33,7 +33,7 @@ Done when every named AC has its questions.
 
 ## 2. Settle each question from the code
 
-Grep for the nouns of the question, read the files that define them and their signatures, and stop when the question is settled. Read with Read, Grep and Glob, not with Bash. When the AC relies on a command-line tool's options, run its help (`<tool> --help`) as a Bash command of its own from the project root, the tool's path as the project writes it.
+Grep for the nouns of the question, read the files that define them and their signatures, and stop when the question is settled. When the AC relies on a command-line tool's options, run its help (`<tool> --help`) as a Bash command of its own from the project root, the tool's path as the project writes it.
 
 For each question note what the code shows, with `file:line` (or the help command), and whether that settles it. Do not map the rest of the code, propose an approach, name reuse candidates or say what should change: the design stage does that.
 

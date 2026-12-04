@@ -22,6 +22,14 @@ Started by: you, or Claude when your request matches the description below.
 
 Runs the review stage of a Change - review rounds in a bdk:lead (group reviews, checks, E2E, integration, judge), triage of the findings, fix parts and a fix pass through the execute lead, then a next round on the fix scope only - until a round leaves nothing to fix or the round budget is spent, and writes review/result.md. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean, or when /bdk:run reaches the review stage.
 
+## `/bdk:check-protocol` {#check-protocol}
+
+`/bdk:check-protocol`
+
+Started by: other BDK skills only. It is not in the `/` menu.
+
+How a BDK agent runs a check point - bdk check plan, each printed line as its own Bash call, bdk check record. Preloaded into bdk:implementer, bdk:conformer and bdk:lead; not for users. Use when a BDK block says to run a check.
+
 ## `/bdk:cli` {#cli}
 
 `/bdk:cli`
@@ -37,6 +45,14 @@ Answers questions about the state of a BDK project with the bdk command line - t
 Started by: you, or Claude when your request matches the description below.
 
 Closes a reviewed Change - commits work left in the tree, checks the product against the spec in the Change's issue with spec-conformance on bdk:verifier, pushes the branch, opens a pull request into the base branch (no stacking), records the pull request in the ADRs the issue implements with bdk adr status (their status derived from their issues), and closes the issue with a summary comment naming the pull request through bdk tracker sync. Reports what the diff left behind in the ADRs, module map and glossary. Stops before the push when the product does not match the issue. Resumes from its first missing step. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.
+
+## `/bdk:command-rules` {#command-rules}
+
+`/bdk:command-rules`
+
+Started by: other BDK skills only. It is not in the `/` menu.
+
+The form every Bash command of a BDK agent takes - each command alone with its arguments written out, free text without backtick or $, files read with Read, Grep and Glob - and what a denied command means. Preloaded into every bdk agent; not for users. Use when a BDK agent runs a command.
 
 ## `/bdk:comment-audit` {#comment-audit}
 

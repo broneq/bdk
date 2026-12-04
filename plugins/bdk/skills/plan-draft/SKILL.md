@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Plan draft
 
-Write the plan parts of one Change so that one implementer agent per part builds it without coming back, and so that the parts run in as few waves as possible. You write parts only: never code or the issue. Run `bdk` always as `"${CLAUDE_PLUGIN_ROOT}/bin/bdk"`, each command on its own. Read and search with Read, Glob and Grep.
+Write the plan parts of one Change so that one implementer agent per part builds it without coming back, and so that the parts run in as few waves as possible. You write parts only: never code or the issue.
 
 ## 0. Run on the planner
 
@@ -34,9 +34,9 @@ Read with Read (never `cat` in Bash), from `.bdk/runs/<change>/`: `issue.md` in 
 
 Then decide for each scenario whether its behaviour is **present**: trace its WHEN through the code as it is now (before any task of the plan) to the output, and compare the output with its THEN. Decide by reading the code, never by running tests (the scenarios mostly have no test yet, so a green suite says nothing). A scenario is present only when the code already gives its whole THEN; a THEN the code gives in part (a usage line without the new option), or that needs something an earlier part of this plan builds, is not present. A Change that changes a command keeps the scenarios of its unchanged behaviour in the issue, so expect some to be present. An existing test that asserts the THEN is evidence; keep a note of the file and line for each present scenario.
 
-Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage plan`, without files (the parts do not exist yet), as a Bash command of its own. It prints the plan rules, each under its id, with the `paths` it governs. Follow each rule for the files it governs when you cut the parts and write the tasks.
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage plan`, without files (the parts do not exist yet). It prints the plan rules, each under its id, with the `paths` it governs. Follow each rule for the files it governs when you cut the parts and write the tasks.
 
-The living documentation, on demand: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <path> --files <path> ...` with the paths the issue and the map name, as a Bash command of its own, and read the ADRs it prints; read the module map of `docs.architecture` and the glossary at `docs.glossary` of the configuration when `### Living documentation` of the key decisions names a change to them, or a part adds a module or a domain term.
+The living documentation, on demand: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <path> --files <path> ...` with the paths the issue and the map name, and read the ADRs it prints; read the module map of `docs.architecture` and the glossary at `docs.glossary` of the configuration when `### Living documentation` of the key decisions names a change to them, or a part adds a module or a domain term.
 
 Every path, function, type and command a task will name as existing comes from a file you read, exactly as written there. A task never guesses a signature.
 

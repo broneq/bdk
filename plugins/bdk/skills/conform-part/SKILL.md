@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Conform a part
 
-Check what one implemented part changed against the rules, the project instructions and the part's tasks. Fix what you can fix without changing behaviour; leave the rest, with evidence. You never fix a bug, never add a feature or a test of new behaviour, and never edit outside the part. Run `bdk` always as `"${CLAUDE_PLUGIN_ROOT}/bin/bdk"`, each command on its own, without pipes or `&&`.
+Check what one implemented part changed against the rules, the project instructions and the part's tasks. Fix what you can fix without changing behaviour; leave the rest, with evidence. You never fix a bug, never add a feature or a test of new behaviour, and never edit outside the part. Run every command as `command-rules` says and every check as `check-protocol` says, both preloaded into your agent.
 
 When the block above says `BDK not configured` or `BDK configuration invalid`, reply with that line and stop: write nothing. If it shows the command instead of its output, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" config show` first.
 
@@ -79,16 +79,13 @@ Leave a violation, with the file and line, its source and why you left it, when 
 
 Example: a task asks that a title be trimmed, and the code does not trim it. Trimming changes the output: leave it as `task 2` with the line, not fixed.
 
-Then, when you edited at least one file, run the checks of the part point. Pick the tests: the ones indented under the part check's line under `## Checks` of the implementer's report `<run-dir>/execute/part-<part-id>.md`, plus the existing tests of each module you edited that the line misses (the test file next to it, or the tests that import it). Run the check with the id `conform-<part-id>`, as three steps, each its own Bash call:
+Then, when you edited at least one file, run the checks of the part point. Pick the tests: the ones indented under the part check's line under `## Checks` of the implementer's report `<run-dir>/execute/part-<part-id>.md`, plus the existing tests of each module you edited that the line misses (the test file next to it, or the tests that import it). Run the check with the id `conform-<part-id>` (`check-protocol`):
 
-1. ```
-   "${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run-dir> conform-<part-id> --at part --changed HEAD --tests <test file> --tests <test file>
-   ```
-   It runs nothing and prints, per check, a header with its Bash timeout and the line to run indented under it.
-2. Each printed line as its own Bash call from the project root, character for character, with the `timeout` of its header, one after another (never in parallel and never in the background); add nothing to it (no `cd`, pipe, `tail` or `echo`). The Bash tool reports the exit code (a result that shows no `Exit code` line is code 0); a non-zero code is a result, so go on.
-3. `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check record <run-dir> conform-<part-id> --exit <kind>-<tool>=<code> ...`, one `--exit` per line with the code the tool reported, or `--timed-out <kind>-<tool>` for a line the tool ended at its timeout. It writes `checks/conform-<part-id>.json` and prints the verdict and the last lines of each red check.
+```
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check plan <run-dir> conform-<part-id> --at part --changed HEAD --tests <test file> --tests <test file>
+```
 
-Never run a test, linter or build command other than a printed line. When a check is red after your fixes, your fix broke it: undo that fix by editing it back, move the item to `Left`, and run the check again (plan, lines, record).
+When a check is red after your fixes, your fix broke it: undo that fix by editing it back, move the item to `Left`, and run the check again (plan, lines, record).
 
 When you edited nothing, run no check: the code is what the implementer's last check `<run-dir>/checks/<part-id>.json` saw. Read its `verdict` for the report.
 

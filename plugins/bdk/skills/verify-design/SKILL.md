@@ -33,7 +33,7 @@ When `issue.md` lacks `## Acceptance scenarios` or `## Key decisions`, write a r
 
 Read `issue.md` whole, `scope-log.md`, `source/issue.md` when present, `design/split.json` and its body files when present, and `explore/index.md` when present with the `explore/` files whose question the design relies on (without an index, every file of `explore/`). The source, `### Intent`, `### Acceptance` and the scope log are the reference: the design answers to them, not only to the rest of the proposal. Read the ADRs the key decisions cite, and the ADR index at `docs.adr.index` of the configuration above when it exists, for the ADRs that bind the paths the design touches (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <path> ...` prints them). Read each ADR `### Living documentation` names, the module map of `docs.architecture` (its `yaml bdk-architecture` block) and the glossary at `docs.glossary`, each when it exists. On a later pass, read `issue.md` again, the run files the caller names and every file an open item names.
 
-Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage design`, without files, as a Bash command of its own, and keep the rules it prints, each under its id.
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage design`, without files, and keep the rules it prints, each under its id.
 
 Done when you can list each claim the design makes about existing code, and the design rules.
 

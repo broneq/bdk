@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shared fixture: ledger-planned.sh with part 01 of add-csv-export built and
 # left uncommitted, as the execute lead hands it to conform-part, and the
-# implementer's report in the run directory. A case's scaffold edits the code
+# implementer's report and its recorded checks in the run directory. A case's scaffold edits the code
 # to hold what it tests. See ../README.md, "Shared fixtures".
 set -euo pipefail
 
@@ -84,3 +84,16 @@ Status: done
 ## Decisions taken without the user
 - None.
 MD
+
+# The checks the report names, as `bdk check record` leaves them.
+mkdir -p "$run/checks/01-red" "$run/checks/01"
+red_out="$PWD/$run/checks/01-red/test-node-test-changed.txt"
+out="$PWD/$run/checks/01/test-node-test-changed.txt"
+echo "# fail 4" > "$red_out"
+echo "# pass 4" > "$out"
+cat > "$run/checks/01-red.json" <<JSON
+{"version":3,"id":"01-red","at":"part","changed":null,"scope":null,"tests":["src/csv.test.js"],"verdict":"fail","checks":[{"kind":"test","tool":"node-test","command":"node --test src/csv.test.js","cwd":"$PWD","scoped":true,"status":"fail","exit":1,"timeout":600,"output":"$red_out","tail":["# fail 4"]}],"skipped":[],"findings":null}
+JSON
+cat > "$run/checks/01.json" <<JSON
+{"version":3,"id":"01","at":"part","changed":"HEAD","scope":["src/csv.js","src/csv.test.js"],"tests":["src/csv.test.js"],"verdict":"pass","checks":[{"kind":"test","tool":"node-test","command":"node --test src/csv.test.js","cwd":"$PWD","scoped":true,"status":"pass","exit":0,"timeout":600,"output":"$out","tail":null}],"skipped":[],"findings":null}
+JSON
