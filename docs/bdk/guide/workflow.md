@@ -1,6 +1,6 @@
 # From an idea to a pull request - one Change, stage by stage
 
-A piece of work in BDK is an [OpenSpec Change](/bdk/concepts/openspec-changes): a directory under `openspec/changes/<change>/` that says why and what (proposal), what the product does afterwards (spec deltas with scenarios), how (design) and in which parts it is built (plan). Its run state lives under `.bdk/runs/<change>/`. This page takes one Change through every stage. Each stage ends with a short report that names the next command.
+A piece of work in BDK is a Change: one issue in your tracker, whose body is its spec ([tracker specs](/bdk/concepts/tracker-specs)): why and what (`## Proposal`), what the product does afterwards (`## Acceptance scenarios`) and how (`## Key decisions`). Its local copy, the plan parts that say in which parts it is built, and its run state live under the git-ignored `.bdk/runs/<change>/`. This page takes one Change through every stage. Each stage ends with a short report that names the next command.
 
 The example adds a CSV export to a web app.
 
@@ -10,11 +10,11 @@ The example adds a CSV export to a web app.
 /bdk:propose "users can export the order list as CSV"
 ```
 
-You can also start from a GitHub issue: `/bdk:propose #42` or its URL. BDK opens the Change, saves the issue (with its comments) or your words unchanged in `.bdk/runs/<change>/source/issue.md`, and writes `proposal.md`: why, the intent quoted from the source, every acceptance point as a numbered criterion (`AC-1`, `AC-2`, ...), what changes, which capabilities of `openspec/specs/` it touches, and what is out of scope. A criterion with a condition on the code ("if the seed helper can ...") is checked in the code first, by `/bdk:recon` on `bdk:explorer`. Then it asks you every scope question in one round: two readings that change the scope, a condition that does not hold, and every criterion it would drop or narrow. Each answer goes into `openspec/changes/<change>/scope-log.md`.
+You can also start from a GitHub issue: `/bdk:propose #42` or its URL. BDK opens the Change, saves the issue (with its comments) or your words unchanged in `.bdk/runs/<change>/source/issue.md`, and writes the `## Proposal` of the issue body in `.bdk/runs/<change>/issue.md`: why, the intent quoted from the source, every acceptance point as a numbered criterion (`AC-1`, `AC-2`, ...), what changes, what is out of scope and what it touches. From your words it creates the issue with that proposal as its body; an existing issue gets the proposal at the design gate. A criterion with a condition on the code ("if the seed helper can ...") is checked in the code first, by `/bdk:recon` on `bdk:explorer`. Then it asks you every scope question in one round: two readings that change the scope, a condition that does not hold, and every criterion it would drop or narrow. Each answer goes into `.bdk/runs/<change>/scope-log.md`.
 
 The criteria are what every later check holds the work to, so only you change one: no setting does. Under `policy.questions: decide-and-record` such a question waits for you as an entry `By: needs-user`; `/bdk:design <change>` asks it first.
 
-Read `proposal.md`. If it is wrong, say what to change, or edit it yourself.
+Read `issue.md`. If it is wrong, say what to change, or edit it yourself.
 
 ## Design
 
@@ -22,9 +22,9 @@ Read `proposal.md`. If it is wrong, say what to change, or edit it yourself.
 /bdk:design add-csv-export
 ```
 
-Three blocks run in turn: `/bdk:explore` maps the code the Change touches, `/bdk:design-draft` writes the spec deltas and `design.md` (it asks you about decisions the code and the proposal do not settle), and `/bdk:verify-design` checks them against the proposal and the code on the `bdk:verifier` agent. A failing check sends the draft back, at most `policy.budgets.verifier` times (3).
+Three blocks run in turn: `/bdk:explore` maps the code the Change touches, `/bdk:design-draft` writes the `## Acceptance scenarios` and `## Key decisions` of `issue.md` (it asks you about decisions the code and the proposal do not settle), and `/bdk:verify-design` checks them against the proposal and the code on the `bdk:verifier` agent. A failing check sends the draft back, at most `policy.budgets.verifier` times (3).
 
-Then the **design gate**: BDK asks you to approve the design, naming the files to read. Approve, or ask for changes and the draft runs again with your request. With `policy.gates.design: auto` the gate approves by itself, unless the scope changed. When a criterion or the intent changed since propose, BDK first opens the **intent page** `.bdk/runs/<change>/design/intent.html` in your browser: the intent with every changed word struck, a card per change with why and the options weighed, every criterion before and after, and the flow before and after. It asks you to approve, under `manual` and `auto` alike. This is the one gate before the build: the plan has no gate of its own, its verifier checks it.
+Then the **design gate**: BDK asks you to approve the design, naming the files to read. Approve, or ask for changes and the draft runs again with your request. With `policy.gates.design: auto` the gate approves by itself, unless the scope changed. When a criterion or the intent changed since propose, BDK first opens the **intent page** `.bdk/runs/<change>/design/intent.html` in your browser: the intent with every changed word struck, a card per change with why and the options weighed, every criterion before and after, and the flow before and after. It asks you to approve, under `manual` and `auto` alike. This is the one gate before the build: the plan has no gate of its own, its verifier checks it. On approval BDK writes the approved spec to the issue, with a comment summing up the gate. A change too large for one pull request may come with a proposal to split it into sub-issues; approve it, and each sub-issue becomes a Change of its own, `<change>-<key>`, that starts at the plan (`/bdk:plan add-csv-export-<key>`) and gets its own pull request ([sub-issues](/bdk/concepts/tracker-specs#sub-issues)).
 
 ## Plan
 
@@ -32,16 +32,15 @@ Then the **design gate**: BDK asks you to approve the design, naming the files t
 /bdk:plan add-csv-export
 ```
 
-`/bdk:plan-draft` cuts the work into parts, `plan/parts/01.md`, `02.md`, ..., each small enough for one agent, with the files it touches, the spec scenarios it makes true and its tasks. `/bdk:verify-plan` checks the plan; `bdk plan check` checks part sizes and dependencies, and computes the waves. The plan stays uncommitted for you to read: [how a plan is cut](/bdk/concepts/stages#how-a-plan-is-cut) explains parts, waves and `depends-on`, the order execute builds them in, what to look for in a part file, and what each problem of `bdk plan check` means.
+`/bdk:plan-draft` cuts the work into parts, `plan/parts/01.md`, `02.md`, ..., each small enough for one agent, with the files it touches, the acceptance scenarios it makes true and its tasks. `/bdk:verify-plan` checks the plan; `bdk plan check` checks part sizes and dependencies, and computes the waves. The plan stays in `.bdk/runs/add-csv-export/plan/parts/` for you to read: [how a plan is cut](/bdk/concepts/stages#how-a-plan-is-cut) explains parts, waves and `depends-on`, the order execute builds them in, what to look for in a part file, and what each problem of `bdk plan check` means.
 
-**Put the Change on its own branch and commit its files now**: the build starts only from a clean tree, and the Change's commits never go to your base branch.
+**Put the Change on its own branch now**: the build starts only from a clean tree, and the Change's commits never go to your base branch. The spec and the plan are under the git-ignored `.bdk/runs/`, so there is nothing of them to commit; commit what the design left in the tree (an ADR, a doc) with `/bdk:commit`.
 
 ```text
 git switch -c add-csv-export
-/bdk:commit
 ```
 
-`/bdk:commit` writes the commit message in your project's convention. When you skip the branch, `/bdk:execute` creates one named after the Change, but your commit of the Change files would stay on the base branch. `/bdk:run` does all of this for you.
+When you skip the branch, `/bdk:execute` creates one named after the Change. `/bdk:run` does all of this for you.
 
 ## Execute
 
@@ -64,7 +63,7 @@ A part that still fails after `policy.budgets.part-attempts` runs (3, the last o
 A review round runs in parallel:
 
 - reviewers read the diff, group by group, and an integration reviewer reads it as a whole;
-- a verifier checks that the spec deltas describe what the product does, the same check close runs (`/bdk:spec-conformance`), so a gap between the specs and the product is fixed in the review instead of stopping the close;
+- a verifier checks that the issue describes what the product does, the same check close runs (`/bdk:spec-conformance`), so a gap between the spec and the product is fixed in the review instead of stopping the close;
 - your test, lint and build commands run;
 - the [E2E check](/bdk/concepts/e2e) starts your product and uses every user process the proposal adds or changes as a user would: the main path, its variants and at least one path that tries to break it.
 
@@ -78,7 +77,7 @@ Findings marked `fix` become fix parts, built like any other part; the next roun
 /bdk:close add-csv-export
 ```
 
-BDK commits what is left, checks that the product matches the spec deltas (`/bdk:spec-conformance`), archives the Change, which merges its deltas into `openspec/specs/`, pushes the branch and opens a pull request into the base branch (`--base <branch>` to choose it). If the specs and the product disagree, it stops before the archive and says where.
+BDK commits what is left, checks that the product matches the spec in the issue (`/bdk:spec-conformance`), pushes the branch, opens a pull request into the base branch (`--base <branch>` to choose it), and closes the issue with a comment naming the pull request. If the spec and the product disagree, it stops before the push and says where.
 
 You review and merge the pull request.
 
@@ -89,7 +88,7 @@ You review and merge the pull request.
 /bdk:run #42 #43 #44
 ```
 
-`/bdk:run` builds a queue of Changes (from an intent, or from issues, in the order their "blocked by" links allow) and runs the same stages for each, on its own branch, committing the Change files before the build. It stops whenever a stage needs you: a gate, a question, a blocked part, a spent budget. A Change with a question about its acceptance criteria that only you may answer does not stop the queue: it is marked `needs-user`, its files are committed, and the run goes on with the next Change; answer it with `/bdk:design <change>`. Run `/bdk:run` with no arguments to continue where it stopped. The final report lists the pull requests, every decision taken without you and every Change that needs you.
+`/bdk:run` builds a queue of Changes (from an intent, or from issues, in the order their "blocked by" links allow) and runs the same stages for each, on its own branch; a Change split at its design gate continues as one Change per sub-issue. It stops whenever a stage needs you: a gate, a question, a blocked part, a spent budget. A Change with a question about its acceptance criteria that only you may answer does not stop the queue: it is marked `needs-user`, and the run goes on with the next Change; answer it with `/bdk:design <change>`. Run `/bdk:run` with no arguments to continue where it stopped. The final report lists the pull requests, every decision taken without you and every Change that needs you.
 
 How far it goes without you depends on [gates and budgets](/bdk/concepts/gates-and-budgets). With the defaults it stops at every design gate and every triage.
 

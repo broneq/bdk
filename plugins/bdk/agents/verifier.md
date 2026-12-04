@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Checks one artifact of a BDK Change (design, plan or spec deltas) against the code and writes a verifier report. Started by a BDK block or orchestrator with a prompt naming the verifier skill to run (bdk:verify-design, bdk:verify-plan, bdk:spec-conformance); continue it with SendMessage for the next iteration.
+description: Checks one artifact of a BDK Change (its design, its plan, or the built change against its spec) against the code and writes a verifier report. Started by a BDK block or orchestrator with a prompt naming the verifier skill to run (bdk:verify-design, bdk:verify-plan, bdk:spec-conformance); continue it with SendMessage for the next iteration.
 model: opus
 tools: Read, Grep, Glob, Write, Bash, Skill
 ---

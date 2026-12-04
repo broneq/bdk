@@ -9,10 +9,9 @@ import type { PlanDeps } from "../use-cases/check.ts";
 // `bdk plan check` over an in-memory project (`docs/bdk/concepts/stages.md`).
 
 const ROOT = "/work/app";
-const PARTS = "openspec/changes/x/plan/parts";
+const PARTS = ".bdk/runs/x/plan/parts";
 const CONFIGURED = {
   [`${ROOT}/.bdk/settings.yaml`]: "",
-  [`${ROOT}/openspec/config.yaml`]: "schema: bdk\n",
 };
 
 function memory(tree: Record<string, string>): Files & { readonly writes: string[] } {
@@ -105,9 +104,9 @@ describe("check", () => {
   it("resolves the directory against a working directory below the root", () => {
     const d = deps(
       { ...CONFIGURED, [`${ROOT}/${PARTS}/01.md`]: part("01", [], ["src/a.ts"]) },
-      `${ROOT}/openspec`,
+      `${ROOT}/.bdk`,
     );
-    expect(check(d, "changes/x/plan/parts").parts.map((p) => p.id)).toEqual(["01"]);
+    expect(check(d, "runs/x/plan/parts").parts.map((p) => p.id)).toEqual(["01"]);
   });
 
   it("names stray .md files and ignores other files and directories", () => {
@@ -139,7 +138,7 @@ describe("check", () => {
     );
     expect([failed.code, failed.message, failed.hint]).toEqual([
       "env/not-configured",
-      `BDK is not configured in ${ROOT}: .bdk/settings.yaml and openspec/ missing`,
+      `BDK is not configured in ${ROOT}: .bdk/settings.yaml missing`,
       "Run /bdk:setup.",
     ]);
   });

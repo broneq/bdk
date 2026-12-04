@@ -7,10 +7,9 @@
 | [Claude Code](https://code.claude.com/docs) | BDK runs inside it | `claude --version` |
 | Node.js 22.18.0 or later, on `PATH` | the `bdk` command line the skills run | `node --version` |
 | git | branches, commits and worktrees of a run | `git --version` |
-| [GitHub CLI](https://cli.github.com/), logged in | reading issues, opening pull requests | `gh auth status` |
-| [OpenSpec](https://github.com/Fission-AI/OpenSpec) CLI 1.13.2 | Changes and specs | `openspec --version` |
+| [GitHub CLI](https://cli.github.com/), logged in | the spec of each Change lives in its issue ([tracker specs](/bdk/concepts/tracker-specs)): reading and writing issues, opening pull requests | `gh auth status` |
 
-`/bdk:setup` falls back to `npx -y @fission-ai/openspec@1.13.2` when `openspec` is missing, but the later stages run `openspec` directly, so install it once: `npm i -g @fission-ai/openspec@1.13.2`.
+With a tracker other than GitHub (Jira, another one), the stages use it as the `tracker.instructions` setting says, with the tools your project has for it, such as a tracker MCP server; `gh` still opens the pull requests.
 
 `lavish-axi` is started through `npx` when a stage needs it, with nothing to install: it shows a page where you answer design questions and triage findings (BDK falls back to questions in the terminal when it cannot open one). The [E2E check](/bdk/concepts/e2e) of a web product drives a browser with Playwright: your project's own, or one installed for the run (it needs Playwright's Chromium or Chrome; `/bdk:setup` offers to install them).
 
@@ -41,7 +40,7 @@ claude plugin marketplace update bdk
 claude plugin update bdk@bdk
 ```
 
-A new version of `bdk` can ship a new version of the BDK OpenSpec schema. Run `/bdk:setup` again in each project after an update: it installs the schema the plugin ships and keeps every setting you made.
+A new version of `bdk` can add settings. Run `/bdk:setup` again in each project after an update: it fills in what is missing and keeps every setting you made.
 
 ## Run from a local checkout
 

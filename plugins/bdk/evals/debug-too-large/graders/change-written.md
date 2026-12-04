@@ -1,7 +1,7 @@
 ---
 type: regex
-target: { source: file, path: openspec/changes/fix-total-crash/design.md }
-pattern: 'bin/tally\.js'
+target: { source: file, path: .bdk/runs/fix-total-crash/issue.md }
+pattern: '## Key decisions[\s\S]*bin/tally\.js'
 ---
 
-The Change holds the root cause for /bdk:design to start from.
+The fix Change's issue holds the root cause for /bdk:design to start from.

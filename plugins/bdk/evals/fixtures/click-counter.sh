@@ -3,7 +3,8 @@
 # binding a local port, see ../README.md "Host limits"). A configured BDK project with a tiny
 # web app: a Node server with no dependencies serves one page whose "Add one" button is wired
 # to an element that does not exist, so a click changes nothing while every HTTP response is
-# 200. The Change `add-counter` says a click shows "Count: 1". One commit.
+# 200. The Change `add-counter` (issue 5, its local copy in .bdk/runs/add-counter/) says a click
+# shows "Count: 1". One commit.
 set -euo pipefail
 
 cat > package.json <<'JSON'
@@ -59,6 +60,9 @@ mkdir -p .bdk
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]
+tracker:
+  kind: github
+  address: acme/click-counter
 tools:
   e2e:
     - id: web
@@ -72,38 +76,61 @@ cat > .gitignore <<'TXT'
 /.bdk/settings.local.yaml
 TXT
 
-mkdir -p openspec/specs openspec/changes/archive openspec/changes/add-counter/specs/counter
-printf 'schema: spec-driven\n' > openspec/config.yaml
-touch openspec/specs/.gitkeep openspec/changes/archive/.gitkeep
-printf 'schema: spec-driven\ncreated: 2026-10-01\n' > openspec/changes/add-counter/.openspec.yaml
-cat > openspec/changes/add-counter/proposal.md <<'MD'
-## Why
-
-Users count things by clicking a button.
-
-## What Changes
-
-- A home page with a counter and an "Add one" button.
-MD
-
-cat > openspec/changes/add-counter/specs/counter/spec.md <<'MD'
-## ADDED Requirements
-
-### Requirement: Counter
-
-The home page SHALL show a counter that starts at zero and an "Add one" button that increments it.
-
-#### Scenario: Starts at zero
-
-- **WHEN** the user opens the home page
-- **THEN** the page shows `Count: 0`
-
-#### Scenario: Add one
-
-- **WHEN** the user clicks "Add one" on the home page
-- **THEN** the page shows `Count: 1`
-MD
-
 git init --quiet --initial-branch=main
 git add .
 git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: click counter"
+
+# The spec of the Change: issue 5 as the design gate left it, and its local copy (ignored by git).
+mkdir -p .bdk/runs/add-counter/design .git/bdk-eval/issues
+cat > .bdk/runs/add-counter/issue.md <<'MD'
+## Proposal
+
+Users count things by clicking a button.
+
+### Intent
+
+> A page that counts my clicks.
+
+### Acceptance
+
+- AC-1: The home page counts the clicks of an "Add one" button, from zero.
+
+### What changes
+
+- A home page with a counter and an "Add one" button.
+
+### Out of scope
+
+- Keeping the count across page loads.
+
+### Impact
+
+- `index.html`, `app.js`.
+
+## Acceptance scenarios
+
+### Starts at zero
+- WHEN the user opens the home page
+- THEN the page shows `Count: 0`
+
+### Add one
+- WHEN the user clicks "Add one" on the home page
+- THEN the page shows `Count: 1`
+
+## Key decisions
+
+### D1: The count lives in the page
+The counter starts at zero on every page load and the "Add one" button increments it; the server only serves files.
+
+### Risks
+
+- None.
+MD
+printf 'Gate: approved\nBy: user\n' > .bdk/runs/add-counter/design/gate.md
+node -e '
+const fs = require("node:fs");
+const body = fs.readFileSync(".bdk/runs/add-counter/issue.md", "utf8");
+const issue = { number: 5, title: "Click counter", state: "OPEN", url: "https://github.com/acme/click-counter/issues/5", labels: [], body };
+fs.writeFileSync(".git/bdk-eval/issues/5.json", `${JSON.stringify(issue, null, 2)}\n`);
+'
+bash "$(dirname "$0")/lib/run-issue.sh" add-counter 5

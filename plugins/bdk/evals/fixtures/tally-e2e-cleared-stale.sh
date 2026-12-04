@@ -13,7 +13,7 @@ cat > "$round/e2e/see-the-total--empty-ledger.md" <<'MD'
 Result: fail
 Process: see-the-total
 Path: empty-ledger (variant)
-Proposal: openspec/changes/add-total/proposal.md:7 - New command `tally total`.
+Proposal: .bdk/runs/add-total/issue.md:16 - New command `tally total`.
 Item: cli (cli)
 
 ## Steps
@@ -21,7 +21,7 @@ Item: cli (cli)
 
 ## Expected
 `Total: 0.00`, exit 0
-Expected from: openspec/changes/add-total/specs/tally/spec.md:12
+Expected from: .bdk/runs/add-total/issue.md:35
 
 ## Observed
 exit 0, stdout `Total: 7.50`: total reports amounts although no ledger was written on this path
@@ -35,7 +35,7 @@ const finding = lines.find((l) => l.type === "finding" && l.id === "f-4d2e8a1c7b
 const level = lines.find((l) => l.type === "level" && l.id === "f-4d2e8a1c7b90");
 if (!finding || !level) throw new Error("fixture changed: no empty-ledger finding");
 finding.summary = "see-the-total / empty-ledger: tally total prints Total: 7.50 with no ledger written on the path";
-finding.evidence = ".bdk/runs/add-total/review/round-1/e2e/see-the-total--empty-ledger.md: expected `Total: 0.00`, exit 0 (specs/tally/spec.md:12); observed exit 0, stdout `Total: 7.50`";
+finding.evidence = ".bdk/runs/add-total/review/round-1/e2e/see-the-total--empty-ledger.md: expected `Total: 0.00`, exit 0 (issue.md:35); observed exit 0, stdout `Total: 7.50`";
 level.reason = "The observation does not hold for the path input: with no ledger.json, load() at bin/tally.js:10 returns [] and total prints Total: 0.00. Total: 7.50 is the sum of the ledger the main path writes (tally add 5, tally add 2.5), so the tester ran in that directory, not a fresh one.";
 fs.writeFileSync(file, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
 ' "$round/findings.jsonl"

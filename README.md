@@ -6,7 +6,7 @@ BDK is a set of [Claude Code](https://code.claude.com/docs) plugins. The main on
 
 ## Quick start
 
-You need Claude Code, Node.js 22.18.0 or later, git, the GitHub CLI (logged in) and the OpenSpec CLI; the [install guide](https://broneq.github.io/bdk/bdk/guide/install) says why and how to check each.
+You need Claude Code, Node.js 22.18.0 or later, git and the GitHub CLI (logged in); the [install guide](https://broneq.github.io/bdk/bdk/guide/install) says why and how to check each.
 
 In Claude Code, in your project:
 

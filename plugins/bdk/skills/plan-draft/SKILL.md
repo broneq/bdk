@@ -1,6 +1,6 @@
 ---
 name: plan-draft
-description: 'Writes the plan of a BDK Change - plan parts openspec/changes/CHANGE/plan/parts/NN.md with depends-on, files, acceptance scenarios from the spec deltas and tasks as contracts (File, Interface, Verified by) - cut into few waves and checked with bdk plan check; after a failed plan verification, fixes what its Must address names. Use when a Change has its specs and design and needs an implementation plan, or when plan/verify-N.md failed.'
+description: 'Writes the plan of a BDK Change - plan parts .bdk/runs/CHANGE/plan/parts/NN.md with depends-on, files, the acceptance scenarios of its issue and tasks as contracts (File, Interface, Verified by) - cut into few waves and checked with bdk plan check; after a failed plan verification, fixes what its Must address names. Use when a Change has its acceptance scenarios and key decisions and needs an implementation plan, or when plan/verify-N.md failed.'
 argument-hint: "[change name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Write Edit Glob Grep Agent
 ---
@@ -13,34 +13,34 @@ Arguments: $ARGUMENTS
 
 # Plan draft
 
-Write the plan parts of one Change so that one implementer agent per part builds it without coming back, and so that the parts run in as few waves as possible. You write parts only: never code, specs, the proposal or the design. Run `bdk` always as `"${CLAUDE_PLUGIN_ROOT}/bin/bdk"`, each command on its own. Read and search with Read, Glob and Grep.
+Write the plan parts of one Change so that one implementer agent per part builds it without coming back, and so that the parts run in as few waves as possible. You write parts only: never code or the issue. Run `bdk` always as `"${CLAUDE_PLUGIN_ROOT}/bin/bdk"`, each command on its own. Read and search with Read, Glob and Grep.
 
 ## 0. Run on the planner
 
-This block runs on the `bdk:planner` agent, whose instructions start with "You are `bdk:planner`". When you are that agent, go to step 1. When you are not (a user typed the command, or another skill invoked this one in the main thread), do not read the design or write a part yourself: start the agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:planner"`, prompt `Run the skill bdk:plan-draft with the arguments: <the arguments above>`, `model` set to `models.planner.model` and `effort` set to `models.planner.effort`, each only when the configuration above sets it. Wait for it, reply with its reply, and stop.
+This block runs on the `bdk:planner` agent, whose instructions start with "You are `bdk:planner`". When you are that agent, go to step 1. When you are not (a user typed the command, or another skill invoked this one in the main thread), do not read the issue or write a part yourself: start the agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:planner"`, prompt `Run the skill bdk:plan-draft with the arguments: <the arguments above>`, `model` set to `models.planner.model` and `effort` set to `models.planner.effort`, each only when the configuration above sets it. Wait for it, reply with its reply, and stop.
 
 ## 1. Start
 
 - The block above says `BDK not configured: run /bdk:setup` or `BDK configuration invalid`: write nothing, pass that line on, stop.
-- The Change is the argument. Without one, Glob `openspec/changes/*/design.md` (ignore `archive/`): one match is the Change; several: name them, ask which, stop.
-- The Change needs `proposal.md`, at least one `specs/**/spec.md` and `design.md`. Name what is missing and stop.
+- The Change is the argument. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; none or several: name them, ask which, stop.
+- The Change needs `.bdk/runs/<change>/issue.md` with `## Proposal`, `## Acceptance scenarios` and `## Key decisions`. Name what is missing and stop. When its `## Acceptance scenarios` says `Split into sub-issues.`, plan nothing: name `/bdk:plan-draft <change>-<key>` for each key of `design/split.json` and stop.
 - Glob `.bdk/runs/<change>/plan/verify-*.md`. The one with the highest number is the last report. When it exists and its first line is not `Verdict: PASS`, go to step 6. Otherwise, when parts exist, you are redrafting: keep what still holds.
 
 Done when you know the Change and whether this is a draft or a fix.
 
 ## 2. Read
 
-Read the proposal, every spec delta in full and the design, with Read (never `cat` in Bash). List every scenario of the spec deltas as `<capability>` / `Requirement: <name>` / `Scenario: <name>`, where `<capability>` is the spec's directory under `specs/`. Then read the code the design names: each module it changes, the functions it calls, the callers of what it changes, the tests beside them, and the test setup (`package.json` scripts or the project's equivalent, the `tools.test` commands above).
+Read with Read (never `cat` in Bash), from `.bdk/runs/<change>/`: `issue.md` in full (`## Proposal` with its AC ids and rules, `## Acceptance scenarios`, `## Key decisions`), the code map `explore/design.md` when present, `scope-log.md`, and `source/issue.md` when present. When `design/gate.md` names `Parent: <parent>` (a sub-issue), also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`: they bind this Change too. List every scenario as `Scenario: <name>`, the text of its `###` heading. When `## Acceptance scenarios` holds `None.` (no behaviour to test), list the AC ids of `### Acceptance` instead, with what `### Acceptance` under `## Key decisions` says meets each. Then read the code the issue and the map name: each module it changes, the functions it calls, the callers of what it changes, the tests beside them, and the test setup (`package.json` scripts or the project's equivalent, the `tools.test` commands above).
 
-Then decide for each scenario whether its behaviour is **present**: trace its WHEN through the code as it is now (before any task of the plan) to the output, and compare the output with its THEN. Decide by reading the code, never by running tests (the scenarios mostly have no test yet, so a green suite says nothing). A scenario is present only when the code already gives its whole THEN; a THEN the code gives in part (a usage line without the new option), or that needs something an earlier part of this plan builds, is not present. A MODIFIED requirement keeps its unchanged scenarios in the delta, so expect some to be present. An existing test that asserts the THEN is evidence; keep a note of the file and line for each present scenario.
+Then decide for each scenario whether its behaviour is **present**: trace its WHEN through the code as it is now (before any task of the plan) to the output, and compare the output with its THEN. Decide by reading the code, never by running tests (the scenarios mostly have no test yet, so a green suite says nothing). A scenario is present only when the code already gives its whole THEN; a THEN the code gives in part (a usage line without the new option), or that needs something an earlier part of this plan builds, is not present. A Change that changes a command keeps the scenarios of its unchanged behaviour in the issue, so expect some to be present. An existing test that asserts the THEN is evidence; keep a note of the file and line for each present scenario.
 
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage plan`, without files (the parts do not exist yet), as a Bash command of its own. It prints the plan rules, each under its id, with the `paths` it governs. Follow each rule for the files it governs when you cut the parts and write the tasks.
 
 Every path, function, type and command a task will name as existing comes from a file you read, exactly as written there. A task never guesses a signature.
 
-When the specs and the design leave open a choice that changes what the product does, and the code does not settle it, do not decide it: name it in the reply as a gap of the design, write no part for it, and stop if nothing can be planned without it. A gap is about behaviour this Change adds or changes, where the possible answers give the user results that differ in a way they would care about, such as losing or keeping their data. A case a requirement of the Change reaches counts even when no scenario names it: a new option that writes a file reaches the file that already exists, and overwriting it or refusing are two different products, so the user decides, not the plan. Not gaps: ordinary input handling the Change's own error rules settle by analogy (a missing argument or a malformed value gets the nearest defined error; list that as your choice), and behaviour no requirement of the Change touches (an input or a command it does not name at all), which stays as the code has it, with nothing planned for it. Choices inside the design's frame (a file name, a private helper, the order of tasks) are yours; list them in the reply.
+When the issue's rules, scenarios and key decisions leave open a choice that changes what the product does, and the code does not settle it, do not decide it: name it in the reply as a gap of the design, write no part for it, and stop if nothing can be planned without it. A gap is about behaviour this Change adds or changes, where the possible answers give the user results that differ in a way they would care about, such as losing or keeping their data. A case a rule of the Change reaches counts even when no scenario names it: a new option that writes a file reaches the file that already exists, and overwriting it or refusing are two different products, so the user decides, not the plan. Not gaps: ordinary input handling the Change's own error rules settle by analogy (a missing argument or a malformed value gets the nearest defined error; list that as your choice), and behaviour no rule of the Change touches (an input or a command it does not name at all), which stays as the code has it, with nothing planned for it. Choices inside the key decisions' frame (a file name, a private helper, the order of tasks) are yours; list them in the reply.
 
-Done when every scenario is listed and marked present or not, every symbol you will name is confirmed in the code, and you know the plan rules.
+Done when every scenario (or, with `None.`, every AC id) is listed and marked present or not, every symbol you will name is confirmed in the code, and you know the plan rules.
 
 ## 3. Cut the parts
 
@@ -51,7 +51,7 @@ Execute builds the parts one at a time in the Change checkout, in plan order (wa
 3. Split the rest by the files it touches and the behaviour it adds. Parts that use nothing of each other share a wave, even when they touch the same file: the later one builds on the earlier one's commit.
 4. Keep a task's tests in the part of the code they test.
 5. `depends-on` lists only the parts whose output this part uses. Every extra edge lengthens the run.
-6. Assign every scenario to exactly one part: the part whose code makes it true. A present scenario goes to the part that owns the test file or the code of its requirement, usually the part that adds the requirement's new scenarios. Write a part that holds only present scenarios only when no other part owns that code or test file.
+6. Assign every scenario to exactly one part: the part whose code makes it true. A present scenario goes to the part that owns the test file or the code it exercises, usually the part that adds the new scenarios of that command. With `None.`, assign every AC id to exactly one part instead. Write a part that holds only present scenarios only when no other part owns that code or test file.
 7. Walk the longest `depends-on` chain. For each edge on it, name what the later part uses of the earlier one; when that is only a function or a module (item 1), move it into a wave-1 part and drop the edge.
 
 Aim for the fewest waves the dependencies allow; a chain longer than three waves needs a reason in the reply. Respect the part limits `plan.part.*` in the configuration (default 5 tasks, 10 files, 8192 bytes): a unit of work over a limit becomes two parts that can share a wave. Leave room in every part for the fixes of a verification round: no part above seven eighths of `plan.part.max-bytes` (7168 of the default 8192). When a part would pass that, move work out by items 1 and 2 or split it, before you trim facts the implementer needs.
@@ -60,38 +60,38 @@ Done when each part has its files, dependencies and scenarios, and no edge of th
 
 ## 4. Write the parts
 
-Write `openspec/changes/<change>/plan/parts/NN.md`, `NN` from `01` in the order the parts can be done. Follow the part format of the project's schema (`openspec/schemas/bdk/templates/part.md`); [a worked part](references/part-example.md) shows a complete one. Read it before writing the first part.
+Write `.bdk/runs/<change>/plan/parts/NN.md`, `NN` from `01` in the order the parts can be done, in the format below; [a worked part](references/part-example.md) shows a complete one. Read it before writing the first part.
 
 - Frontmatter: `id` quoted (`"01"`), `depends-on` (`[]` when none), `files` as exact repository-relative paths, tests included, no globs or directories.
 - `## Goal`: what works after the part, one or two sentences.
-- `## Acceptance scenarios`: the part's scenarios, one per line, as listed in step 2. A present scenario ends with ` (behaviour present)`: `` - `tally` / Requirement: Total / Scenario: Empty ledger (behaviour present) ``. The implementer then expects its test to pass at the first run; without the suffix it stops the part as a plan defect. A scenario that is not present never carries it.
+- `## Acceptance scenarios`: the part's scenarios, one per line, as listed in step 2: `- Scenario: Count flag`. A present scenario ends with ` (behaviour present)`: `- Scenario: Empty ledger (behaviour present)`. With `None.` in the issue, write `None.` here and name the part's AC ids in its goal. The implementer then expects its test to pass at the first run; without the suffix it stops the part as a plan defect. A scenario that is not present never carries it.
 - `## Tasks`: numbered contracts, no code. Each task:
 
   ```markdown
   1. <what changes, in one line>
      - File: <paths from the part's files>
      - Interface: <signature of the function, command, endpoint or type that changes; none when no interface changes>
-     - Verified by: <spec scenario, test file, or both>
+     - Verified by: <scenario (or AC id), test file, or both>
   ```
 
-The implementer reads only its part, the specs and the design. Write into each part every fact it needs: the exact signature of what an earlier part provides, the source a file is copied from, a constant, the command that runs its tests. A fact several parts need goes into each of them.
+The implementer reads only its part and the issue's scenarios and key decisions. Write into each part every fact it needs: the exact signature of what an earlier part provides, the source a file is copied from, a constant, the command that runs its tests. A fact several parts need goes into each of them.
 
 A part or task that exists because of a rule of step 2, or is shaped by one, names the rule's id in its goal or its task line (`(API-DOC-1)`).
 
 Each present scenario gets a `Verified by:` line of its own, in the task that adds its test: the scenario, a test with its exact input and expected result, and the ending `; it passes at its first run, the behaviour is present`, with nothing after it. The task changes no code for it. A task that tests several scenarios holds several `Verified by:` lines: one for the scenarios that are not present, without the ending, then one per present scenario. Never put a present scenario on the line of the others, the ending in the middle of a line, or a test command after it; `bdk plan check` reports each as a `present-scenario` problem.
 
 ```markdown
-   - Verified by: tally / Requirement: Total / Scenario: Count flag; test/total.test.js
-   - Verified by: tally / Requirement: Total / Scenario: Empty ledger; `tally total` in an empty directory prints `Total: 0.00`, exit 0; it passes at its first run, the behaviour is present
+   - Verified by: Scenario: Count flag; test/total.test.js
+   - Verified by: Scenario: Empty ledger; `tally total` in an empty directory prints `Total: 0.00`, exit 0; it passes at its first run, the behaviour is present
 ```
 
 `Verified by:` names tests, scenarios or exact commands. Never a set described by exclusion ("every command except ..."), never a command that spends money, needs credentials or reaches a shared or external system.
 
-Done when every scenario is named in one part, every task has its three lines, and every present scenario has its own `Verified by:` line with the ending.
+Done when every scenario (or, with `None.`, every AC id) is named in one part, every task has its three lines, and every present scenario has its own `Verified by:` line with the ending.
 
 ## 5. Check
 
-Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check openspec/changes/<change>/plan/parts`. Exit 1 lists problems under `problems:`: fix each (split an oversized part, quote an id, remove an `isolation` key, break a dependency cycle, give a present scenario its own `Verified by:` line with the ending) and run it again. Exit 3 is an environment problem: pass it on and stop.
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts`. Exit 1 lists problems under `problems:`: fix each (split an oversized part, quote an id, remove an `isolation` key, break a dependency cycle, give a present scenario its own `Verified by:` line with the ending) and run it again. Exit 3 is an environment problem: pass it on and stop.
 
 Done when it exits 0 and its `parts:` rows show no part above seven eighths of its byte limit (otherwise step 3, then check again). Keep its `waves:` lines for the reply.
 
@@ -110,5 +110,5 @@ Briefly:
 - that every scenario is owned by one part, or which are not and why;
 - the scenarios marked `(behaviour present)`, each with the code location that satisfies it;
 - after a fix: the report IDs fixed (`Fixed: M1, M3`);
-- choices you made inside the design's frame;
+- choices you made inside the key decisions' frame;
 - under the heading `Gaps of the design`, each gap you did not decide, one per line, or `None.` when there is none. A gap you planned around is still a gap: list it, do not call it non-blocking.

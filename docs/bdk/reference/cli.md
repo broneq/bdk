@@ -18,7 +18,6 @@ Command groups:
   findings     Record findings, levels and decisions of a review round; list them folded; write the report
   git          Review scope, reviewer groups and new comments of a branch
   hooks        Hook commands of the bdk plugin (SessionStart, PreToolUse)
-  openspec     The BDK OpenSpec schema in a project
   plan         Check the plan parts of a Change
   rules        The rules a role reads for its stage and files
   run          State of an autopilot run
@@ -383,7 +382,7 @@ Usage: bdk diagnostics report [<change>] [flags]
 Count the sessions of a Change from the host transcripts: stages, agents, tokens, cost share, waste findings
 
 Arguments:
-  <change>  The Change whose sessions to count: every session naming .bdk/runs/<change>/ or openspec/changes/<change>
+  <change>  The Change whose sessions to count: every session naming .bdk/runs/<change>/
 
 Flags:
   --session <value>      Count this session id too (repeatable)
@@ -700,43 +699,6 @@ Exit codes:
   4  internal error
 ```
 
-## `bdk openspec` {#openspec}
-
-```text
-Usage: bdk openspec <verb> [arguments] [flags]
-
-The BDK OpenSpec schema in a project
-
-Commands:
-  install  Copy the BDK OpenSpec schema the plugin ships into openspec/schemas/bdk/ of the working directory
-
-Flags:
-  --help, -h  Show help
-  --version   Print the bdk version
-  --json      Print the result as one JSON document
-
-Run bdk openspec <verb> --help for the arguments and flags of a command.
-```
-
-### `bdk openspec install` {#openspec-install}
-
-```text
-Usage: bdk openspec install [flags]
-
-Copy the BDK OpenSpec schema the plugin ships into openspec/schemas/bdk/ of the working directory
-
-Flags:
-  --help, -h  Show help
-  --version   Print the bdk version
-  --json      Print the result as one JSON document
-
-Exit codes:
-  0  success
-  2  usage error
-  3  environment error
-  4  internal error
-```
-
 ## `bdk plan` {#plan}
 
 ```text
@@ -784,7 +746,7 @@ Each line under `problems:` starts with the kind of the problem (`check` in `--j
 
 | Problem | What it means | What to do |
 |---|---|---|
-| `no-parts` | The directory holds no part file `NN.md`, so there is no plan to check. | Check the path: it is `openspec/changes/<change>/plan/parts`. When it is right, run `/bdk:plan <change>` to write the parts. |
+| `no-parts` | The directory holds no part file `NN.md`, so there is no plan to check. | Check the path: it is `.bdk/runs/<change>/plan/parts`. When it is right, run `/bdk:plan <change>` to write the parts. |
 | `name` | A `.md` file in the directory is not named `NN.md` (two digits), so it is not read as a part. | Rename it to the next free `NN.md` when it is a part, and set its `id` to match; otherwise move it out of the directory. |
 | `frontmatter` | The frontmatter of a part breaks a rule; the message names the key. The part gets no wave until it is fixed. | Fix the key the message names: `id` is the quoted file stem (`"01"`), `depends-on` a list of quoted part ids (`[]` for none), and `files` lists exact repository-relative file paths, with no glob, directory, absolute path or `..`. Remove `isolation`: every part runs in the main checkout, one after another. |
 | `no-tasks` | The part has no numbered task under its `## Tasks` heading. | Write its tasks as a numbered list under a level-2 `## Tasks` heading, or remove the part when it has nothing to build. |

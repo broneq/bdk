@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { derive, mergeParts, passes } from "../domain/status.ts";
+import { approves, derive, mergeParts, passes, sections } from "../domain/status.ts";
 import type { ChangeSnapshot, Part } from "../domain/status.ts";
 
 // The pure rules of `bdk run status` (`docs/bdk/concepts/run-state.md`): the verdict line, the parts
@@ -10,7 +10,10 @@ const done = (id: string): Part => ({ id, status: "done", attempts: 1, reason: n
 
 /** A Change at the end of its life: every row passes, the stage is `done`. */
 const finished: ChangeSnapshot = {
-  openspec: { archived: true, proposal: true, design: true, planParts: 2 },
+  issue: { proposal: true, scenarios: true, decisions: true },
+  gateApproved: true,
+  split: false,
+  planParts: 2,
   designVerify: { name: "verify-2.md", pass: true },
   planVerify: { name: "verify-1.md", pass: true },
   parts: [done("01"), done("02")],
@@ -43,6 +46,26 @@ describe("passes", () => {
   });
 });
 
+describe("approves", () => {
+  it.each([
+    ["Gate: approved\nBy: user\n", true],
+    ["**Gate:** approved", true],
+    ["By: user\ngate: Approved", true],
+    ["Gate: pending", false],
+    ["", false],
+  ])("%j approves: %s", (text, expected) => {
+    expect(approves(text)).toBe(expected);
+  });
+});
+
+describe("sections", () => {
+  it("lists the level-2 headings outside code fences, lower case", () => {
+    const text =
+      "## Proposal\n\n### Intent\n```\n## Key decisions\n```\n## Acceptance scenarios ##\n";
+    expect([...sections(text)]).toEqual(["proposal", "acceptance scenarios"]);
+  });
+});
+
 describe("mergeParts", () => {
   it("joins plan parts and part states in id order, pending by default", () => {
     expect(
@@ -56,40 +79,80 @@ describe("mergeParts", () => {
 });
 
 describe("derive: the resume table", () => {
-  it("row 1: no OpenSpec Change directory", () => {
-    expect(at({ openspec: undefined })).toMatchObject({ stage: "propose", row: 1, step: null });
+  it("row 1: no issue.md", () => {
+    expect(at({ issue: undefined })).toEqual({
+      stage: "propose",
+      step: null,
+      row: 1,
+      round: null,
+      reason: "no issue.md",
+    });
   });
 
-  it("row 1: no proposal.md", () => {
+  it("row 1: issue.md without a proposal", () => {
     expect(
-      at({ openspec: { archived: false, proposal: false, design: false, planParts: 0 } }),
-    ).toEqual({ stage: "propose", step: null, row: 1, round: null, reason: "no proposal.md" });
+      at({ issue: { proposal: false, scenarios: false, decisions: false }, gateApproved: false }),
+    ).toMatchObject({ stage: "propose", row: 1, reason: "issue.md has no ## Proposal" });
   });
 
-  it("row 2: no design.md", () => {
-    expect(
-      at({ openspec: { archived: false, proposal: true, design: false, planParts: 0 } }),
-    ).toMatchObject({ stage: "design", row: 2, reason: "no design.md" });
+  it.each([
+    [
+      { proposal: true, scenarios: false, decisions: false },
+      "issue.md has no ## Acceptance scenarios",
+    ],
+    [{ proposal: true, scenarios: true, decisions: false }, "issue.md has no ## Key decisions"],
+  ])("row 2: the design is not in issue.md (%j)", (issue, reason) => {
+    expect(at({ issue, gateApproved: false })).toMatchObject({ stage: "design", row: 2, reason });
   });
 
   it("row 2: no design verify report", () => {
-    expect(at({ designVerify: undefined })).toMatchObject({ stage: "design", row: 2 });
+    expect(at({ designVerify: undefined, gateApproved: false })).toMatchObject({
+      stage: "design",
+      row: 2,
+      reason: "no design/verify-N.md",
+    });
   });
 
   it("row 2: the last design verify report does not pass", () => {
-    expect(at({ designVerify: { name: "verify-2.md", pass: false } })).toEqual({
+    expect(at({ designVerify: { name: "verify-2.md", pass: false }, gateApproved: false })).toEqual(
+      {
+        stage: "design",
+        step: null,
+        row: 2,
+        round: null,
+        reason: "design/verify-2.md does not pass",
+      },
+    );
+  });
+
+  it("row 2: a passing design whose gate is not approved", () => {
+    expect(at({ gateApproved: false })).toMatchObject({
       stage: "design",
-      step: null,
       row: 2,
+      reason: "no gate file approves the design",
+    });
+  });
+
+  it("row 2: an approved gate passes without a verify report, as a sub-issue's does", () => {
+    expect(at({ designVerify: undefined })).toMatchObject({ stage: "done" });
+  });
+
+  it("done: a Change split into sub-issues at its gate", () => {
+    expect(at({ split: true, planParts: 0, planVerify: undefined })).toEqual({
+      stage: "done",
+      step: null,
+      row: null,
       round: null,
-      reason: "design/verify-2.md does not pass",
+      reason: "split into sub-issues",
     });
   });
 
   it("row 3: no plan part", () => {
-    expect(
-      at({ openspec: { archived: false, proposal: true, design: true, planParts: 0 } }),
-    ).toMatchObject({ stage: "plan", row: 3, reason: "no plan part in plan/parts/" });
+    expect(at({ planParts: 0 })).toMatchObject({
+      stage: "plan",
+      row: 3,
+      reason: "no plan part in plan/parts/",
+    });
   });
 
   it("row 3: no plan verify report", () => {
@@ -196,12 +259,6 @@ describe("derive: the resume table", () => {
     });
   });
 
-  it("row 9: not archived", () => {
-    expect(
-      at({ openspec: { archived: false, proposal: true, design: true, planParts: 2 } }),
-    ).toMatchObject({ stage: "close", step: "archive", row: 9 });
-  });
-
   it("row 9: no pull request", () => {
     expect(at({ pr: false })).toMatchObject({ stage: "close", step: "pr", row: 9 });
   });
@@ -212,7 +269,7 @@ describe("derive: the resume table", () => {
       step: null,
       row: null,
       round: null,
-      reason: "archived, PR opened",
+      reason: "PR opened",
     });
   });
 

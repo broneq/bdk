@@ -2,10 +2,10 @@
 
 | Term | Meaning |
 |---|---|
-| **Change** | One piece of work: an [OpenSpec Change](./openspec-changes.md) under `openspec/changes/<change>/` with its proposal, spec deltas, design and plan. Each Change gets its own branch and one pull request. |
-| **Spec delta** | The requirements a Change adds, modifies or removes, with their scenarios; merged into the main specs when the Change closes. |
-| **Main specs** | `openspec/specs/`: what the product does today, kept current by every closed Change. |
-| **Scenario** | A WHEN / THEN example of a requirement that can run against the product; the acceptance criterion of the whole run. |
+| **Change** | One piece of work: one issue in the tracker, whose body is its spec ([tracker specs](./tracker-specs.md)), with its run directory `.bdk/runs/<change>/`, its own branch and one pull request. |
+| **Issue body** | The spec of a Change, kept in its issue: `## Proposal` (why, intent, acceptance `AC-n`), `## Acceptance scenarios` and `## Key decisions`. The run edits a local copy, `issue.md`, and writes it back at the design gate and at close. |
+| **Scenario** | A WHEN / THEN example under `## Acceptance scenarios`, named by its `###` heading, that can run against the product; the acceptance criterion of the whole run. |
+| **Sub-issue** | A piece of a Change too large for one pull request, split at the design gate; it runs as its own Change, `<change>-<key>`. |
 | **Stage** | One of propose, design, plan, execute, review, close: one command each. |
 | **Orchestrator** | The command that runs a stage, such as `/bdk:design`; it composes blocks and applies the gate, and does no block's work. |
 | **Block** | One job inside a stage, such as `/bdk:verify-design`; every block is also a skill you can run alone. |
@@ -25,4 +25,4 @@
 
 ## Notation in the diagrams
 
-`/bdk:<name>` is a skill (a command, a lead skill or a block), `bdk:<agent>` a subagent from the plugin's agents, `bdk <group> <verb>` a command of the `bdk` command line. `R` is the run directory of a Change, `.bdk/runs/<change>/`, and `C` its Change directory, `openspec/changes/<change>/`. Hexagons are decisions taken from files or settings; rounded nodes are points where you decide.
+`/bdk:<name>` is a skill (a command, a lead skill or a block), `bdk:<agent>` a subagent from the plugin's agents, `bdk <group> <verb>` a command of the `bdk` command line. `R` is the run directory of a Change, `.bdk/runs/<change>/`. Hexagons are decisions taken from files or settings; rounded nodes are points where you decide.

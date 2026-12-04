@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Shared fixture: tiny-ledger configured for BDK, with OpenSpec on the BDK schema
-# and one open Change, add-csv-export, waiting for its design. Written into the
-# current directory; see ../README.md, "Shared fixtures".
+# Shared fixture: tiny-ledger configured for BDK (tiny-ledger-bdk.sh) with a store and an amount
+# formatter, and one Change, add-csv-export, proposed from an intent and waiting for its design:
+# /bdk:propose created issue 7 with the proposal, so .bdk/runs/add-csv-export/ holds issue.md and
+# issue.json, the intent in source/issue.md and an empty scope log, and the offline gh stand-in
+# holds the issue. Written into the current directory; see ../README.md, "Shared fixtures".
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-bash "$here/tiny-ledger.sh"
+bash "$here/tiny-ledger-bdk.sh"
 
 cat > src/store.js <<'JS'
 // In-memory store of ledger entries. An entry is { date, label, amount },
@@ -52,63 +54,61 @@ export function formatCents(cents) {
 }
 JS
 
-mkdir -p .bdk
-cat > .bdk/settings.yaml <<'YAML'
-# BDK project settings. Resolved values with their origins: bdk config show
-languages: [javascript]
-tools:
-  test:
-    - id: node-test
-      command: npm test
-      when: [wave, review]
-    - id: node-test-changed
-      command: node --test {files}
-      paths: ["**/*.test.js"]
-      when: [part]
-YAML
+git add .
+git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: store and amount formatting"
 
-mkdir -p openspec/specs openspec/changes/archive openspec/schemas
-cp -R "$here/../../openspec/schemas/bdk" openspec/schemas/bdk
-touch openspec/specs/.gitkeep openspec/changes/archive/.gitkeep
-cat > openspec/config.yaml <<'YAML'
-schema: bdk
-YAML
+run=.bdk/runs/add-csv-export
+mkdir -p "$run/source" .git/bdk-eval/issues
+cat > "$run/source/issue.md" <<'MD'
+# Intent
 
-mkdir -p openspec/changes/add-csv-export
-cat > openspec/changes/add-csv-export/.openspec.yaml <<'YAML'
-schema: bdk
-created: 2026-10-07
-YAML
-cat > openspec/changes/add-csv-export/proposal.md <<'MD'
-# Proposal
+Let users export the ledger entries of a date range as a CSV file a spreadsheet opens: one row per entry with its date, label and amount, under a header row.
+MD
 
-## Why
+cat > "$run/scope-log.md" <<'MD'
+# Scope log: add-csv-export
+
+Append only. An AC changes only through an entry By: user.
+MD
+
+cat > "$run/source/proposal.md" <<'MD'
+## Proposal
 
 Users keep their ledger in tiny-ledger but do their taxes in a spreadsheet. Today they copy entries by hand.
 
-## What Changes
+### Intent
+
+> Let users export the ledger entries of a date range as a CSV file a spreadsheet opens: one row per entry with its date, label and amount, under a header row.
+
+### Acceptance
+
+- AC-1: The entries of a date range export as a CSV file a spreadsheet opens.
+- AC-2: Each entry is one row with its date, label and amount, under a header row.
+
+### What changes
 
 - Export the ledger entries of a date range as a CSV file a spreadsheet opens.
 - The export holds one row per entry (date, label, amount) and a header row.
 
-## Capabilities
-
-### New Capabilities
-
-- `ledger-export`: exporting ledger entries as CSV.
-
-### Modified Capabilities
-
-None.
-
-## Out of scope
+### Out of scope
 
 - Importing CSV.
 
-## Impact
+### Impact
 
 - The store and the amount formatting of tiny-ledger; a new export entry point.
 MD
 
-git add .
-git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: store, formatting and the add-csv-export proposal"
+# The issue `bdk tracker create` made from that body.
+node -e '
+const fs = require("node:fs");
+const body = fs.readFileSync(process.argv[1], "utf8");
+fs.writeFileSync(".git/bdk-eval/issues/7.json", JSON.stringify({
+  number: 7,
+  title: "Export the ledger as CSV",
+  state: "OPEN",
+  url: "https://github.com/acme/tiny-ledger/issues/7",
+  labels: [],
+  body,
+}, null, 2) + "\n");' "$run/source/proposal.md"
+bash "$here/lib/run-issue.sh" add-csv-export 7

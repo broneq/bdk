@@ -311,10 +311,10 @@ describe("location", () => {
     );
   });
 
-  it("matches a Change by its run or OpenSpec path, not by a longer name", () => {
+  it("matches a Change by its run directory, not by a longer name", () => {
     expect(namesChange("read .bdk/runs/add-total/state.json", "add-total")).toBe(true);
-    expect(namesChange("openspec/changes/archive/2026-10-09-add-total/x", "add-total")).toBe(true);
-    expect(namesChange("openspec/changes/add-total-2/x", "add-total")).toBe(false);
+    expect(namesChange("notes/add-total/x", "add-total")).toBe(false);
+    expect(namesChange("read .bdk/runs/add-total-2/x", "add-total")).toBe(false);
     expect(namesChange("add-total", "add-total")).toBe(false);
   });
 });

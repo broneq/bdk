@@ -30,7 +30,6 @@ beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), "bdk-tracker-home-"));
   execFileSync("git", ["init", "-q", "-b", "main", project]);
   execFileSync("git", ["remote", "add", "origin", `git@github.com:${REPO}.git`], { cwd: project });
-  mkdirSync(join(project, "openspec"));
   settings("tracker:\n  kind: github\n");
 });
 

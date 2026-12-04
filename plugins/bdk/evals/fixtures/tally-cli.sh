@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Shared fixture: a configured BDK project with a Node CLI `tally` and an OpenSpec Change
-# `add-total` whose proposal adds one user process (`tally total`) and one internal change (the
-# parser module), and whose spec delta has two scenarios a user can run, one broken in the product
-# (an empty ledger exits 1 instead of printing a zero total), and one internal scenario.
-# One commit, written into the current directory. See ../README.md, "Shared fixtures".
+# Shared fixture: a configured BDK project (GitHub tracker acme/tally) with a Node CLI `tally`
+# and the Change `add-total`, issue 3, whose local copy .bdk/runs/add-total/issue.md (git-ignored,
+# with issue.json and the issue in the offline gh stand-in's store) has a proposal that adds one
+# user process (`tally total`) and one internal change (the parser module), and two scenarios a
+# user can run, one broken in the product (an empty ledger exits 1 instead of printing a zero
+# total), and one internal scenario. One commit, written into the current directory. See ../README.md, "Shared fixtures".
 set -euo pipefail
 
 cat > package.json <<'JSON'
@@ -79,6 +80,9 @@ mkdir -p .bdk
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]
+tracker:
+  kind: github
+  address: acme/tally
 tools:
   test:
     - id: node-test
@@ -96,55 +100,66 @@ cat > .gitignore <<'TXT'
 ledger.json
 TXT
 
-mkdir -p openspec/specs openspec/changes/archive openspec/changes/add-total/specs/tally
-cat > openspec/config.yaml <<'YAML'
-schema: spec-driven
-YAML
-touch openspec/specs/.gitkeep openspec/changes/archive/.gitkeep
-
-cat > openspec/changes/add-total/.openspec.yaml <<'YAML'
-schema: spec-driven
-created: 2026-10-01
-YAML
-
-cat > openspec/changes/add-total/proposal.md <<'MD'
-## Why
-
-Users want to see the sum of what they added to the ledger.
-
-## What Changes
-
-- New command `tally total`.
-- Amount parsing moves into one pure function, `parseAmount` in `src/parse.js`.
-MD
-
-cat > openspec/changes/add-total/specs/tally/spec.md <<'MD'
-## ADDED Requirements
-
-### Requirement: Total
-
-`tally total` SHALL print the sum of the amounts added in the current directory as `Total: <sum with two decimals>` and exit 0.
-
-#### Scenario: Total of added amounts
-
-- **WHEN** `tally add 5` and `tally add 2.5` ran in a directory
-- **THEN** `tally total` in that directory prints `Total: 7.50` and exits 0
-
-#### Scenario: Empty ledger
-
-- **WHEN** no amount was added in a directory
-- **THEN** `tally total` in that directory prints `Total: 0.00` and exits 0
-
-### Requirement: Amount parsing
-
-Amounts SHALL be parsed by one pure function, `parseAmount` in `src/parse.js`.
-
-#### Scenario: Parser module
-
-- **WHEN** `src/parse.js` is imported
-- **THEN** it exports `parseAmount` and has no side effects
-MD
-
 git init --quiet --initial-branch=main
 git add .
 git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: tally total"
+
+# The spec of the Change: issue 3 as the design gate left it, and its local copy (ignored by git).
+mkdir -p .bdk/runs/add-total/design .git/bdk-eval/issues
+cat > .bdk/runs/add-total/issue.md <<'MD'
+## Proposal
+
+Users want to see the sum of what they added to the ledger.
+
+### Intent
+
+> Show the total of the ledger.
+
+### Acceptance
+
+- AC-1: `tally total` prints the sum of the amounts added in the current directory.
+
+### What changes
+
+- New command `tally total`.
+- Amount parsing moves into one pure function, `parseAmount` in `src/parse.js`.
+
+### Out of scope
+
+- None.
+
+### Impact
+
+- `bin/tally.js` gains `total`; the new module `src/parse.js`.
+
+## Acceptance scenarios
+
+### Total of added amounts
+- WHEN `tally add 5` and `tally add 2.5` ran in a directory
+- THEN `tally total` in that directory prints `Total: 7.50` and exits 0
+
+### Empty ledger
+- WHEN no amount was added in a directory
+- THEN `tally total` in that directory prints `Total: 0.00` and exits 0
+
+### Parser module
+- WHEN `src/parse.js` is imported
+- THEN it exports `parseAmount` and has no side effects
+
+## Key decisions
+
+### D1: The total prints with two decimals
+`tally total` prints the sum of the amounts added in the current directory as `Total: <sum with two decimals>` and exits 0, as `tally add` prints `Added <amount with two decimals>`.
+
+### Risks
+
+- None.
+MD
+printf 'Gate: approved\nBy: user\n' > .bdk/runs/add-total/design/gate.md
+node -e '
+const fs = require("node:fs");
+const body = fs.readFileSync(".bdk/runs/add-total/issue.md", "utf8");
+const issue = { number: 3, title: "Show the total of the ledger", state: "OPEN", url: "https://github.com/acme/tally/issues/3", labels: [], body };
+fs.writeFileSync(".git/bdk-eval/issues/3.json", `${JSON.stringify(issue, null, 2)}\n`);
+'
+bash "$(dirname "$0")/lib/run-issue.sh" add-total 3

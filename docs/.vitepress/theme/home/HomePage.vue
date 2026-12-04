@@ -9,13 +9,13 @@ const stages = [
   {
     command: "/bdk:propose",
     title: "Propose",
-    text: "Turns an intent or a GitHub issue into an OpenSpec Change: why, what, and the capabilities it touches.",
+    text: "Turns an intent or a GitHub issue into a Change whose issue holds the spec: why, what, and every acceptance criterion.",
     link: "/bdk/concepts/orchestrators#bdk-propose",
   },
   {
     command: "/bdk:design",
     title: "Design",
-    text: "Maps the code, writes the spec deltas with their scenarios and the design, and has a verifier check them.",
+    text: "Maps the code, writes the acceptance scenarios and key decisions into the issue, and has a verifier check them.",
     link: "/bdk/concepts/orchestrators#bdk-design",
   },
   {
@@ -27,7 +27,7 @@ const stages = [
   {
     command: "/bdk:execute",
     title: "Execute",
-    text: "Builds the parts test-first, in parallel waves of worktrees, and merges them into the Change's branch.",
+    text: "Builds the parts test-first, one after another in waves, and commits each on the Change's branch.",
     link: "/bdk/concepts/orchestrators#bdk-execute-and-the-bdk-execute-waves-lead",
   },
   {
@@ -40,7 +40,7 @@ const stages = [
   {
     command: "/bdk:close",
     title: "Close",
-    text: "Checks the product against the specs, merges the deltas into the living specs, and opens the pull request.",
+    text: "Checks the product against the spec in the issue, opens the pull request, and closes the issue.",
     link: "/bdk/concepts/orchestrators#bdk-close",
   },
 ];
@@ -48,13 +48,13 @@ const stages = [
 const reasons = [
   {
     title: "The product, not only the code",
-    text: "Every review round starts your product and checks each spec scenario through its CLI, API or browser.",
+    text: "Every review round starts your product and uses what the Change promised through its CLI, API or browser.",
     link: "/bdk/concepts/e2e",
   },
   {
-    title: "Specs that stay current",
-    text: "Each Change ends by merging its spec deltas into openspec/specs/, so the specs say what the product does today.",
-    link: "/bdk/concepts/openspec-changes",
+    title: "The spec lives in the issue",
+    text: "Each Change's issue holds its proposal, scenarios and key decisions, approved at the design gate and closed with the pull request.",
+    link: "/bdk/concepts/tracker-specs",
   },
   {
     title: "Autonomy you choose",
@@ -123,8 +123,9 @@ const year = new Date().getFullYear();
           <h1>From an idea<br />to a pull request<span class="bn-dot">.</span></h1>
           <p class="lead">
             BDK is a set of Claude Code plugins. Its workflow proposes, designs, plans, builds and
-            reviews a change, checks the product the way its user would, and keeps your specs
-            current. Every stage writes files you can read; every decision can stay yours.
+            reviews a change, checks the product the way its user would, and keeps the spec of each
+            change in its issue. Every stage writes files you can read; every decision can stay
+            yours.
           </p>
           <div class="cta-group">
             <a class="bn-btn bn-btn--primary" :href="withBase('/bdk/guide/')"
@@ -134,9 +135,9 @@ const year = new Date().getFullYear();
           </div>
           <div class="tags">
             <ul class="bn-tag-list">
-              <li><span class="bn-tag">OpenSpec Changes</span></li>
+              <li><span class="bn-tag">Specs in your issues</span></li>
               <li><span class="bn-tag">E2E as a user</span></li>
-              <li><span class="bn-tag">Living specs</span></li>
+              <li><span class="bn-tag">Test-first parts</span></li>
               <li><span class="bn-tag">Autopilot</span></li>
             </ul>
           </div>

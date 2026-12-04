@@ -1,6 +1,6 @@
 ---
 name: explore
-description: 'Maps the code an OpenSpec Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.'
+description: 'Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Read Grep Glob Write Agent
 ---
@@ -23,13 +23,13 @@ Done when you are `bdk:explorer`, or the agent has answered.
 
 ## 1. Find the Change
 
-The argument names the Change. Without one, list `openspec/changes/` and take the only directory other than `archive/`. With none or several, name what you found, ask which Change to map, and stop.
+The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to map, and stop.
 
-Read `openspec/changes/<change>/proposal.md` whole. When `.bdk/runs/<change>/explore/propose-recon.md` exists, read it too: its facts about the acceptance criteria are settled, so do not check them again; build on them. Done when you know the Change and what it adds or changes.
+Read `.bdk/runs/<change>/issue.md` whole; its `## Proposal` says what the Change adds or changes. When `.bdk/runs/<change>/explore/propose-recon.md` exists, read it too: its facts about the acceptance criteria are settled, so do not check them again; build on them. Done when you know the Change and what it adds or changes.
 
 ## 2. Map the code
 
-Start from the nouns of the proposal: Grep for them, then read the files that define them. Follow callers and callees one level out, and stop there. Read the tests of the code you read, and the manifest that names the test command; follow that command to the script it runs and the test runner's setup files. Read the project's rules for the commands the Change will run: `CLAUDE.md` or `AGENTS.md`, the hooks of `.claude/settings.json` and the scripts they call, and the docs that say how to build, test or run the project. A hook, a wrapper or a setup step that changes how a command runs goes under `Patterns` or `Gaps` with its `file:line`. Read files with `Read`, `Grep` and `Glob`, not with Bash. Read excerpts, not whole trees; a map takes minutes, not an hour.
+Start from the nouns of the proposal: Grep for them, then read the files that define them. Follow callers and callees one level out, and stop there. Read the tests of the code you read, and the manifest that names the test command; follow that command to the script it runs and the test runner's setup files. Read the project's rules for the commands the Change will run: `CLAUDE.md` or `AGENTS.md`, the hooks of `.claude/settings.json` and the scripts they call, and the docs that say how to build, test or run the project. When the ADR index at `docs.adr.index` of the configuration above exists, read it and the ADRs that bind the paths you map; each one goes under `Patterns` with its id. A hook, a wrapper or a setup step that changes how a command runs goes under `Patterns` or `Gaps` with its `file:line`. Read files with `Read`, `Grep` and `Glob`, not with Bash. Read excerpts, not whole trees; a map takes minutes, not an hour.
 
 When the proposal relies on a command-line tool (the project's own or an installed one) and its options or output matter, run its help: `<tool> --help`, `<tool> <subcommand> --help` or `<tool> --version`, the tool called the way the project calls it (`node bin/upload.js --help`). Run it from the project root as a Bash command of its own, with the tool's path exactly as the project writes it: no `cd`, no absolute path, nothing chained before or after it; permission rules match a command as written, so another form of it is asked about or denied. Its output settles the point: write it under `Touches` or `Gaps` with the command as the evidence, never under `Unsure`. Run nothing else of the tool.
 

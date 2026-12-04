@@ -13,7 +13,6 @@ import { sessionStartResult } from "../schema/session-start.ts";
 const ROOT = "/work/app";
 const OTHER = "/work/other";
 const PROJECT = `${ROOT}/.bdk/settings.yaml`;
-const OPENSPEC = `${ROOT}/openspec/config.yaml`;
 
 type Tree = Record<string, string>;
 
@@ -70,8 +69,8 @@ async function bdk(tree: Tree, payload: unknown, ...argv: string[]) {
   return { code, stdout, stderr, touched: files.touched };
 }
 
-const CONFIGURED: Tree = { [PROJECT]: "languages: [typescript]\n", [OPENSPEC]: "" };
-const GUARDED: Tree = { [PROJECT]: "hooks:\n  subagent-git: true\n", [OPENSPEC]: "" };
+const CONFIGURED: Tree = { [PROJECT]: "languages: [typescript]\n" };
+const GUARDED: Tree = { [PROJECT]: "hooks:\n  subagent-git: true\n" };
 
 function bash(command: string, agent?: { id: string; type: string }) {
   return {
@@ -122,14 +121,10 @@ describe("bdk hooks pre-tool-use", () => {
     ["the lead", GUARDED, bash("git commit -m 'part 01'", LEAD)],
     ["the main thread", GUARDED, bash("git commit -m x")],
     ["the guard off by default", CONFIGURED, bash("git commit -m x", WORKER)],
-    [
-      "an unconfigured project",
-      { [PROJECT]: "hooks:\n  subagent-git: true\n" },
-      bash("git commit", WORKER),
-    ],
+    ["an unconfigured project", { [`${ROOT}/.git/HEAD`]: "" }, bash("git commit", WORKER)],
     [
       "an invalid configuration",
-      { [PROJECT]: "hooks:\n  subagent-git: yes-please\n", [OPENSPEC]: "" },
+      { [PROJECT]: "hooks:\n  subagent-git: yes-please\n" },
       bash("git commit", WORKER),
     ],
     ["read-only git", GUARDED, bash("git status && git diff HEAD~1 && git log --oneline", WORKER)],
@@ -166,7 +161,6 @@ describe("bdk hooks pre-tool-use", () => {
     const noCwd = { ...bash("git commit", WORKER), cwd: undefined };
     const tree = {
       [`${OTHER}/.bdk/settings.yaml`]: "hooks:\n  subagent-git: true\n",
-      [`${OTHER}/openspec/config.yaml`]: "",
     };
     expect(JSON.parse((await guard(tree, noCwd)).stdout)).toHaveProperty("hookSpecificOutput");
   });
@@ -245,7 +239,7 @@ describe("bdk hooks session-start", () => {
         ...CONFIGURED,
         [`${ROOT}/.bdk/runs/run.json`]:
           '{"version":1,"mode":"interactive","queue":[{"change":"v3-12-foo"}],"current":"v3-12-foo"}',
-        [`${ROOT}/openspec/changes/v3-12-foo/proposal.md`]: "# Proposal\n",
+        [`${ROOT}/.bdk/runs/v3-12-foo/issue.md`]: "## Proposal\n",
       },
       SESSION,
       "--json",
@@ -258,12 +252,10 @@ describe("bdk hooks session-start", () => {
     const { code, stdout, stderr } = await start({}, SESSION);
     expect([code, stderr]).toEqual([0, ""]);
     expect(stdout).toBe('{"systemMessage":"BDK not configured: run /bdk:setup"}\n');
-    const missingOpenSpec = await start({ [PROJECT]: "" }, SESSION);
-    expect(missingOpenSpec.stdout).toBe(stdout);
   });
 
   it("shows one warning and injects nothing with an invalid configuration", async () => {
-    const tree = { [PROJECT]: "execution:\n  lead: sideways\n", [OPENSPEC]: "" };
+    const tree = { [PROJECT]: "execution:\n  lead: sideways\n" };
     const { code, stdout } = await start(tree, SESSION);
     expect(code).toBe(0);
     expect(JSON.parse(stdout)).toEqual({

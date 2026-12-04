@@ -2,21 +2,21 @@
 
 Code review and tests show that the code is sound. They do not show that the product does what the Change promised. The E2E check does: an agent, `bdk:e2e-tester`, starts your product, uses it through its real interface, and confirms as a user that the change works the way its proposal says. It acts as a manual tester: it changes no product file and writes no test.
 
-The spec scenarios of the Change are not replayed here: the implementer writes one test per acceptance scenario, so your own test suite proves them. The tester asks what a test cannot: does the change work when someone uses it, and what happens when they use it wrong?
+The acceptance scenarios of the Change are not replayed here: the implementer writes one test per acceptance scenario, so your own test suite proves them. The tester asks what a test cannot: does the change work when someone uses it, and what happens when they use it wrong?
 
 ## What it drives
 
-The tester reads the Change's `proposal.md` and lists the **user processes** it adds or changes: one goal a user sets out to reach and sees the result of (`export-notes`, `see-the-total`). A line of the proposal that changes nothing a user does (a refactor, a module, a dependency) is listed under `## Not a user process` with its reason and is not driven. `design.md` and the spec deltas are read only to make the expected values exact: the text, the exit code, the status.
+The tester reads `## Proposal` of the Change's `issue.md` and lists the **user processes** it adds or changes: one goal a user sets out to reach and sees the result of (`export-notes`, `see-the-total`). A line of its `### What changes` that changes nothing a user does (a refactor, a module, a dependency) is listed under `## Not a user process` with its reason and is not driven. `## Acceptance scenarios` and `## Key decisions` are read only to make the expected values exact: the text, the exit code, the status.
 
 Per process it drives up to 5 **paths**, with no cap over the whole Change, so a larger Change gets more processes, not thinner ones:
 
 | Kind | What it is |
 |---|---|
 | `main` | the process as the proposal describes it |
-| variant | another state or input the proposal, the design or a delta names, or a user plainly meets: nothing there yet, many items, a second run |
+| variant | another state or input the proposal, a scenario or a key decision names, or a user plainly meets: nothing there yet, many items, a second run |
 | `break` | at least one per process: wrong or missing input, wrong order, a repeated, quick or interrupted action |
 
-Every path names the proposal line it comes from. A `break` path whose outcome the Change does not state is held to what every user expects: the product refuses or handles it visibly (a message that names the problem, a non-zero exit, a 4xx status, an error on the page), shows no crash or stack trace, loses no data, and still works afterwards. Why the proposal, not the spec scenarios, decides what is driven: [ADR-0020](../../adr/0020-e2e-drives-proposal-user-processes.md).
+Every path names the proposal line it comes from. A `break` path whose outcome the Change does not state is held to what every user expects: the product refuses or handles it visibly (a message that names the problem, a non-zero exit, a 4xx status, an error on the page), shows no crash or stack trace, loses no data, and still works afterwards. Why the proposal, not the acceptance scenarios, decides what is driven: [ADR-0020](../../adr/0020-e2e-drives-proposal-user-processes.md).
 
 ## When it runs
 
@@ -24,7 +24,7 @@ Every path names the proposal line it comes from. A `break` path whose outcome t
 - `/bdk:diagnose-bug` in `/bdk:debug` starts the product the same way, through a `tools.e2e` item, to reproduce a bug before any fix.
 - On its own: `/bdk:e2e-check <change>`.
 
-`/bdk:close` reads its verdict when it checks the product against the specs.
+`/bdk:close` reads its verdict when it checks the product against the issue.
 
 ## How it reaches your product
 
@@ -67,7 +67,7 @@ sequenceDiagram
   T->>F: verdict.md
 ```
 
-A process that no `tools.e2e` item reaches is marked `not-driven` with the reason. Each path gets one result: `pass`, `fail`, `blocked` or `not-driven`. Every `fail` becomes one finding that points at the proposal line the path comes from (`proposal.md:7`), with the evidence file; a product that does not start is one finding too.
+A process that no `tools.e2e` item reaches is marked `not-driven` with the reason. Each path gets one result: `pass`, `fail`, `blocked` or `not-driven`. Every `fail` becomes one finding that points at the proposal line the path comes from (`issue.md:7`), with the evidence file; a product that does not start is one finding too.
 
 ## Reading the result
 
@@ -77,12 +77,12 @@ The evidence lands in `.bdk/runs/<change>/review/round-N/e2e/` when a review rou
 Verdict: FAIL
 
 ## export-notes
-- pass: main (main, proposal.md:7) - export-notes--main.md
-- fail: empty-notebook (variant, proposal.md:7) - export-notes--empty-notebook.md
-- pass: unknown-format (break, proposal.md:8) - export-notes--unknown-format.md
+- pass: main (main, issue.md:7) - export-notes--main.md
+- fail: empty-notebook (variant, issue.md:7) - export-notes--empty-notebook.md
+- pass: unknown-format (break, issue.md:8) - export-notes--unknown-format.md
 
 ## Not a user process
-- proposal.md:9 - the serializer moves into one module; no user sees it
+- issue.md:9 - the serializer moves into one module; no user sees it
 ```
 
 Each `<process>--<path>.md` holds the proposal line, the steps, what was expected (and from where) and what was observed, and for a browser the screenshots and the video.

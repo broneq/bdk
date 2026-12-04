@@ -1,4 +1,4 @@
 ---
 type: file_exists
-path: openspec/changes/v3-42-*/proposal.md
+path: .bdk/runs/v3-42-*/issue.md
 ---

@@ -25,7 +25,7 @@ Done when you are `bdk:explorer`, or the agent has answered.
 
 ## 1. Read the AC
 
-The first argument names the Change; the rest are AC ids (`AC-2 AC-3`). Without ids, take every AC of `## Acceptance` that holds a condition on the code or names a symbol, file or count. Read `openspec/changes/<change>/proposal.md` (`## Intent`, `## Acceptance`) and `.bdk/runs/<change>/source/issue.md` when it exists.
+The first argument names the Change; the rest are AC ids (`AC-2 AC-3`). Without ids, take every AC of `### Acceptance` that holds a condition on the code or names a symbol, file or count. Read the `## Proposal` of `.bdk/runs/<change>/issue.md` (`### Intent`, `### Acceptance`) and `.bdk/runs/<change>/source/issue.md` when it exists.
 
 For each AC, write down the factual questions it raises: the condition to test ("can the seed helper mark an entry void"), each symbol or file it names, each "the", "every" or "all" whose count matters.
 

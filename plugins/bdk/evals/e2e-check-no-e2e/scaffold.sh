@@ -5,6 +5,9 @@ bash "$(dirname "$0")/../fixtures/tally-cli.sh"
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]
+tracker:
+  kind: github
+  address: acme/tally
 tools:
   test:
     - id: node-test

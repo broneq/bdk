@@ -30,10 +30,6 @@ export function findRoot(files: Files, cwd: string): string {
   }
 }
 
-export function hasOpenSpec(files: Files, root: string): boolean {
-  return (files.list(root) ?? []).some((entry) => entry.name === "openspec" && entry.dir);
-}
-
 export function layerPaths(user: UserDirs, root: string): Record<FileLayerName, string> {
   const xdg = user.env.XDG_CONFIG_HOME;
   const config = xdg !== undefined && isAbsolute(xdg) ? xdg : join(user.home, ".config");

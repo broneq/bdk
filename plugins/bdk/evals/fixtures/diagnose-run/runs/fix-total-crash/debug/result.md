@@ -6,9 +6,9 @@ Status: done
 - Root cause: bin/tally.js:16 `add` pushes the text argument instead of the parsed amount, so `total` sums strings
 
 ## Fix
-- Test: tally / Total / Total after an add -> test/tally.test.js "total after an add prints the sum"; red seen; green seen
+- Test: Scenario: Total after an add -> test/tally.test.js "total after an add prints the sum"; red seen; green seen
 - Changed files: bin/tally.js, test/tally.test.js
-- Commits: eab9957 fix(total): print sum after an add (part 01); 1e180f6 docs(openspec): fix Change fix-total-crash
+- Commits: eab9957 fix(total): print sum after an add (part 01)
 
 ## Review
 - Status: done

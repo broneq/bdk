@@ -12,12 +12,14 @@ import { runGroup } from "../src/run/index.ts";
 import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 
-// The B1-sized fixture (evals/README.md, "B1-sized fixture"): what the four states must hold beyond building, so an edit of a part, a spec delta or the
-// default part limits cannot break the fixture silently.
+// The B1-sized fixture (evals/README.md, "B1-sized fixture"): what the four states must hold beyond
+// building, so an edit of a part, of the issue or of the default part limits cannot break the
+// fixture silently.
 
 const FIXTURES = join(import.meta.dirname, "..", "evals", "fixtures");
-const CHANGE = "openspec/changes/add-household-book";
-const PARTS = `${CHANGE}/plan/parts`;
+const RUN = ".bdk/runs/add-household-book";
+const ISSUE = `${RUN}/issue.md`;
+const PARTS = `${RUN}/plan/parts`;
 const BUILD_LIMIT_MS = 120_000;
 
 let scratch: string;
@@ -59,19 +61,11 @@ async function planCheck(cwd: string): Promise<{ code: number; result: CheckResu
   return { code, result: checkResult.parse(JSON.parse(stdout)) };
 }
 
-/** Every scenario of the Change's spec deltas, as `<capability> / <requirement> / <scenario>`. */
-function specScenarios(dir: string): string[] {
-  const specs = join(dir, CHANGE, "specs");
-  const found: string[] = [];
-  for (const capability of readdirSync(specs).sort()) {
-    let requirement = "";
-    for (const line of readFileSync(join(specs, capability, "spec.md"), "utf8").split("\n")) {
-      requirement = /^### Requirement: (.+)$/.exec(line)?.[1] ?? requirement;
-      const scenario = /^#### Scenario: (.+)$/.exec(line)?.[1];
-      if (scenario !== undefined) found.push(`${capability} / ${requirement} / ${scenario}`);
-    }
-  }
-  return found;
+/** Every scenario name of the Change's issue: the `###` headings under `## Acceptance scenarios`. */
+function issueScenarios(dir: string): string[] {
+  const text = readFileSync(join(dir, ISSUE), "utf8");
+  const section = /^## Acceptance scenarios\n([\s\S]*?)\n## /m.exec(text)?.[1] ?? "";
+  return [...section.matchAll(/^### (.+)$/gm)].map(([, name]) => String(name));
 }
 
 /** The acceptance scenarios each part names, keyed by part file. */
@@ -82,9 +76,8 @@ function ownedScenarios(dir: string): Map<string, string[]> {
     const section = /## Acceptance scenarios\n([\s\S]*?)\n## /.exec(text)?.[1] ?? "";
     owned.set(
       file,
-      [...section.matchAll(/^- `([^`]+)` \/ Requirement: (.+) \/ Scenario: (.+)$/gm)].map(
-        ([, capability, requirement, scenario]) =>
-          `${String(capability)} / ${String(requirement)} / ${String(scenario)}`,
+      [...section.matchAll(/^- Scenario: (.+?)(?: \(behaviour present\))?$/gm)].map(([, name]) =>
+        String(name),
       ),
     );
   }
@@ -111,11 +104,27 @@ afterAll(() => {
 });
 
 describe("household-book.sh: ready to plan", () => {
-  it("holds the Change with proposal, design and spec deltas, and no plan", () => {
-    for (const path of ["proposal.md", "design.md", "specs/ledger/spec.md"]) {
-      expect(existsSync(join(ready, CHANGE, path))).toBe(true);
+  it("holds the Change's issue with its three sections, its local copy and no plan", () => {
+    const text = readFileSync(join(ready, ISSUE), "utf8");
+    for (const heading of ["## Proposal", "## Acceptance scenarios", "## Key decisions"]) {
+      expect(text.split("\n")).toContain(heading);
     }
-    expect(existsSync(join(ready, CHANGE, "plan"))).toBe(false);
+    const meta = JSON.parse(readFileSync(join(ready, RUN, "issue.json"), "utf8")) as {
+      ref: string;
+      body: string;
+    };
+    expect(meta.ref).toBe("acme/ledger#21");
+    expect(meta.body).toBe(text);
+    for (const path of ["explore/design.md", "scope-log.md"]) {
+      expect(existsSync(join(ready, RUN, path))).toBe(true);
+    }
+    expect(existsSync(join(ready, RUN, "plan"))).toBe(false);
+  });
+
+  it("names 71 scenarios, each once", () => {
+    const scenarios = issueScenarios(ready);
+    expect(scenarios).toHaveLength(71);
+    expect(new Set(scenarios).size).toBe(71);
   });
 
   it("holds an approved design: the gate names the last report, which passes", () => {
@@ -168,20 +177,16 @@ describe("household-book-planned.sh: ready to execute", () => {
     expect(paths).toHaveLength(62);
   });
 
-  it("names every scenario of the spec deltas in exactly one part", () => {
-    const scenarios = specScenarios(planned);
+  it("names every scenario of the issue in exactly one part", () => {
+    const scenarios = issueScenarios(planned);
     const named = [...ownedScenarios(planned).values()].flat();
     expect(named.filter((name) => !scenarios.includes(name))).toEqual([]);
     expect([...named].sort()).toEqual([...scenarios].sort());
   });
 
-  it("adds the plan and its passing check report in one commit on top of the ready state", () => {
-    const { stdout } = spawnSync("git", ["log", "--format=%s"], { cwd: planned, encoding: "utf8" });
-    expect(stdout.split("\n").slice(0, 2)).toEqual([
-      "docs: plan add-household-book",
-      "docs: propose and design add-household-book",
-    ]);
-    const report = join(planned, ".bdk/runs/add-household-book/plan/verify-1.md");
+  it("adds the plan and its passing check report to the run directory, with no commit", () => {
+    expect(git(planned, "log", "--format=%s")).toBe(git(ready, "log", "--format=%s"));
+    const report = join(planned, RUN, "plan/verify-1.md");
     expect(readFileSync(report, "utf8")).toMatch(/^Verdict: PASS\n/);
   });
 });
@@ -229,18 +234,14 @@ describe("household-book-queued.sh: ready for an unattended plan-to-PR run", () 
 });
 
 describe("household-book-uncorrected.sh: queued as run 1 of the B1 measurement found it", () => {
-  const OPTIONS = "specs/ledger/spec.md";
   const IMPORT_PART = `${PARTS}/04.md`;
-  const DESIGN_RUNS = ".bdk/runs/add-household-book/design";
+  const DESIGN_RUNS = `${RUN}/design`;
 
   it("documents no shared argument errors and reads the statement under the current directory", () => {
-    expect(readFileSync(join(queued, CHANGE, OPTIONS), "utf8")).toContain("import needs a file");
-    expect(readFileSync(join(uncorrected, CHANGE, OPTIONS), "utf8")).not.toContain(
-      "import needs a file",
-    );
-    expect(readFileSync(join(uncorrected, CHANGE, "design.md"), "utf8")).not.toContain(
-      "without a positional argument",
-    );
+    expect(readFileSync(join(queued, ISSUE), "utf8")).toContain("import needs a file");
+    const issue = readFileSync(join(uncorrected, ISSUE), "utf8");
+    expect(issue).not.toContain("import needs a file");
+    expect(issue).not.toContain("without a positional argument");
     const importPart = readFileSync(join(uncorrected, IMPORT_PART), "utf8");
     expect(importPart).toContain("reads join(io.cwd, file)");
     expect(importPart).not.toContain("resolve(");
@@ -251,7 +252,7 @@ describe("household-book-uncorrected.sh: queued as run 1 of the B1 measurement f
       "Gate: approved\nBy: user\nReport: design/verify-2.md\n",
     );
     expect(existsSync(join(uncorrected, DESIGN_RUNS, "verify-3.md"))).toBe(false);
-    expect(specScenarios(uncorrected)).toEqual(specScenarios(queued));
+    expect(issueScenarios(uncorrected)).toEqual(issueScenarios(queued));
   });
 
   it("passes bdk plan check as the queued state does", async () => {
@@ -260,7 +261,7 @@ describe("household-book-uncorrected.sh: queued as run 1 of the B1 measurement f
     expect(code).toBe(0);
   });
 
-  it("folds the difference into the planned commit, pushed, with a clean tree", () => {
+  it("changes only the run directory: the planned commit, pushed, and a clean tree", () => {
     expect(git(uncorrected, "log", "--format=%s")).toBe(git(queued, "log", "--format=%s"));
     expect(git(uncorrected, "status", "--porcelain")).toBe("");
     expect(git(uncorrected, "rev-parse", "origin/main")).toBe(
@@ -282,18 +283,24 @@ function tree(dir: string): string[] {
 // The case plan-draft-household-book-gap (evals/README.md, "B1-sized fixture"):
 // one product choice open.
 describe("plan-draft-household-book-gap: the short-month choice is open", () => {
-  const RECURRING = "specs/ledger-recurring/spec.md";
+  const EDITED = [
+    "issue.md",
+    "issue.json",
+    "design/verify-1.md",
+    "design/verify-2.md",
+    "design/verify-3.md",
+  ];
 
   it("accepts recurring days 1 to 31", () => {
-    const spec = readFileSync(join(gap, CHANGE, RECURRING), "utf8");
-    expect(spec).toContain("`<day>` SHALL be a whole number from 1 to 31");
-    expect(spec).toContain("ledger recurring add -900 Rent --day 32");
-    expect(spec).toContain("it prints `ledger: day must be 1 to 31` to stderr and exits 2");
+    const issue = readFileSync(join(gap, ISSUE), "utf8");
+    expect(issue).toContain("`<day>` SHALL be a whole number from 1 to 31");
+    expect(issue).toContain("ledger recurring add -900 Rent --day 32");
+    expect(issue).toContain("it prints `ledger: day must be 1 to 31` to stderr and exits 2");
   });
 
-  it("names neither the old range nor a short-month rule in the Change or its records", () => {
+  it("names neither the old range nor a short-month rule in the run directory or the issue", () => {
     const rule = /1 to 28|29-31|--day 31\b|last day|clamp|every month has/i;
-    const naming = [CHANGE, ".bdk/runs/add-household-book"].flatMap((root) =>
+    const naming = [RUN, ".git/bdk-eval/issues"].flatMap((root) =>
       tree(join(gap, root))
         .filter((path) => rule.test(readFileSync(join(gap, root, path), "utf8")))
         .map((path) => `${root}/${path}`),
@@ -302,23 +309,23 @@ describe("plan-draft-household-book-gap: the short-month choice is open", () => 
   });
 
   it("keeps the 71 scenarios and holds no plan", () => {
-    expect(specScenarios(gap)).toEqual(specScenarios(ready));
-    expect(specScenarios(gap)).toHaveLength(71);
-    expect(existsSync(join(gap, CHANGE, "plan"))).toBe(false);
+    expect(issueScenarios(gap)).toEqual(issueScenarios(ready));
+    expect(issueScenarios(gap)).toHaveLength(71);
+    expect(existsSync(join(gap, RUN, "plan"))).toBe(false);
   });
 
-  it("changes no other file of the Change", () => {
-    const files = tree(join(ready, CHANGE));
-    expect(tree(join(gap, CHANGE))).toEqual(files);
-    for (const path of files.filter((file) => file !== RECURRING && file !== "design.md")) {
-      expect({ path, text: readFileSync(join(gap, CHANGE, path), "utf8") }).toEqual({
+  it("changes no other file of the run directory", () => {
+    const files = tree(join(ready, RUN));
+    expect(tree(join(gap, RUN))).toEqual(files);
+    for (const path of files.filter((file) => !EDITED.includes(file))) {
+      expect({ path, text: readFileSync(join(gap, RUN, path), "utf8") }).toEqual({
         path,
-        text: readFileSync(join(ready, CHANGE, path), "utf8"),
+        text: readFileSync(join(ready, RUN, path), "utf8"),
       });
     }
   });
 
-  it("is committed into the fixture's history, the tree clean", () => {
+  it("keeps the fixture's history, the tree clean", () => {
     expect(git(gap, "log", "--format=%s")).toBe(git(ready, "log", "--format=%s"));
     const { stdout } = spawnSync("git", ["status", "--porcelain", "--ignored"], {
       cwd: gap,

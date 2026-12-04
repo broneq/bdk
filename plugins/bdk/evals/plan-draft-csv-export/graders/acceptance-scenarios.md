@@ -1,6 +1,8 @@
 ---
 type: regex
-target: { source: file, path: openspec/changes/add-csv-export/plan/parts/01.md }
+target: { source: file, path: .bdk/runs/add-csv-export/plan/parts/01.md }
 flags: m
-pattern: '^## Acceptance scenarios$[\s\S]*ledger-export[\s\S]*Scenario: '
+pattern: '^## Acceptance scenarios$[\s\S]*^- Scenario: (?:No entries|Amount in cents|Description with a comma|Total line|Export a file|Missing input file)\b'
 ---
+
+Part 01 names its scenarios by the issue's headings, `- Scenario: <name>`.

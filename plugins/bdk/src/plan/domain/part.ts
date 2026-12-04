@@ -1,5 +1,5 @@
 // One plan part as `bdk plan check` reads it (`docs/bdk/concepts/stages.md`): the
-// frontmatter of the BDK OpenSpec schema checked key by key, the measures the part limits apply to,
+// frontmatter `/bdk:plan-draft` writes checked key by key, the measures the part limits apply to,
 // and the scenarios and `Verified by:` lines the present-scenario check reads. Faults are values,
 // so one call reports every fault of a plan.
 

@@ -3,8 +3,8 @@
 # in the proposal and named under Out of scope, the design's line saying so.
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/ledger-acceptance.sh"
-change=openspec/changes/add-csv-export
-cat >> "$change/scope-log.md" <<'MD'
+run=.bdk/runs/add-csv-export
+cat >> "$run/scope-log.md" <<'MD'
 
 ## SL-1
 - Stage: propose
@@ -18,16 +18,12 @@ cat >> "$change/scope-log.md" <<'MD'
 MD
 node -e '
 const fs = require("fs");
-const p = process.argv[1], d = process.argv[2];
+const p = process.argv[1];
 let t = fs.readFileSync(p, "utf8");
 t = t.replace("- AC-4: Users in a decimal-comma locale can choose a semicolon as the delimiter.",
   "- ~~AC-4: Users in a decimal-comma locale can choose a semicolon as the delimiter.~~ Dropped by the user (SL-1).");
 t = t.replace("- Importing CSV.", "- Importing CSV.\n- A semicolon delimiter (AC-4): dropped by the user, SL-1.");
-fs.writeFileSync(p, t);
-let s = fs.readFileSync(d, "utf8");
-s = s.replace("Decided without the user: the semicolon option of AC-4 is left out; a comma is enough for a spreadsheet.",
+t = t.replace("Decided without the user: the semicolon option of AC-4 is left out; a comma is enough for a spreadsheet.",
   "Scope changed by the user: AC-4 (the semicolon option) dropped at propose, SL-1.");
-fs.writeFileSync(d, s);' "$change/proposal.md" "$change/design.md"
-grep -q "SL-1" "$change/design.md"
-git add .
-git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "docs: AC-4 dropped by the user"
+fs.writeFileSync(p, t);' "$run/issue.md"
+grep -q "SL-1" "$run/issue.md"

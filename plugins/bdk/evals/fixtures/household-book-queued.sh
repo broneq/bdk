@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Shared fixture, B1 size, queued: household-book-planned.sh made ready for an unattended
 # plan-to-PR run by `/bdk:run` without arguments. Adds no commit: a bare `origin` inside the
-# workspace (.git/bdk-eval/remote.git) holding `main`, a local git identity, the offline gh
-# stand-in at .git/bdk-eval/bin/gh, .bdk/runs/run.json queueing add-household-book, and
-# .bdk/settings.local.yaml with auto gates, decide-and-record questions and a foreground lead
+# workspace (.git/bdk-eval/remote.git) holding `main`, a local git identity (the offline gh
+# stand-in at .git/bdk-eval/bin/gh comes from household-book.sh), .bdk/runs/run.json queueing
+# add-household-book, and .bdk/settings.local.yaml with auto gates, decide-and-record questions and a foreground lead
 # (`claude -p` stops a background lead 10 minutes after the main thread's last turn). Both files
 # are ignored by git, so the tree stays clean. See ../README.md, "B1-sized fixture".
 set -euo pipefail
@@ -22,9 +22,6 @@ git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
 # The run commits (the execute lead, close): a local identity, as a user's checkout has one.
 git config user.name "BDK eval"
 git config user.email "eval@example.invalid"
-
-mkdir -p .git/bdk-eval/bin
-cp "$here/bin/gh" .git/bdk-eval/bin/gh
 
 cat > .bdk/settings.local.yaml <<'YAML'
 # Unattended plan-to-PR run (B1-sized fixture, queued state).

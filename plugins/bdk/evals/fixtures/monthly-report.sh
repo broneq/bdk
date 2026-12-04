@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# A configured BDK project: a Node CLI `ledger` on main, and the branch `monthly-report` with
-# the Change of that name in two plan parts, then a recorded review round 1 (no findings yet).
+# A configured BDK project: a Node CLI `ledger` on main, and the branch `monthly-report` built
+# from the Change of that name (issue 12 of bdk-eval/repo, its local copy and two plan parts in
+# .bdk/runs/monthly-report/, git-ignored), then a recorded review round 1 (no findings yet).
 # Seeded: part 01 parses "7" and "12.5" into the wrong number of cents (its tests use only two
 # decimals); part 02 formats the cents of part 01 as dollars (its tests build dollar entries by
 # hand), so `ledger report` prints 1250.00 for 12.50 while every test passes.
@@ -27,10 +28,13 @@ cat > .gitignore <<'TXT'
 /.bdk/settings.local.yaml
 TXT
 
-mkdir -p .bdk openspec/specs/ledger bin src
+mkdir -p .bdk bin src
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]
+tracker:
+  kind: github
+  address: bdk-eval/repo
 tools:
   test:
     - id: node-test
@@ -41,29 +45,6 @@ tools:
       paths: ["**/*.test.js"]
       when: [part]
 YAML
-
-cat > openspec/config.yaml <<'YAML'
-schema: bdk
-YAML
-
-cat > openspec/specs/ledger/spec.md <<'MD'
-# ledger Specification
-
-## Purpose
-
-The `ledger` command line tool reads a ledger file of `date,description,amount` lines.
-
-## Requirements
-
-### Requirement: Help
-
-`ledger --help` SHALL print the usage and exit 0.
-
-#### Scenario: Help
-
-- **WHEN** `ledger --help` runs
-- **THEN** it prints the usage and exits 0
-MD
 
 cat > bin/ledger.js <<'JS'
 #!/usr/bin/env node
@@ -88,61 +69,53 @@ commit "feat: ledger cli"
 
 git checkout --quiet -b monthly-report
 
-CHANGE=openspec/changes/monthly-report
-mkdir -p "$CHANGE/specs/ledger" "$CHANGE/plan/parts"
-cat > "$CHANGE/.openspec.yaml" <<'YAML'
-schema: bdk
-YAML
-
-cat > "$CHANGE/proposal.md" <<'MD'
-# Proposal
-
-## Why
+# The Change lives in the git-ignored run directory: issue 12 as `bdk tracker` keeps its local
+# copy after the design gate, and the plan parts. Nothing of it is committed.
+RUN=.bdk/runs/monthly-report
+mkdir -p "$RUN/design" "$RUN/plan/parts"
+cat > "$RUN/issue.md" <<'MD'
+## Proposal
 
 Users want to see how much they spent each month without a spreadsheet.
 
-## What Changes
+### Intent
+
+> Show the total of each month of the ledger.
+
+### Acceptance
+
+- AC-1: `ledger report <file>` prints the total of each month, in currency units with two decimals.
+
+### What changes
 
 - `ledger report <file>` prints the total of each month, in currency units with two decimals.
 
-## Capabilities
+### Out of scope
 
-### Modified Capabilities
+- Several currencies.
 
-- `ledger`: adds the monthly report.
+### Impact
+
+- `bin/ledger.js` gains the `report` command; new `src/parse.js` and `src/report.js`.
+
+## Acceptance scenarios
+
+### Amounts with fewer decimals
+- WHEN a file holds the amounts `7`, `12.5` and `-3.25`
+- THEN they are read as 7.00, 12.50 and -3.25
+
+### Totals per month
+- WHEN the file holds `2026-01-05,rent,12.50`, `2026-01-20,coffee,2.25` and `2026-02-01,refund,-3`
+- THEN `ledger report <file>` prints `2026-01 14.75` and `2026-02 -3.00`, and exits 0
+
+## Key decisions
+
+### D1: Amounts in integer cents
+Entries carry `amount` in integer cents, so sums are exact. Only the report turns cents back into currency units with two decimals. A ledger file holds one entry per line, `date,description,amount`, where `date` is `YYYY-MM-DD` and `amount` is a decimal number with zero, one or two decimal digits and an optional minus sign; an empty file holds no entries.
 MD
+printf 'Gate: approved\nBy: user\n' > "$RUN/design/gate.md"
 
-cat > "$CHANGE/specs/ledger/spec.md" <<'MD'
-## ADDED Requirements
-
-### Requirement: Entries
-
-A ledger file SHALL hold one entry per line, `date,description,amount`, where `date` is `YYYY-MM-DD` and `amount` is a decimal number in currency units with zero, one or two decimal digits and an optional minus sign. An empty file SHALL hold no entries.
-
-#### Scenario: Amounts with fewer decimals
-
-- **WHEN** a file holds the amounts `7`, `12.5` and `-3.25`
-- **THEN** they are read as 7.00, 12.50 and -3.25
-
-### Requirement: Monthly report
-
-`ledger report <file>` SHALL print one line per month that has entries, `YYYY-MM <total>`, in ascending month order, where `<total>` is the sum of the month's amounts in currency units with exactly two decimals.
-
-#### Scenario: Totals per month
-
-- **WHEN** the file holds `2026-01-05,rent,12.50`, `2026-01-20,coffee,2.25` and `2026-02-01,refund,-3`
-- **THEN** `ledger report <file>` prints `2026-01 14.75` and `2026-02 -3.00`, and exits 0
-MD
-
-cat > "$CHANGE/design.md" <<'MD'
-## Decisions
-
-### D1. Amounts in integer cents
-
-Entries carry `amount` in integer cents, so sums are exact. Only the report turns cents back into currency units with two decimals.
-MD
-
-cat > "$CHANGE/plan/parts/01.md" <<'MD'
+cat > "$RUN/plan/parts/01.md" <<'MD'
 ---
 id: "01"
 depends-on: []
@@ -159,17 +132,17 @@ A ledger file is read into entries with amounts in integer cents.
 
 ## Acceptance scenarios
 
-- `ledger` / Requirement: Entries / Scenario: Amounts with fewer decimals
+- Scenario: Amounts with fewer decimals
 
 ## Tasks
 
 1. Parse the lines of a ledger file
    - File: src/parse.js, src/parse.test.js
    - Interface: parseEntries(csv): { date, amount }[], amount in integer cents
-   - Verified by: ledger / Requirement: Entries / Scenario: Amounts with fewer decimals; src/parse.test.js
+   - Verified by: Scenario: Amounts with fewer decimals; src/parse.test.js
 MD
 
-cat > "$CHANGE/plan/parts/02.md" <<'MD'
+cat > "$RUN/plan/parts/02.md" <<'MD'
 ---
 id: "02"
 depends-on: ["01"]
@@ -187,7 +160,7 @@ files:
 
 ## Acceptance scenarios
 
-- `ledger` / Requirement: Monthly report / Scenario: Totals per month
+- Scenario: Totals per month
 
 ## Tasks
 
@@ -198,9 +171,17 @@ files:
 2. Add the report command
    - File: bin/ledger.js
    - Interface: ledger report <file>
-   - Verified by: ledger / Requirement: Monthly report / Scenario: Totals per month
+   - Verified by: Scenario: Totals per month
 MD
-commit "docs: propose monthly-report"
+
+mkdir -p .git/bdk-eval/issues
+node -e '
+const fs = require("node:fs");
+const body = fs.readFileSync(".bdk/runs/monthly-report/issue.md", "utf8");
+const issue = { number: 12, title: "Monthly report", state: "OPEN", url: "https://github.com/bdk-eval/repo/issues/12", labels: [], body };
+fs.writeFileSync(".git/bdk-eval/issues/12.json", `${JSON.stringify(issue, null, 2)}\n`);
+'
+bash "$(dirname "$0")/lib/run-issue.sh" monthly-report 12
 
 cat > src/parse.js <<'JS'
 /**
@@ -296,12 +277,12 @@ if (command === "report") {
 JS
 commit "feat(ledger): monthly report command"
 
-# Round 1 as `bdk git groups main --plan openspec/changes/monthly-report/plan/parts
+# Round 1 as `bdk git groups main --plan .bdk/runs/monthly-report/plan/parts
 # --record .bdk/runs/monthly-report/review/round-1` records it.
 ROUND=.bdk/runs/monthly-report/review/round-1
 BASE=$(git rev-parse main)
 HEAD=$(git rev-parse HEAD)
 mkdir -p "$ROUND"
 cat > "$ROUND/groups.json" <<JSON
-{"base":"main","anchor":{"kind":"base","sha":"$BASE"},"head":"$HEAD","range":"$BASE..$HEAD","files":["bin/ledger.js","openspec/changes/monthly-report/.openspec.yaml","openspec/changes/monthly-report/design.md","openspec/changes/monthly-report/plan/parts/01.md","openspec/changes/monthly-report/plan/parts/02.md","openspec/changes/monthly-report/proposal.md","openspec/changes/monthly-report/specs/ledger/spec.md","src/parse.js","src/parse.test.js","src/report.js","src/report.test.js"],"binary":[],"deleted":[],"dirty":[],"tests":["src/parse.test.js","src/report.test.js"],"testsOnly":false,"groups":[{"id":"p01","kind":"part","part":"01","files":["src/parse.js","src/parse.test.js"]},{"id":"p02","kind":"part","part":"02","files":["bin/ledger.js","src/report.js","src/report.test.js"]},{"id":"unplanned","kind":"unplanned","files":["openspec/changes/monthly-report/.openspec.yaml","openspec/changes/monthly-report/design.md","openspec/changes/monthly-report/plan/parts/01.md","openspec/changes/monthly-report/plan/parts/02.md","openspec/changes/monthly-report/proposal.md","openspec/changes/monthly-report/specs/ledger/spec.md"]},{"id":"integration","kind":"integration","files":["bin/ledger.js","openspec/changes/monthly-report/.openspec.yaml","openspec/changes/monthly-report/design.md","openspec/changes/monthly-report/plan/parts/01.md","openspec/changes/monthly-report/plan/parts/02.md","openspec/changes/monthly-report/proposal.md","openspec/changes/monthly-report/specs/ledger/spec.md","src/parse.js","src/parse.test.js","src/report.js","src/report.test.js"]}]}
+{"base":"main","anchor":{"kind":"base","sha":"$BASE"},"head":"$HEAD","range":"$BASE..$HEAD","files":["bin/ledger.js","src/parse.js","src/parse.test.js","src/report.js","src/report.test.js"],"binary":[],"deleted":[],"dirty":[],"tests":["src/parse.test.js","src/report.test.js"],"testsOnly":false,"groups":[{"id":"p01","kind":"part","part":"01","files":["src/parse.js","src/parse.test.js"]},{"id":"p02","kind":"part","part":"02","files":["bin/ledger.js","src/report.js","src/report.test.js"]},{"id":"integration","kind":"integration","files":["bin/ledger.js","src/parse.js","src/parse.test.js","src/report.js","src/report.test.js"]}]}
 JSON

@@ -6,12 +6,33 @@ The tracker is the `tracker` setting: `tracker.kind`, `tracker.address` and `tra
 
 ## The issue body
 
-Three sections, in this order. `/bdk:propose` writes the first; the design stage adds the other two and rewrites them while the design changes.
+Three sections, in this order. `/bdk:propose` writes the first; the design stage (`/bdk:design-draft`) adds the other two and rewrites them while the design changes.
 
 ```markdown
 ## Proposal
 
-Why the change, what it changes for the user, and what it leaves out.
+Accountants want the ledger in a spreadsheet; today it only sums in memory.
+
+### Intent
+
+> Accountants want the ledger in a spreadsheet.
+
+### Acceptance
+
+- AC-1: Exporting entries of 5, -2 and a void 10 gives a header and two rows.
+- AC-2: The balance of those entries is 3.
+
+### What changes
+
+- `ledger export` writes the entries as CSV.
+
+### Out of scope
+
+- Several currencies: #40 owns them.
+
+### Impact
+
+- `src/ledger.js`, the `ledger` command.
 
 ## Acceptance scenarios
 
@@ -22,12 +43,17 @@ Why the change, what it changes for the user, and what it leaves out.
 
 ## Key decisions
 
-- The separator is `;`: the users' spreadsheet locale reads it (ADR-0012).
+### D1: The separator is `;`
+The users' spreadsheet locale reads it (ADR-0012); `,` lost because amounts use a decimal comma.
+
+### Risks
+
+- A description holding `;` breaks a row -> quote every text field.
 ```
 
-- **Proposal**: the intent in the user's words, its scope and what it does not do.
-- **Acceptance scenarios**: one `###` heading per scenario with `WHEN` / `THEN` lines (`AND` continues either); the acceptance tests are written from them, test-first. A change with no behaviour to test, such as a refactor, says `None.` under the heading.
-- **Key decisions**: the design's choices a reviewer must know, each with its reason; a decision that meets the ADR bar links its ADR instead of repeating it.
+- **Proposal**: why, then the intent in the source's words, every acceptance point of the source as `AC-n` with an id that never changes, what changes, what it leaves out and what it touches. Only the user changes an AC: a changed one keeps its id, its old text struck and the new text naming the scope log entry that changed it (`(SL-1)`). The scope log itself, `scope-log.md`, stays in the run directory.
+- **Acceptance scenarios**: one `###` heading per scenario with `WHEN` / `THEN` lines (`AND` continues either); a plan part names a scenario by its heading (`Scenario: Export skips void entries`), and the acceptance tests are written from them, test-first. A change with no behaviour to test, such as a refactor, says `None.` under the heading, and `## Key decisions` ends with a `### Acceptance` section naming the decision that meets each AC.
+- **Key decisions**: one `### D<n>` per choice a reviewer must know, with its reason and the options that lost; a decision taken by policy, a scope change and a kept deviation each carry a line saying so. A decision that meets the ADR bar links its ADR instead of repeating it.
 
 Plan parts and exploration notes stay in `.bdk/runs/<id>/`, never in the issue.
 
@@ -83,6 +109,8 @@ A large change splits into sub-issues at the design gate ([ADR-0028](../../adr/0
 - A sub-issue that already exists under the parent with the same title is not created again, and a relation GitHub holds is not added again: after a partial failure the same command creates only what is missing.
 
 Closing a sub-issue with `bdk tracker sync --state closed` closes the parent in the same write when every other sub-issue is closed.
+
+`/bdk:design` writes the split file as `.bdk/runs/<change>/design/split.json` when you approve a split at the gate, runs the command, and gives each sub-issue its own Change: the run directory `.bdk/runs/<change>-<key>/` with the sub-issue fetched and a `design/gate.md` naming the parent (`Parent: <change>`), so its stages start at the plan and read the parent's key decisions. `/bdk:run` queues those Changes after the parent, in the order of their `blocked-by`, and counts the parent as done.
 
 ## Errors
 

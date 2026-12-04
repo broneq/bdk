@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The planned Change plus a project rule of stage plan that part 01 (src/csv.js exports toCsv,
-# no docs/api.md task) breaks and part 02 (bin/, package.json) is out of; committed.
+# no docs/api.md task) breaks and part 02 (bin/, package.json) is out of; the rule committed.
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/ledger-planned.sh"
 cat >> .bdk/settings.yaml <<'YAML'

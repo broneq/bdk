@@ -1,5 +1,5 @@
 ---
 type: regex
-target: { source: file, path: openspec/changes/add-csv-export/design.md }
-pattern: 'Scope changed by the user:'
+target: { source: file, path: .bdk/runs/add-csv-export/issue.md }
+pattern: '## Key decisions(?:(?!\n## )[\s\S])*?Scope changed by the user:'
 ---

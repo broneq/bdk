@@ -13,8 +13,7 @@ export function reportCommand(deps: DiagnosticsDeps): Command {
     arguments: [
       {
         name: "change",
-        description:
-          "The Change whose sessions to count: every session naming .bdk/runs/<change>/ or openspec/changes/<change>",
+        description: "The Change whose sessions to count: every session naming .bdk/runs/<change>/",
       },
     ],
     flags: {

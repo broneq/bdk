@@ -6,24 +6,25 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 bash "$here/ledger-totals-planned.sh"
 
-change=openspec/changes/add-totals
-cat >> "$change/specs/ledger/spec.md" <<'MD'
+run=.bdk/runs/add-totals
+node -e '
+const fs = require("node:fs");
+const file = ".bdk/runs/add-totals/issue.md";
+let body = fs.readFileSync(file, "utf8");
+const add = (before, text) => {
+  const at = body.indexOf(before);
+  if (at < 0) throw new Error(`fixture changed: no ${before}`);
+  body = body.slice(0, at) + text + body.slice(at);
+};
+add("\n### Out of scope", "- `summary(entries)`: the three totals in one object, built on `income`, `expenses` and `balance`.\n");
+add("\n## Key decisions", "\n### Summary of mixed entries\n- WHEN `summary` is called with entries of amount 5, -2 and 3\n- THEN it returns `{ income: 8, expenses: 2, balance: 6 }`\n");
+fs.writeFileSync(file, body);
+const record = JSON.parse(fs.readFileSync(".git/bdk-eval/issues/51.json", "utf8"));
+fs.writeFileSync(".git/bdk-eval/issues/51.json", `${JSON.stringify({ ...record, body }, null, 2)}\n`);
+'
+bash "$here/lib/run-issue.sh" add-totals 51
 
-### Requirement: Totals summary
-
-`summary(entries)` SHALL return an object with the keys `income`, `expenses` and `balance`, holding what `income`, `expenses` and `balance` return for the entries.
-
-#### Scenario: Summary of mixed entries
-
-- **WHEN** `summary` is called with entries of amount 5, -2 and 3
-- **THEN** it returns `{ income: 8, expenses: 2, balance: 6 }`
-MD
-
-cat >> "$change/proposal.md" <<'MD'
-- `summary(entries)`: the three totals in one object, built on `income`, `expenses` and `balance`.
-MD
-
-cat > "$change/plan/parts/03.md" <<'MD'
+cat > "$run/plan/parts/03.md" <<'MD'
 ---
 id: "03"
 depends-on: ["01", "02"]
@@ -40,15 +41,12 @@ files:
 
 ## Acceptance scenarios
 
-- `ledger` / Requirement: Totals summary / Scenario: Summary of mixed entries
+- Scenario: Summary of mixed entries
 
 ## Tasks
 
 1. Add `summary` at the end of `src/ledger.js`, calling `income`, `expenses` and `balance`
    - File: src/ledger.js, src/summary.test.js
    - Interface: summary(entries: { amount: number }[]): { income: number, expenses: number, balance: number }, exported from src/ledger.js
-   - Verified by: ledger / Requirement: Totals summary / Scenario: Summary of mixed entries; src/summary.test.js
+   - Verified by: Scenario: Summary of mixed entries; src/summary.test.js
 MD
-
-git add .
-git commit --quiet -m "docs: plan the totals summary"

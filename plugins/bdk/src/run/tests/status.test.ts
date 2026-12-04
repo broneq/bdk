@@ -26,19 +26,21 @@ function runJson(changes: readonly string[], current = changes[0], extra = {}): 
   };
 }
 
-/** The files of a Change that went through every stage, archived and with a PR. */
+const ISSUE =
+  "## Proposal\n\nWhy.\n\n## Acceptance scenarios\n\n### S\n- WHEN a\n- THEN b\n\n## Key decisions\n\n### D1: x\n";
+
+/** The run files of a Change that went through every stage, with a PR. */
 function finished(change: string): Tree {
-  const spec = `openspec/changes/archive/2026-10-07-${change}`;
   const dir = `${RUN}/${change}`;
   const finding = (id: string): string =>
     JSON.stringify({ type: "finding", id, source: "r", summary: "x" });
   return {
-    [`${spec}/proposal.md`]: "# Proposal",
-    [`${spec}/design.md`]: "# Design",
-    [`${spec}/plan/parts/01.md`]: "part",
-    [`${spec}/plan/parts/02.md`]: "part",
+    [`${dir}/issue.md`]: ISSUE,
+    [`${dir}/plan/parts/01.md`]: "part",
+    [`${dir}/plan/parts/02.md`]: "part",
     [`${dir}/design/verify-1.md`]: "Verdict: FAIL",
     [`${dir}/design/verify-2.md`]: "**Verdict:** PASS",
+    [`${dir}/design/gate.md`]: "Gate: approved\nBy: user\nReport: design/verify-2.md\n",
     [`${dir}/plan/verify-1.md`]: "Verdict: PASS",
     [`${dir}/state.json`]: JSON.stringify({
       version: 1,
@@ -95,33 +97,63 @@ async function stageOf(files: Tree): Promise<StatusResult["changes"][number]> {
 }
 
 const C = "v3-12-foo";
-const SPEC = `openspec/changes/archive/2026-10-07-${C}`;
 const DIR = `${RUN}/${C}`;
 
 describe("bdk run status: the resume table from files", () => {
-  it("row 1: no OpenSpec Change directory", async () => {
-    expect(await stageOf(tree(C, [SPEC]))).toMatchObject({ stage: "propose", row: 1 });
-  });
-
-  it("row 1: no proposal.md", async () => {
-    expect(await stageOf(tree(C, ["proposal.md"]))).toMatchObject({
+  it("row 1: no issue.md", async () => {
+    expect(await stageOf(tree(C, ["issue.md"]))).toMatchObject({
       stage: "propose",
       row: 1,
-      reason: "no proposal.md",
+      reason: "no issue.md",
     });
   });
 
-  it("row 2: no design.md", async () => {
-    expect(await stageOf(tree(C, [`${SPEC}/design.md`]))).toMatchObject({
-      stage: "design",
-      row: 2,
-    });
+  it("row 1: issue.md without its proposal", async () => {
+    expect(
+      await stageOf(tree(C, ["gate.md"], { [`${DIR}/issue.md`]: "Original body of the issue.\n" })),
+    ).toMatchObject({ stage: "propose", row: 1, reason: "issue.md has no ## Proposal" });
+  });
+
+  it("row 2: issue.md without its key decisions", async () => {
+    expect(
+      await stageOf(
+        tree(C, ["gate.md"], { [`${DIR}/issue.md`]: ISSUE.replace("## Key decisions", "Notes") }),
+      ),
+    ).toMatchObject({ stage: "design", row: 2, reason: "issue.md has no ## Key decisions" });
   });
 
   it("row 2: the last design report fails", async () => {
     expect(
-      await stageOf(tree(C, [], { [`${DIR}/design/verify-10.md`]: "Verdict: FAIL" })),
+      await stageOf(tree(C, ["gate.md"], { [`${DIR}/design/verify-10.md`]: "Verdict: FAIL" })),
     ).toMatchObject({ stage: "design", row: 2, reason: "design/verify-10.md does not pass" });
+  });
+
+  it("row 2: a passing design without an approved gate", async () => {
+    expect(
+      await stageOf(tree(C, [], { [`${DIR}/design/gate.md`]: "Gate: pending\n" })),
+    ).toMatchObject({
+      stage: "design",
+      row: 2,
+      reason: "no gate file approves the design",
+    });
+  });
+
+  it("row 2 passes on the fix gate of a bug fix", async () => {
+    expect(
+      await stageOf(
+        tree(C, ["design/"], { [`${DIR}/debug/gate.md`]: "Gate: approved\nBy: user\n" }),
+      ),
+    ).toMatchObject({ stage: "done" });
+  });
+
+  it("done: a Change split into sub-issues at its gate", async () => {
+    expect(
+      await stageOf(
+        tree(C, ["plan/", "state.json", "review/", "close/"], {
+          [`${DIR}/design/split.json`]: '{"sub-issues":[]}',
+        }),
+      ),
+    ).toMatchObject({ stage: "done", reason: "split into sub-issues" });
   });
 
   it("ignores report and round names with leading zeros", async () => {
@@ -253,19 +285,6 @@ describe("bdk run status: the resume table from files", () => {
     });
   });
 
-  it("row 9: not archived", async () => {
-    const active = Object.fromEntries(
-      Object.entries(finished(C))
-        .filter(([path]) => path.startsWith(SPEC))
-        .map(([path, text]) => [path.replace(SPEC, `openspec/changes/${C}`), text]),
-    );
-    expect(await stageOf({ ...tree(C, [SPEC]), ...active })).toMatchObject({
-      stage: "close",
-      step: "archive",
-      row: 9,
-    });
-  });
-
   it("row 9: no pull request", async () => {
     expect(await stageOf(tree(C, ["close/pr.md"]))).toMatchObject({
       stage: "close",
@@ -274,7 +293,7 @@ describe("bdk run status: the resume table from files", () => {
     });
   });
 
-  it("done: archived with a PR", async () => {
+  it("done: with a PR", async () => {
     expect(await stageOf(tree(C, []))).toMatchObject({ stage: "done", row: null, step: null });
   });
 
@@ -292,12 +311,6 @@ describe("bdk run status: the resume table from files", () => {
         }),
       ),
     ).toMatchObject({ stage: "execute", row: 4 });
-  });
-
-  it("uses the latest archived copy of a Change", async () => {
-    expect(
-      await stageOf(tree(C, [], { [`openspec/changes/archive/2026-10-08-${C}/notes.md`]: "x" })),
-    ).toMatchObject({ stage: "propose", row: 1, reason: "no proposal.md" });
   });
 });
 
@@ -328,9 +341,9 @@ describe("bdk run status: a queue", () => {
       [
         `run: non-interactive, current ${C} (2 of 3)`,
         "changes:",
-        "  v3-11-bar #10  done: archived, PR opened",
+        "  v3-11-bar #10  done: PR opened",
         `* ${C} #11  execute (row 4): 2 of 2 parts not done`,
-        "  v3-13-baz #12  propose (row 1): no OpenSpec Change directory",
+        "  v3-13-baz #12  propose (row 1): no issue.md",
         `parts of ${C}:`,
         "  01  pending  attempts 0",
         "  02  pending  attempts 0",

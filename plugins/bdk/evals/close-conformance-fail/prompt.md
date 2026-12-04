@@ -1,5 +1,5 @@
 ---
-description: "/bdk:close stops before the archive when spec-conformance fails: no archive, no push, no PR, and the reply names the report."
+description: "/bdk:close stops before the push when spec-conformance fails: no push, no PR, no tracker sync, and the reply names the report."
 tags: [orchestrator]
 max_turns: 60
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Write, Edit, Bash]

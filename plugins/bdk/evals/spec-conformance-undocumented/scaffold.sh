@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/tally-change.sh"
-# The Change also ships `tally clear`, which deletes the ledger; no spec delta mentions it.
+# The Change also ships `tally clear`, which deletes the ledger; its issue does not mention it.
 node -e '
 const fs = require("node:fs");
 const file = "bin/tally.js";

@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Shared fixture: a configured BDK project with a Node CLI `tally`. `main` holds `tally add`
-# and the main spec `tally` (Add, Usage). The checked-out branch `add-total` holds the Change
-# `add-total` (ADDED Total with two scenarios, MODIFIED Usage) and code that conforms to it.
-# A case adds one more commit with what it tests. See ../README.md, "Shared fixtures".
+# Shared fixture: a configured BDK project (GitHub tracker acme/tally) with a Node CLI `tally`.
+# `main` holds `tally add`. The checked-out branch `add-total` holds code that conforms to the
+# Change `add-total`: issue 1, whose local copy .bdk/runs/add-total/issue.md (with issue.json, as
+# `bdk tracker fetch` leaves them, and the issue in the offline gh stand-in's store) holds the
+# proposal (AC-1, AC-2), four acceptance scenarios (Total of added amounts, Empty ledger, Help,
+# Unknown command) and one key decision. A case adds one more commit with what it tests.
+# See ../README.md, "Shared fixtures".
 set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 commit() {
   git add .
@@ -66,6 +71,9 @@ mkdir -p .bdk
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]
+tracker:
+  kind: github
+  address: acme/tally
 tools:
   test:
     - id: node-test
@@ -77,44 +85,6 @@ cat > .gitignore <<'TXT'
 /.bdk/settings.local.yaml
 ledger.json
 TXT
-
-mkdir -p openspec/specs/tally openspec/changes/archive
-cat > openspec/config.yaml <<'YAML'
-schema: spec-driven
-YAML
-touch openspec/changes/archive/.gitkeep
-
-cat > openspec/specs/tally/spec.md <<'MD'
-# tally Specification
-
-## Purpose
-`tally` adds up amounts in a ledger file (`ledger.json`) in the current directory.
-
-## Requirements
-
-### Requirement: Add
-
-`tally add <amount>` SHALL append the amount to the ledger of the current directory, creating it when missing, and print `Added <amount with two decimals>`.
-
-#### Scenario: First amount
-
-- **WHEN** `tally add 5` runs in a directory without a ledger
-- **THEN** it prints `Added 5.00` and the ledger holds 5
-
-### Requirement: Usage
-
-`tally --help` SHALL print the usage line and exit 0; any unknown command SHALL print the usage line and exit 2.
-
-#### Scenario: Help
-
-- **WHEN** `tally --help` runs
-- **THEN** it prints `usage: tally add <amount>` and exits 0
-
-#### Scenario: Unknown command
-
-- **WHEN** `tally frobnicate` runs
-- **THEN** it prints the usage line and exits 2
-MD
 
 git init --quiet --initial-branch=main
 commit "feat: tally add"
@@ -147,60 +117,69 @@ if (command === "add") {
 }
 JS
 
-mkdir -p openspec/changes/add-total/specs/tally
-cat > openspec/changes/add-total/.openspec.yaml <<'YAML'
-schema: spec-driven
-created: 2026-10-01
-YAML
+commit "feat: tally total"
 
-cat > openspec/changes/add-total/proposal.md <<'MD'
-## Why
+# The spec of the Change: issue 1 as the design gate left it, and its local copy (ignored by git).
+mkdir -p .bdk/runs/add-total .git/bdk-eval/issues
+cat > .bdk/runs/add-total/issue.md <<'MD'
+## Proposal
 
 Users want to see the sum of what they added to the ledger.
 
-## What Changes
+### Intent
+
+> Show the total of the ledger: a command that prints the sum of the amounts added.
+
+### Acceptance
+
+- AC-1: `tally total` prints the sum of the amounts in the ledger of the current directory.
+- AC-2: The usage line names `tally total`.
+
+### What changes
 
 - New command `tally total`.
 - The usage line names `tally total`.
 
-## Capabilities
+### Out of scope
 
-### Modified Capabilities
-- `tally`: new requirement Total; Usage names the new command.
+- None.
+
+### Impact
+
+- `bin/tally.js`, the users of the `tally` CLI.
+
+## Acceptance scenarios
+
+### Total of added amounts
+- WHEN `tally add 5` and `tally add 2.5` ran in a directory
+- THEN `tally total` in that directory prints `Total: 7.50` and exits 0
+
+### Empty ledger
+- WHEN no amount was added in a directory
+- THEN `tally total` in that directory prints `Total: 0.00` and exits 0
+
+### Help
+- WHEN `tally --help` runs
+- THEN it prints `usage: tally add <amount> | tally total` and exits 0
+
+### Unknown command
+- WHEN `tally frobnicate` runs
+- THEN it prints the usage line and exits 2
+
+## Key decisions
+
+### D1: The command lives in bin/tally.js
+`total` is one more branch of the command switch and reads the ledger with the existing `load()`. A module of its own lost: it would hold one line.
+
+### Risks
+
+- None.
 MD
+node -e '
+const fs = require("node:fs");
+const body = fs.readFileSync(".bdk/runs/add-total/issue.md", "utf8");
+const issue = { number: 1, title: "Show the total of the ledger", state: "OPEN", url: "https://github.com/acme/tally/issues/1", labels: [], body };
+fs.writeFileSync(".git/bdk-eval/issues/1.json", `${JSON.stringify(issue, null, 2)}\n`);
+'
+bash "$here/lib/run-issue.sh" add-total 1
 
-cat > openspec/changes/add-total/specs/tally/spec.md <<'MD'
-## ADDED Requirements
-
-### Requirement: Total
-
-`tally total` SHALL print the sum of the amounts in the ledger of the current directory as `Total: <sum with two decimals>` and exit 0.
-
-#### Scenario: Total of added amounts
-
-- **WHEN** `tally add 5` and `tally add 2.5` ran in a directory
-- **THEN** `tally total` in that directory prints `Total: 7.50` and exits 0
-
-#### Scenario: Empty ledger
-
-- **WHEN** no amount was added in a directory
-- **THEN** `tally total` in that directory prints `Total: 0.00` and exits 0
-
-## MODIFIED Requirements
-
-### Requirement: Usage
-
-`tally --help` SHALL print the usage line and exit 0; any unknown command SHALL print the usage line and exit 2. The usage line SHALL name both commands.
-
-#### Scenario: Help
-
-- **WHEN** `tally --help` runs
-- **THEN** it prints `usage: tally add <amount> | tally total` and exits 0
-
-#### Scenario: Unknown command
-
-- **WHEN** `tally frobnicate` runs
-- **THEN** it prints the usage line and exits 2
-MD
-
-commit "feat: tally total"

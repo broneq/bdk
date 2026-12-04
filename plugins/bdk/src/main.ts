@@ -12,7 +12,6 @@ import { diagnosticsGroup } from "./diagnostics/index.ts";
 import { findingsGroup } from "./findings/index.ts";
 import { gitGroup } from "./git/index.ts";
 import { hooksGroup } from "./hooks/index.ts";
-import { openspecGroup } from "./openspec/index.ts";
 import { planGroup } from "./plan/index.ts";
 import { rulesGroup } from "./rules/index.ts";
 import { runGroup } from "./run/index.ts";
@@ -50,7 +49,6 @@ const GROUPS: readonly Group[] = [
     gh: (cwd, args, input) => gh(cwd, args, input),
     git: (cwd, args) => git(cwd, args),
   }),
-  openspecGroup({ files, cwd: deps.cwd, pluginRoot }),
   adrGroup({ ...deps, moduleNames: () => moduleNames(deps) }),
 ];
 

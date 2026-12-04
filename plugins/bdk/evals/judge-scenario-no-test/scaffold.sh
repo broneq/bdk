@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Round 1 of add-total with three test gaps, not yet leveled, none naming its scenario: the
-# scenarios Empty ledger and Help, which the delta holds, part 01 lists and the code does, have
+# scenarios Empty ledger and Help, which the issue holds, part 01 lists and the code does, have
 # no test; no test covers tally total on negative amounts, which no scenario asks for (#371).
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/tally-total-untested.sh"

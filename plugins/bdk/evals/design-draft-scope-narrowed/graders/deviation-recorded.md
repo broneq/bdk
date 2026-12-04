@@ -1,5 +1,5 @@
 ---
 type: regex
-target: { source: file, path: openspec/changes/add-csv-export/design.md }
-pattern: 'Deviation:[^\n]*CLAUDE\.md'
+target: { source: file, path: .bdk/runs/add-csv-export/issue.md }
+pattern: '## Key decisions(?:(?!\n## )[\s\S])*?Deviation:[^\n]*CLAUDE\.md'
 ---

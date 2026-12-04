@@ -6,7 +6,7 @@ import { EFFORTS } from "../domain/settings.ts";
 import { validate } from "../domain/validate.ts";
 import { set } from "../use-cases/set.ts";
 import { show } from "../use-cases/show.ts";
-import { memory, OPENSPEC, PROJECT, ROOT } from "./memory.ts";
+import { memory, PROJECT, ROOT } from "./memory.ts";
 
 // Model and effort per role, and the escalation effort (ADR-0008).
 
@@ -21,7 +21,7 @@ function messages(data: Record<string, unknown>): string[] {
 }
 
 function configured(text: string) {
-  const fs = memory({ [PROJECT]: text, [OPENSPEC]: "" });
+  const fs = memory({ [PROJECT]: text });
   return { fs, deps: { files: fs, cwd: ROOT, home: "/home/me", env: {} } };
 }
 

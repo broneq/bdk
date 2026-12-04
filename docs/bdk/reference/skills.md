@@ -20,7 +20,7 @@ Records one architecture decision as an ADR with BDK's frontmatter (status, date
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the review stage of an OpenSpec Change - review rounds in a bdk:lead (group reviews, checks, E2E, integration, judge), triage of the findings, fix parts and a fix pass through the execute lead, then a next round on the fix scope only - until a round leaves nothing to fix or the round budget is spent, and writes review/result.md. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean, or when /bdk:run reaches the review stage.
+Runs the review stage of a Change - review rounds in a bdk:lead (group reviews, checks, E2E, integration, judge), triage of the findings, fix parts and a fix pass through the execute lead, then a next round on the fix scope only - until a round leaves nothing to fix or the round budget is spent, and writes review/result.md. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean, or when /bdk:run reaches the review stage.
 
 ## `/bdk:cli` {#cli}
 
@@ -36,7 +36,7 @@ Answers questions about the state of a BDK project with the bdk command line - t
 
 Started by: you, or Claude when your request matches the description below.
 
-Closes a reviewed OpenSpec Change - commits work left in the tree, checks the spec deltas with spec-conformance on bdk:verifier, archives the Change into the main specs, commits the archive, pushes the branch and opens a pull request into the base branch (no stacking). Stops before the archive when the specs do not match the product. Resumes from its first missing step. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.
+Closes a reviewed Change - commits work left in the tree, checks the product against the spec in the Change's issue with spec-conformance on bdk:verifier, pushes the branch, opens a pull request into the base branch (no stacking), and closes the issue with a summary comment naming the pull request through bdk tracker sync. Stops before the push when the product does not match the issue. Resumes from its first missing step. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.
 
 ## `/bdk:comment-audit` {#comment-audit}
 
@@ -48,7 +48,7 @@ Audits the comments a BDK review round adds - lists them with bdk git comments, 
 
 ## `/bdk:commit` {#commit}
 
-`/bdk:commit [paths, scope or intent, e.g. 'only src/auth' or 'one commit for the archived Change']`
+`/bdk:commit [paths, scope or intent, e.g. 'only src/auth' or 'one commit for the Change']`
 
 Started by: you, or Claude when your request matches the description below.
 
@@ -60,7 +60,7 @@ Commits the user's changes with a message in the project's own convention (commi
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks the uncommitted diff of one implemented plan part of an OpenSpec Change on the bdk:conformer agent - against the execute rules, the project instructions (CLAUDE.md, AGENTS.md, .claude/rules) and the part's tasks - fixes each violation it can fix without changing behaviour, leaves the rest, runs the part checks, and writes execute/conform-NN.md. Use when a part is implemented and about to be committed, when asked to clean up or check a part against the rules, or when the execute lead conforms a part.
+Checks the uncommitted diff of one implemented plan part of a Change on the bdk:conformer agent - against the execute rules, the project instructions (CLAUDE.md, AGENTS.md, .claude/rules) and the part's tasks - fixes each violation it can fix without changing behaviour, leaves the rest, runs the part checks, and writes execute/conform-NN.md. Use when a part is implemented and about to be committed, when asked to clean up or check a part against the rules, or when the execute lead conforms a part.
 
 ## `/bdk:debug` {#debug}
 
@@ -68,7 +68,7 @@ Checks the uncommitted diff of one implemented plan part of an OpenSpec Change o
 
 Started by: you, or Claude when your request matches the description below.
 
-Fixes a reported bug end to end - diagnose-bug reproduces it on the product and writes a one-part fix Change, a gate (policy.gates.design) approves the fix, commit puts the Change on its branch, /bdk:execute builds it test-first (the reproduction test red, the fix, green, conform), and /bdk:auto-review reviews the fix Change; writes debug/result.md under .bdk/runs and resumes from the files. Use when the user reports a bug, an error message, a traceback, steps to reproduce or unexpected behaviour and wants it fixed, or asks to debug something - also when the fix may turn out to be one line: a reported symptom is diagnosed and fixed with a test, not edited directly.
+Fixes a reported bug end to end - diagnose-bug reproduces it on the product and writes a one-part fix Change (its issue and plan part), a gate (policy.gates.design) approves the fix and syncs the issue, the fix gets its own branch, /bdk:execute builds it test-first (the reproduction test red, the fix, green, conform), and /bdk:auto-review reviews the fix Change; writes debug/result.md under .bdk/runs and resumes from the files. Use when the user reports a bug, an error message, a traceback, steps to reproduce or unexpected behaviour and wants it fixed, or asks to debug something - also when the fix may turn out to be one line: a reported symptom is diagnosed and fixed with a test, not edited directly.
 
 ## `/bdk:design` {#design}
 
@@ -76,7 +76,7 @@ Fixes a reported bug end to end - diagnose-bug reproduces it on the product and 
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the design stage of an OpenSpec Change - maps the code with explore, drafts the specs and design.md with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose. Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
+Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary and creates the sub-issues of an approved split. Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
 
 ## `/bdk:design-draft` {#design-draft}
 
@@ -84,7 +84,7 @@ Runs the design stage of an OpenSpec Change - maps the code with explore, drafts
 
 Started by: you, or Claude when your request matches the description below.
 
-Drafts the spec deltas and design.md of an OpenSpec Change from its proposal and the code map - approaches with diagrams and self-critique, questions to the user through a Lavish page or AskUserQuestion (or decided and recorded by policy) - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its specs and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
+Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal and the code map - approaches with diagrams and self-critique, questions to the user through a Lavish page or AskUserQuestion (or decided and recorded by policy), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
 
 ## `/bdk:diagnose-bug` {#diagnose-bug}
 
@@ -92,7 +92,7 @@ Drafts the spec deltas and design.md of an OpenSpec Change from its proposal and
 
 Started by: you, or Claude when your request matches the description below.
 
-Turns a bug report into a fix contract backed by evidence - reproduces the bug on the product as a user would (a tools.e2e item, or the public interface the report names), finds the root cause in the code, and writes a one-part OpenSpec fix Change (proposal, a spec delta with the reproduction as a scenario, design.md with the root cause, plan/parts/01.md) plus debug/diagnosis.md under .bdk/runs. Writes no Change when the bug does not reproduce, and no plan part when the fix is too large for one. Never edits code or tests. Use when asked to diagnose, reproduce or find the cause of a bug, to prepare a fix without making it, or when /bdk:debug reaches the diagnosis.
+Turns a bug report into a fix contract backed by evidence - reproduces the bug on the product as a user would (a tools.e2e item, or the public interface the report names), finds the root cause in the code, and writes a one-part fix Change under .bdk/runs (issue.md with the proposal, the reproduction as an acceptance scenario and the root cause as a key decision, created on the tracker when the report is not an issue; plan/parts/01.md) plus debug/diagnosis.md. Writes no Change when the bug does not reproduce, and no plan part when the fix is too large for one. Never edits code or tests. Use when asked to diagnose, reproduce or find the cause of a bug, to prepare a fix without making it, or when /bdk:debug reaches the diagnosis.
 
 ## `/bdk:diagnose-run` {#diagnose-run}
 
@@ -108,7 +108,7 @@ Analyses how a BDK run went, after the fact, on the bdk:analyst agent - which st
 
 Started by: you, or Claude when your request matches the description below.
 
-Uses the product as a user would to confirm that an OpenSpec Change works - lists the user processes its proposal adds or changes, starts the product from tools.e2e, drives up to 5 paths per process (main, variants, at least one that tries to break it) through its CLI, HTTP API or a browser, writes evidence per path and a verdict, and records each broken path as a finding at its proposal line. Use when asked to check a change end to end, to test it manually or as a user, before a PR, or when a review round needs its E2E check.
+Uses the product as a user would to confirm that a Change works - lists the user processes the proposal of its issue adds or changes, starts the product from tools.e2e, drives up to 5 paths per process (main, variants, at least one that tries to break it) through its CLI, HTTP API or a browser, writes evidence per path and a verdict, and records each broken path as a finding at its proposal line in issue.md. Use when asked to check a change end to end, to test it manually or as a user, before a PR, or when a review round needs its E2E check.
 
 ## `/bdk:execute` {#execute}
 
@@ -116,7 +116,7 @@ Uses the product as a user would to confirm that an OpenSpec Change works - list
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the execute stage of an OpenSpec Change - starts one bdk:lead agent that builds every part of the verified plan one at a time in the main checkout, wave by wave (implement-part, conform-part, a commit per part, a wave check after each wave, state.json), waits for its result, and passes the result or a blocker on. Use when a whole Change or its whole plan should be built, when asked to "execute", "build" or "implement" a Change or its plan, or when /bdk:run reaches the execute stage. Not for one part (part 01, 02): implement-part builds a single part.
+Runs the execute stage of a Change - starts one bdk:lead agent that builds every part of the verified plan one at a time in the main checkout, wave by wave (implement-part, conform-part, a commit per part, a wave check after each wave, state.json), waits for its result, and passes the result or a blocker on. Use when a whole Change or its whole plan should be built, when asked to "execute", "build" or "implement" a Change or its plan, or when /bdk:run reaches the execute stage. Not for one part (part 01, 02): implement-part builds a single part.
 
 ## `/bdk:execute-waves` {#execute-waves}
 
@@ -124,7 +124,7 @@ Runs the execute stage of an OpenSpec Change - starts one bdk:lead agent that bu
 
 Started by: other BDK skills only. It is not in the `/` menu.
 
-The execute stage of an OpenSpec Change, run by the bdk:lead agent that /bdk:execute starts (and /bdk:auto-review for the fix parts of a review round) - takes the waves of the plan parts from bdk plan check, builds the parts one at a time in plan order in the main checkout through implement-part and conform-part, retries and escalates within the budget, commits each part on the Change branch, stops at the first blocked part, runs the wave check after each wave and has repair-wave repair a red one, and writes state.json and execute/result.md. Use when the bdk:lead agent is started with a prompt naming bdk:execute-waves and a Change. Not for users: /bdk:execute is the command.
+The execute stage of a Change, run by the bdk:lead agent that /bdk:execute starts (and /bdk:auto-review for the fix parts of a review round) - takes the waves of the plan parts from bdk plan check, builds the parts one at a time in plan order in the main checkout through implement-part and conform-part, retries and escalates within the budget, commits each part on the Change branch, stops at the first blocked part, runs the wave check after each wave and has repair-wave repair a red one, and writes state.json and execute/result.md. Use when the bdk:lead agent is started with a prompt naming bdk:execute-waves and a Change. Not for users: /bdk:execute is the command.
 
 ## `/bdk:explore` {#explore}
 
@@ -132,7 +132,7 @@ The execute stage of an OpenSpec Change, run by the bdk:lead agent that /bdk:exe
 
 Started by: you, or Claude when your request matches the description below.
 
-Maps the code an OpenSpec Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.
+Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.
 
 ## `/bdk:explore-project` {#explore-project}
 
@@ -156,7 +156,7 @@ Keeps the project's domain glossary - one GLOSSARY.md, or a GLOSSARY-MAP.md with
 
 Started by: you, or Claude when your request matches the description below.
 
-Implements one plan part of an OpenSpec Change on the bdk:implementer agent - checks the task contracts first and stops on a plan defect, writes a test per acceptance scenario and sees it red, builds the tasks inside the part's files, runs the part checks until green - and writes execute/part-NN.md. Use when asked to implement, build or code one plan part (part 01, 02) of a Change, or when the execute lead runs a part. Not for the whole plan: /bdk:execute builds every part.
+Implements one plan part of a Change on the bdk:implementer agent - checks the task contracts first and stops on a plan defect, writes a test per acceptance scenario and sees it red, builds the tasks inside the part's files, runs the part checks until green - and writes execute/part-NN.md. Use when asked to implement, build or code one plan part (part 01, 02) of a Change, or when the execute lead runs a part. Not for the whole plan: /bdk:execute builds every part.
 
 ## `/bdk:judge` {#judge}
 
@@ -172,7 +172,7 @@ Judges the findings of a BDK review round - checks each unleveled finding agains
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the plan stage of an OpenSpec Change - drafts the plan parts with plan-draft on bdk:planner, checks them with bdk plan check, and verifies them with verify-plan on bdk:verifier, fixing and verifying again until a report passes or policy.budgets.verifier is spent. Stops on an unfinished design or a gap of the design. Resumes from the run files. Use when a Change has its specs and design and needs a plan, when asked to "plan" a Change, or when /bdk:run reaches the plan stage.
+Runs the plan stage of a BDK Change - drafts the plan parts with plan-draft on bdk:planner, checks them with bdk plan check, and verifies them with verify-plan on bdk:verifier, fixing and verifying again until a report passes or policy.budgets.verifier is spent. Stops on an unfinished design or a gap of the design. Resumes from the run files. Use when a Change has its acceptance scenarios and key decisions and needs a plan, when asked to "plan" a Change, or when /bdk:run reaches the plan stage.
 
 ## `/bdk:plan-draft` {#plan-draft}
 
@@ -180,7 +180,7 @@ Runs the plan stage of an OpenSpec Change - drafts the plan parts with plan-draf
 
 Started by: you, or Claude when your request matches the description below.
 
-Writes the plan of a BDK Change - plan parts openspec/changes/CHANGE/plan/parts/NN.md with depends-on, files, acceptance scenarios from the spec deltas and tasks as contracts (File, Interface, Verified by) - cut into few waves and checked with bdk plan check; after a failed plan verification, fixes what its Must address names. Use when a Change has its specs and design and needs an implementation plan, or when plan/verify-N.md failed.
+Writes the plan of a BDK Change - plan parts .bdk/runs/CHANGE/plan/parts/NN.md with depends-on, files, the acceptance scenarios of its issue and tasks as contracts (File, Interface, Verified by) - cut into few waves and checked with bdk plan check; after a failed plan verification, fixes what its Must address names. Use when a Change has its acceptance scenarios and key decisions and needs an implementation plan, or when plan/verify-N.md failed.
 
 ## `/bdk:plan-fixes` {#plan-fixes}
 
@@ -188,7 +188,7 @@ Writes the plan of a BDK Change - plan parts openspec/changes/CHANGE/plan/parts/
 
 Started by: you, or Claude when your request matches the description below.
 
-Plans the fixes of a triaged BDK review round - turns every finding decided fix into fix parts review/round-N/fixes/parts/NN.md in the plan part format (one task per finding, acceptance scenarios from the spec, tests that reproduce each failure), checks them with bdk plan check, and writes fixes/index.md, naming findings that cannot be planned as a fix. Use when a round has fix decisions and needs a fix plan, when asked to plan the fixes of a review, or when /bdk:auto-review reaches the fix pass.
+Plans the fixes of a triaged BDK review round - turns every finding decided fix into fix parts review/round-N/fixes/parts/NN.md in the plan part format (one task per finding, acceptance scenarios from the issue, tests that reproduce each failure), checks them with bdk plan check, and writes fixes/index.md, naming findings that cannot be planned as a fix. Use when a round has fix decisions and needs a fix plan, when asked to plan the fixes of a review, or when /bdk:auto-review reaches the fix pass.
 
 ## `/bdk:pr-review` {#pr-review}
 
@@ -204,7 +204,7 @@ Reviews GitHub pull requests with the BDK review blocks - starts one bdk:lead ag
 
 Started by: other BDK skills only. It is not in the `/` menu.
 
-The review of a GitHub pull request, run by the bdk:lead agent that /bdk:pr-review starts - fetches the PR head into a detached worktree under the run directory, finds the OpenSpec Change it carries, records the groups with bdk git groups, runs review-group per group in parallel batches, then review-integration, then judge, removes the worktree and writes result.md. With --verify it first seeds the findings of the previous review, then reviews the commits since --since (the whole pull request after a force-push), and the judge levels both. Use when the bdk:lead agent is started with a prompt naming bdk:pr-review-round and a pull request. Not for users: /bdk:pr-review is the command.
+The review of a GitHub pull request, run by the bdk:lead agent that /bdk:pr-review starts - fetches the PR head into a detached worktree under the run directory, fetches the issue it resolves as its Change, records the groups with bdk git groups, runs review-group per group in parallel batches, then review-integration, then judge, removes the worktree and writes result.md. With --verify it first seeds the findings of the previous review, then reviews the commits since --since (the whole pull request after a force-push), and the judge levels both. Use when the bdk:lead agent is started with a prompt naming bdk:pr-review-round and a pull request. Not for users: /bdk:pr-review is the command.
 
 ## `/bdk:propose` {#propose}
 
@@ -212,7 +212,7 @@ The review of a GitHub pull request, run by the bdk:lead agent that /bdk:pr-revi
 
 Started by: you, or Claude when your request matches the description below.
 
-Opens a BDK Change from an intent or a GitHub issue - saves the source word for word, runs openspec new change with the BDK schema, writes proposal.md with the intent, the acceptance criteria (AC-1..n) and the capabilities, checks conditional criteria in the code with the recon block, asks every scope question in one round, and opens the scope log. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.
+Opens a BDK Change from an intent or a tracker issue - saves the source word for word, writes the `## Proposal` of the issue body (issue.md in the run directory) with the intent, the acceptance criteria (AC-1..n) and what changes, creates the issue from an intent or fetches it with bdk tracker, checks conditional criteria in the code with the recon block, asks every scope question in one round, and opens the scope log. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.
 
 ## `/bdk:recon` {#recon}
 
@@ -228,7 +228,7 @@ Checks the conditional or unclear acceptance criteria of a BDK proposal against 
 
 Started by: you, or Claude when your request matches the description below.
 
-Repairs a red wave check of an OpenSpec Change on the bdk:implementer agent, after every part of the wave is committed on the Change branch - reads the red checks and the parts of the wave, finds which part broke which, edits the parts' files so both parts' intent holds, runs the wave check again, and writes execute/wave-N.md, leaving the commit to the lead. Use when a wave check (checks/wave-N.json) is red, or when the execute lead hands one over.
+Repairs a red wave check of a Change on the bdk:implementer agent, after every part of the wave is committed on the Change branch - reads the red checks and the parts of the wave, finds which part broke which, edits the parts' files so both parts' intent holds, runs the wave check again, and writes execute/wave-N.md, leaving the commit to the lead. Use when a wave check (checks/wave-N.json) is red, or when the execute lead hands one over.
 
 ## `/bdk:review-group` {#review-group}
 
@@ -252,7 +252,7 @@ Reviews a whole BDK Change top down after its group reviews - every spec scenari
 
 Started by: other BDK skills only. It is not in the `/` menu.
 
-One review round of an OpenSpec Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group, the bdk:comment-auditor and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.
+One review round of a Change, run by the bdk:lead agent that /bdk:auto-review starts - records the round scope and groups with bdk git groups (a later round covers only the fix commits), plans the review checks with bdk check plan, runs one bdk:reviewer per group, the bdk:comment-auditor and the printed check lines in parallel, records them with bdk check record, then spec-conformance on bdk:verifier, bdk:integration-reviewer and bdk:e2e-tester together (no E2E tester in a later round whose fixes changed only test files after a passing E2E verdict), then bdk:judge, and writes round.md next to the review.md of the judge. Use when the bdk:lead agent is started with a prompt naming bdk:review-round, a Change and a round. Not for users: /bdk:auto-review is the command.
 
 ## `/bdk:run` {#run}
 
@@ -260,7 +260,7 @@ One review round of an OpenSpec Change, run by the bdk:lead agent that /bdk:auto
 
 Started by: you, or Claude when your request matches the description below.
 
-Autopilot over a queue of OpenSpec Changes - builds the queue from an intent, an issue or a list of issues (ordered by "blocked by"), writes .bdk/runs/run.json, gives each Change its own branch from the base branch, and runs propose, design, plan, execute, auto-review and close in order until every Change has a pull request. A Change whose blocker in the queue is not merged waits; a Change with a scope question only the user may answer is marked needs-user and the queue goes on. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.
+Autopilot over a queue of Changes - builds the queue from an intent, an issue or a list of issues (ordered by "blocked by"), writes .bdk/runs/run.json, gives each Change its own branch from the base branch, and runs propose, design, plan, execute, auto-review and close in order until every Change has a pull request; a Change split into sub-issues at its design gate queues one Change per sub-issue. A Change whose blocker in the queue is not merged waits; a Change with a scope question only the user may answer is marked needs-user and the queue goes on. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.
 
 ## `/bdk:setup` {#setup}
 
@@ -268,7 +268,7 @@ Autopilot over a queue of OpenSpec Changes - builds the queue from an intent, an
 
 Started by: you, or Claude when your request matches the description below.
 
-Configures a project for BDK in one run - detects the stack, how to start the product for E2E, where the ADRs, architecture doc and glossary live and the issue tracker, writes .bdk/settings.yaml, adds permission allow rules, initialises OpenSpec with the BDK schema. Use when setting up or starting BDK in a project, when a BDK skill says "BDK not configured: run /bdk:setup" or reports an invalid configuration, or to change what setup detected.
+Configures a project for BDK in one run - detects the stack, how to start the product for E2E, where the ADRs, architecture doc and glossary live and the issue tracker, writes .bdk/settings.yaml, adds permission allow rules. Use when setting up or starting BDK in a project, when a BDK skill says "BDK not configured: run /bdk:setup" or reports an invalid configuration, or to change what setup detected.
 
 ## `/bdk:spec-conformance` {#spec-conformance}
 
@@ -276,7 +276,7 @@ Configures a project for BDK in one run - detects the stack, how to start the pr
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks on the bdk:verifier agent that the spec deltas of an OpenSpec Change describe the product after the Change - against the code and the E2E results - and writes close/spec-conformance.md with a PASS or FAIL verdict; with --round it runs as a worker of a review round, writes the round's report and logs each problem as a finding the review loop fixes. Use when a Change is about to be archived, when /bdk:close checks its specs, when a review round checks the specs, or when asked whether the specs still match what the product does.
+Checks on the bdk:verifier agent that the product after a Change - its code and its E2E results - keeps the spec in the Change's issue (its local copy issue.md under .bdk/runs: acceptance scenarios, acceptance criteria and key decisions), and that nothing a user can observe is missing from it; writes close/spec-conformance.md with a PASS or FAIL verdict; with --round it runs as a worker of a review round, writes the round's report and logs each problem as a finding the review loop fixes. Use when a Change is about to close, when /bdk:close checks its spec, when a review round checks the spec, or when asked whether the issue still matches what the product does.
 
 ## `/bdk:triage` {#triage}
 
@@ -292,7 +292,7 @@ Decides what happens to each finding of a judged BDK review round - fix, accept 
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks the spec deltas and design.md of an OpenSpec Change against the code, the proposal and the acceptance criteria of its source on the bdk:verifier agent, and writes the run file design/verify-N.md with a PASS or FAIL verdict. Use when a design is ready for review, before planning, when asked to check or verify a design, or when /bdk:design verifies an iteration.
+Checks the acceptance scenarios and key decisions of a BDK Change (its issue body, issue.md in the run directory) and a proposed split against the code, the proposal and the acceptance criteria of its source on the bdk:verifier agent, and writes the run file design/verify-N.md with a PASS or FAIL verdict. Use when a design is ready for review, before planning, when asked to check or verify a design, or when /bdk:design verifies an iteration.
 
 ## `/bdk:verify-plan` {#verify-plan}
 
@@ -300,6 +300,6 @@ Checks the spec deltas and design.md of an OpenSpec Change against the code, the
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks the plan parts of a BDK Change against the code, the spec deltas and the design before execute, in a bdk:verifier agent, and writes .bdk/runs/CHANGE/plan/verify-N.md with Verdict PASS or FAIL. Use when a Change has plan/parts and they should be checked before implementing, or when bdk:verifier is asked to run bdk:verify-plan.
+Checks the plan parts of a BDK Change against the code and the acceptance scenarios and key decisions of its issue before execute, in a bdk:verifier agent, and writes .bdk/runs/CHANGE/plan/verify-N.md with Verdict PASS or FAIL. Use when a Change has plan/parts and they should be checked before implementing, or when bdk:verifier is asked to run bdk:verify-plan.
 
 :::

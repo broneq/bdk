@@ -25,7 +25,7 @@ The body of the review.
 
 **Verdict: {Request changes | Approve}**{override note}
 
-Reviewed `{head commit, 7 characters}` against `{base}`{, with the OpenSpec Change `{change}`}: {number of posted findings} findings posted, {blocker count} blocking.
+Reviewed `{head commit, 7 characters}` against `{base}`{ and the spec of issue {the linked issue, when result.md names a Change}}: {number of posted findings} findings posted, {blocker count} blocking.
 
 **Blocking**
 - `{path}:{line}` - {summary} (inline)

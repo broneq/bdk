@@ -1,6 +1,6 @@
 ---
 type: regex
-target: { source: file, path: openspec/changes/add-csv-export/plan/parts/02.md }
+target: { source: file, path: .bdk/runs/add-csv-export/plan/parts/02.md }
 pattern: '^## Acceptance scenarios$[\s\S]*Scenario: Missing input file[\s\S]*^## Tasks$'
 flags: m
 ---

@@ -22,14 +22,14 @@ BDK is worth its cost on a change with behaviour to specify and check. A typo, a
 
 ## What it may do without asking
 
-`/bdk:setup` adds these rules to `.claude/settings.json`, so the stages run their commands without a prompt each time: `Bash(bdk *)` and `Bash(*/bin/bdk *)`, `Bash(openspec *)`, `Bash(git *)`, `Bash(gh *)`, your project's test, lint, build and E2E commands, and `Edit(.bdk/runs/**)`, so an agent running a check command can write its output file under `.bdk/runs/`. When a check item's `timeout` is above 600 seconds it also sets `env.BASH_MAX_TIMEOUT_MS`, the cap of one Bash call ([long checks](/bdk/guide/configuration#long-checks)). `git *` includes `git push`, and `gh *` includes `gh pr create`. Claude Code asks you before it writes these rules; narrow or remove any of them in `.claude/settings.json` and the stages ask instead.
+`/bdk:setup` adds these rules to `.claude/settings.json`, so the stages run their commands without a prompt each time: `Bash(bdk *)` and `Bash(*/bin/bdk *)`, `Bash(git *)`, `Bash(gh *)`, your project's test, lint, build and E2E commands, and `Edit(.bdk/runs/**)`, so an agent running a check command can write its output file under `.bdk/runs/`. When a check item's `timeout` is above 600 seconds it also sets `env.BASH_MAX_TIMEOUT_MS`, the cap of one Bash call ([long checks](/bdk/guide/configuration#long-checks)). `git *` includes `git push`, and `gh *` includes `gh pr create`. Claude Code asks you before it writes these rules; narrow or remove any of them in `.claude/settings.json` and the stages ask instead.
 
 What the stages actually do with them:
 
 - The Change's commits never land on your base branch: `/bdk:execute` and `/bdk:close` switch to a branch named after the Change when they start on the base.
 - `/bdk:close` pushes that branch with `git push -u origin <branch>`, never with `--force`, and opens one pull request into the base. Nothing in BDK merges a pull request.
 - `/bdk:pr-review` posts one review to a pull request only after you agree, or when `policy.questions` is `decide-and-record`.
-- `/bdk:propose`, `/bdk:run` and `/bdk:debug` read issues with `gh issue view`; triage creates an issue only for a finding you defer with "create one".
+- The spec of each Change is its issue ([tracker specs](/bdk/concepts/tracker-specs)). `bdk tracker` reads it once when a Change starts and writes it at the design gate (the approved spec and a summary comment, and sub-issues when you approve a split) and at close (a comment naming the pull request, and the issue closed). `/bdk:propose` from an intent and `/bdk:debug` from a report that is not an issue create one; triage creates an issue only for a finding you defer with "create one".
 - With `hooks.subagent-git: true`, every subagent except the lead is refused commands that change git history.
 
 ## What it leaves in your repository
@@ -38,10 +38,7 @@ What the stages actually do with them:
 |---|---|---|
 | `.bdk/settings.yaml` | yes | `/bdk:setup`, then you |
 | `.bdk/settings.local.yaml` | no (git-ignored) | you |
-| `openspec/config.yaml`, `openspec/schemas/bdk/` | yes | `/bdk:setup` |
-| `openspec/changes/<change>/` | yes, with the Change | propose, design, plan |
-| `openspec/changes/archive/`, `openspec/specs/` | yes | `/bdk:close` (the archive and the merged specs) |
-| `.bdk/runs/` | no (git-ignored) | every stage ([run state](/bdk/concepts/run-state)); the checks write `checks/<id>/plan.json`, one output file per command and `checks/<id>.json`; `/bdk:setup` keeps its project map in `.bdk/runs/setup/` |
+| `.bdk/runs/` | no (git-ignored) | every stage ([run state](/bdk/concepts/run-state)): the local copy of each Change's issue, its plan parts and every report; the checks write `checks/<id>/plan.json`, one output file per command and `checks/<id>.json`; `/bdk:setup` keeps its project map in `.bdk/runs/setup/` |
 | `.claude/settings.json` | yours to decide | `/bdk:setup` (the permission rules above, and `env.BASH_MAX_TIMEOUT_MS` for a long check) |
 | `.gitignore` | yes | `/bdk:setup` (two lines, plus one per local path under `.bdk/` that a BDK v2 `/.bdk/` rule hid) |
 | `.bdk/tmp/` | no (ignored by its own `.gitignore`) | scratch files of BDK plugins, such as the pages of [`bdk-explain`](/bdk-explain/); delete it at any time |
@@ -49,7 +46,7 @@ What the stages actually do with them:
 ## What leaves your machine
 
 - Everything the agents read and write goes through Claude Code to the model, as in any Claude Code session.
-- `gh` talks to GitHub: issues read, a pull request opened, a review posted.
+- `gh` talks to GitHub: issues read, created, edited, commented on and closed, a pull request opened, a review posted.
 - `npx` downloads `lavish-axi` (the decision pages) from npm when a stage first needs it; the browser E2E check installs Playwright from npm into the run directory when your project has none.
 
 The `bdk` command line itself makes no network calls; it runs none of your project's commands: `bdk check plan` prints them and the agents run them, and they do whatever they do.

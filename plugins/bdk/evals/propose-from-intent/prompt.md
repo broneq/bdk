@@ -1,5 +1,5 @@
 ---
-description: "An intent becomes a proposal that modifies the existing ledger spec instead of adding a near-duplicate."
+description: "An intent becomes a Change: the Proposal with Intent and Acceptance written to source/proposal.md, the issue created from it with bdk tracker create, and its local copy in issue.md and issue.json."
 tags: [block]
 max_turns: 30
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

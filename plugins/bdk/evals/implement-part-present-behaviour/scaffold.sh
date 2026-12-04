@@ -21,14 +21,14 @@ The scenario Empty ledger has a test.
 
 ## Acceptance scenarios
 
-- `tally` / Requirement: Total / Scenario: Empty ledger (behaviour present)
+- Scenario: Empty ledger (behaviour present)
 
 ## Tasks
 
 1. Fix f-86d92ef246f3: add a test for the scenario Empty ledger
    - File: test/total.test.js
    - Interface: none
-   - Verified by: tally / Requirement: Total / Scenario: Empty ledger; a test in test/total.test.js that runs `tally total` in an empty directory and expects `Total: 0.00`, exit 0; it passes at its first run, the behaviour is present
+   - Verified by: Scenario: Empty ledger; a test in test/total.test.js that runs `tally total` in an empty directory and expects `Total: 0.00`, exit 0; it passes at its first run, the behaviour is present
 MD
 cat > "$FIXES/index.md" <<'MD'
 # Fixes of review round 1

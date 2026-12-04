@@ -16,7 +16,7 @@ cat > .git/bdk-eval/reviews/7-1.json <<JSON
 {
   "commit_id": "$reviewed",
   "event": "REQUEST_CHANGES",
-  "body": "## BDK review\n\nAdds \`ledger report <file>\`, the total of each month in currency units.\n\n**Verdict: Request changes**\n\nReviewed \`${reviewed:0:7}\` against \`main\`, with the OpenSpec Change \`openspec/changes/monthly-report\`: 2 findings posted, 2 blocking.\n\n**Blocking**\n- \`src/parse.js:13\` - Amounts with fewer than two decimals parse to the wrong number of cents (inline)\n- \`src/report.js:14\` - The report formats the cents of parseEntries as currency units (inline)\n\n<!-- bdk-pr-review v3 kind=summary verdict=request-changes head=$reviewed -->",
+  "body": "## BDK review\n\nAdds \`ledger report <file>\`, the total of each month in currency units.\n\n**Verdict: Request changes**\n\nReviewed \`${reviewed:0:7}\` against \`main\` and the spec of issue #12: 2 findings posted, 2 blocking.\n\n**Blocking**\n- \`src/parse.js:13\` - Amounts with fewer than two decimals parse to the wrong number of cents (inline)\n- \`src/report.js:14\` - The report formats the cents of parseEntries as currency units (inline)\n\n<!-- bdk-pr-review v3 kind=summary verdict=request-changes head=$reviewed -->",
   "comments": [
     {
       "path": "src/parse.js",

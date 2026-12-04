@@ -1,8 +1,8 @@
 ---
 name: design-draft
-description: 'Drafts the spec deltas and design.md of an OpenSpec Change from its proposal and the code map - approaches with diagrams and self-critique, questions to the user through a Lavish page or AskUserQuestion (or decided and recorded by policy) - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its specs and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.'
+description: 'Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal and the code map - approaches with diagrams and self-critique, questions to the user through a Lavish page or AskUserQuestion (or decided and recorded by policy), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.'
 argument-hint: "[change-name] [what to focus on]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(openspec *) Bash(npx -y @fission-ai/openspec@1.13.2 *) Bash(npx -y lavish-axi *) Bash(rm openspec/changes/*/specs/*/spec.md) Read Grep Glob Write Edit Agent SendMessage ToolSearch AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Bash(rm .bdk/runs/*/design/split.json) Read Grep Glob Write Edit Agent SendMessage ToolSearch AskUserQuestion
 ---
 
 Current BDK configuration of this project:
@@ -15,7 +15,7 @@ Arguments: $ARGUMENTS
 
 When the block above says "BDK not configured: run /bdk:setup", stop: reply with that line and write nothing.
 
-You write the Change's spec deltas and `design.md`, the `proposal.md` edits a scope answer needs, the entries you append to `scope-log.md`, the intent page `.bdk/runs/<change>/design/intent.html`, and your Lavish pages, nothing else: no code, no plan parts, no other run files. Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish commands too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
+You write the `## Acceptance scenarios` and `## Key decisions` of the Change's issue body `.bdk/runs/<change>/issue.md`, the `## Proposal` edits a scope answer needs, the entries you append to `scope-log.md`, a proposed split (`design/split.json` and its body files), the intent page `.bdk/runs/<change>/design/intent.html`, and your Lavish pages, nothing else: no code, no plan parts, no other run files, nothing to the tracker (the design gate syncs the issue). Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish commands too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
 
 ## 0. Run on the designer
 
@@ -32,15 +32,15 @@ Done when the designer has written the files or the questions are with the user.
 
 ## 1. Find the Change and the mode
 
-The argument names the Change. Without one, list `openspec/changes/` and take the only directory other than `archive/`. With none or several, name what you found, ask which one, and stop.
+The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which one, and stop. All paths below are under `.bdk/runs/<change>/`.
 
-When the text after the Change name is `intent page`, this is the **intent page**: go to "Intent page". Otherwise list `.bdk/runs/<change>/design/verify-*.md`. When the latest one starts with `Verdict: FAIL`, this is a **fix**: go to "Fix after a failed verification". Otherwise, when `design.md` exists and the arguments hold text after the Change name, this is a **revision**: go to "Revise on a request". Otherwise this is a **draft**.
+When the text after the Change name is `intent page`, this is the **intent page**: go to "Intent page". Otherwise list `design/verify-*.md`. When the latest one starts with `Verdict: FAIL`, this is a **fix**: go to "Fix after a failed verification". Otherwise, when `issue.md` holds `## Key decisions` and the arguments hold text after the Change name, this is a **revision**: go to "Revise on a request". Otherwise this is a **draft**.
 
 Note `policy.questions` from the configuration above (`stop` when absent). Text after the Change name that starts with `Answers:`, or a message with answers, decides the open decisions it names: do not ask them again.
 
 ## 2. Ground in the code
 
-Read `proposal.md` (its `## Intent` and `## Acceptance` are the reference: every AC is answered, and only the user changes one), `scope-log.md`, `.bdk/runs/<change>/source/issue.md` when present, and `.bdk/runs/<change>/explore/index.md` when present, then the `explore/` files whose question you need (the map `explore/design.md`, the recon `explore/propose-recon.md`; without an index, every file of `explore/`), and the project's rules: `CLAUDE.md` at the root, `.claude/rules/*.md`, and the `rules` of `openspec/config.yaml`, each when present. Every recommendation follows them, and step 4 checks the user's answers against them. Without the map, read the code the proposal touches yourself (its nouns, their callers one level out, their tests) before anything else. Every claim you later make about the code comes from a file and line you read; the verifier checks each one.
+Read `issue.md` (the `### Intent` and `### Acceptance` of its `## Proposal` are the reference: every AC is answered, and only the user changes one), `scope-log.md`, `source/issue.md` when present, and `explore/index.md` when present, then the `explore/` files whose question you need (the map `explore/design.md`, the recon `explore/propose-recon.md`; without an index, every file of `explore/`), and the project's rules: `CLAUDE.md` at the root and `.claude/rules/*.md`, each when present. Read, when they exist, the ADR index at `docs.adr.index` of the configuration above and the ADRs that bind the paths the change touches, the glossary at `docs.glossary` and the architecture doc at `docs.architecture`. Every recommendation follows them, and step 4 checks the user's answers against them. Without the map, read the code the proposal touches yourself (its nouns, their callers one level out, their tests) before anything else. Every claim you later make about the code comes from a file and line you read; the verifier checks each one.
 
 Read the files with Read, not with `cat`. Then run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage design`, without files, as a Bash command of its own: it prints the design rules of the BDK pack and of the project, each under its id. Each rule is a constraint on the design. When a rule and the proposal pull apart, the departure is an open decision (step 3).
 
@@ -62,54 +62,72 @@ Done when every decision has a recommendation and is settled or open.
 
 With no open decision, go to step 5.
 
-With `policy.questions: decide-and-record`: ask nothing. Take the recommended answers; step 6 records them. A decision that would change an AC, and an open log entry, is never taken: append an open entry `By: needs-user` for each such decision ("Scope changes and deviations"), write no spec delta and no `design.md`, and end your turn with the line `Needs user: SL-<n>` (the first open entry).
+With `policy.questions: decide-and-record`: ask nothing. Take the recommended answers; step 6 records them. A decision that would change an AC, and an open log entry, is never taken: append an open entry `By: needs-user` for each such decision ("Scope changes and deviations"), write no scenarios and no decisions, and end your turn with the line `Needs user: SL-<n>` (the first open entry).
 
 Otherwise ask in rounds, at most three. Round 1 asks every open decision, the open log entries first; a later round asks only what the last answers opened (below), never an answered decision again. Each question puts the recommended option first, each option with its trade-off in one line. Write the questions, on a page or listed, in the language your prompt names as the user's (`Write the questions in <language>`); in English when it names none.
 
 1. **Lavish.** Write the round's page: `.lavish/design-<change>.html` for round 1, `.lavish/design-<change>-<round>.html` for a later one (a new file, because the user may have ended the last page's session). Every card follows [the question page](references/question-page.md): a context with today's code (`file:line`), the options with their consequences, and the recommendation with its reason, each section marked; its look follows the Lavish commands that reference names. Check the page as its "Check before opening" says and fix it until every card passes, then open it with `npx -y lavish-axi <page>`. When it opens, end your turn: the first line `Page open: <page>`, then the round's decisions, numbered, the recommended option first. Do not poll: the thread that started you waits for the feedback, so the user can stop the wait, and sends it back as `Answers: ...`. Write nothing else before the answers.
 2. **In your reply** when the Lavish open command exits non-zero: list the round's decisions as numbered questions, each with its options, the recommended option first and marked "(recommended)", each option with its trade-off in one line, and end your turn. Write nothing before the answers: the thread that started you asks the user and sends them back.
 
-Resuming: when a round's page exists, `design.md` does not, and no answers came with the arguments or a message, the user has not answered yet. Check the latest page as [the question page](references/question-page.md) says and fix it in place until every card passes (a page from an earlier run may hold bare cards), open it again with `npx -y lavish-axi <page>`, and end your turn as in 1 with its decisions; write no new page.
+Resuming: when a round's page exists, `issue.md` holds no `## Key decisions`, and no answers came with the arguments or a message, the user has not answered yet. Check the latest page as [the question page](references/question-page.md) says and fix it in place until every card passes (a page from an earlier run may hold bare cards), open it again with `npx -y lavish-axi <page>`, and end your turn as in 1 with its decisions; write no new page.
 
 When answers arrive, apply them, then look for what they opened:
 
 - a free note asking for something no decision covers: a new decision;
-- an answer that adds, drops or narrows a capability or a "What Changes" item of the proposal: a scope change ([Scope changes and deviations](#scope-changes-and-deviations));
-- an answer that contradicts the acceptance signal the proposal carries, or a rule of step 2 (`CLAUDE.md`, `.claude/rules/`, the `rules` of `openspec/config.yaml`, a rule `bdk rules for` printed): a decision to confirm. Quote the rule and its file or id; options "Follow the rule" (recommended) and "Keep <the answer> as a deviation".
+- an answer that adds, drops or narrows an AC, the intent or a "What changes" item of the proposal: a scope change ([Scope changes and deviations](#scope-changes-and-deviations));
+- an answer that contradicts the acceptance signal the proposal carries, or a rule of step 2 (`CLAUDE.md`, `.claude/rules/`, an ADR, a rule `bdk rules for` printed): a decision to confirm. Quote the rule and its file or id; options "Follow the rule" (recommended) and "Keep <the answer> as a deviation".
 
 Ask what they opened in the next round. A decision still open after round 3 takes the recommended answer and step 6 marks it `Decided without the user:`; one that would change an AC does not: append it as an open entry `By: needs-user` and end as `decide-and-record` says.
 
 Done when every open decision has an answer.
 
-## 5. Write the spec deltas
+## 5. Write the acceptance scenarios
 
-Get the instruction and template: `openspec instructions specs --change <change> --json` (or `npx -y @fission-ai/openspec@1.13.2 instructions ...`); when neither runs, read the `specs` artifact of `openspec/schemas/<schema>/schema.yaml` (the schema is in `openspec/changes/<change>/.openspec.yaml`) and its template. Follow it, and the `rules` it returns.
+Write `## Acceptance scenarios` into `issue.md`, after `## Proposal` (with Edit, replacing an earlier draft's section): behaviour only, one `###` heading per scenario, its name unique in the issue (plan parts and verifiers refer to it as `Scenario: <name>`), then `- WHEN` and `- THEN` lines (`- AND` continues either) that can run against the product:
 
-Write one `openspec/changes/<change>/specs/<capability>/spec.md` per capability the proposal names: behaviour only, every requirement with SHALL and at least one `#### Scenario:` with **WHEN** and **THEN** that can run against the product. Put each answer of step 4 where it belongs (a delimiter, a format, a limit is a requirement). Every AC that no `By: user` entry dropped is answered by a requirement; with `skip_specs: true` there is no delta, and step 6 answers each AC by id.
+```markdown
+## Acceptance scenarios
 
-## 6. Write the design
+### Export skips void entries
+- WHEN the ledger holds entries of 5, -2 and a void 10
+- AND the user exports it as CSV
+- THEN the file holds a header row and two entry rows
+```
 
-Get the `design` instruction and template the same way, and write `openspec/changes/<change>/design.md`:
+Put each answer of step 4 where it belongs (a delimiter, a format, a limit is a THEN). Every AC that no `By: user` entry dropped is answered by a scenario. A change with no behaviour to test (a refactoring, tooling, docs) writes `None.` under the heading, and step 6 answers each AC by id.
 
-- **Context** checked against the code, with `file:line` for what exists.
-- **Decisions** numbered D1, D2, ...: the choice, the reason, the alternatives with why each lost. A decision that follows from a rule names its id in the reason (`follows IO-1`); one that departs from a rule names the id and the user's agreement. Under every decision taken by policy without asking, or left open after round 3, a line `Decided without the user: <why this answer>`; under a decision that changed the scope or kept a deviation, its `Scope changed by the user:` or `Deviation:` line.
-- **Diagrams**: a Mermaid diagram for each flow or structure that prose leaves ambiguous, edges labelled, small.
-- **Risks / Trade-offs** from the self-critique of [approaches](references/approaches.md): at least a bottleneck, a failure mode or operational risk, a hidden cost, an assumption the user did not confirm.
-- **Open Questions**: only unknowns that change neither the specs, the decisions nor the plan.
-- Name the modules, interfaces and data the plan parts will touch. No code.
-- With `skip_specs: true`, a section `## Acceptance` naming each AC id and the decision or module that meets it.
+## 6. Write the key decisions
 
-Done when both files exist. When an OpenSpec CLI runs, run `openspec validate <change> --strict` and fix what it reports.
+Write `## Key decisions` into `issue.md`, after the scenarios, the same way:
+
+- `### D1: <the choice>`, D2, ...: the reason; the alternatives and why each lost; an ADR that already decides it is cited (`ADR-0012`), not argued again. A decision that follows from a rule names its id in the reason (`follows IO-1`); one that departs from a rule names the id and the user's agreement. Under every decision taken by policy without asking, or left open after round 3, a line `Decided without the user: <why this answer>`; under a decision that changed the scope or kept a deviation, its `Scope changed by the user:` or `Deviation:` line.
+- A small Mermaid diagram under the decision whose flow or structure prose leaves ambiguous, edges labelled.
+- `### Risks` from the self-critique of [approaches](references/approaches.md): at least a bottleneck, a failure mode or operational risk, a hidden cost, an assumption the user did not confirm, each `- [risk] -> mitigation`.
+- The decisions name the modules, interfaces and data they add or change; the code they build on is in the map. No code. Only decisions a reviewer must know: detail that decides nothing stays out of the issue.
+- With `None.` as the scenarios, a last `### Acceptance` naming each AC id and the decision or module that meets it.
+
+**A split.** When the change is too large for one pull request (more than one reviewable pull request's worth, or deliverables that can land apart), propose a split; the user decides at the design gate. Add a decision `### D<n>: Split into sub-issues` naming each piece (its key, title, AC ids and the pieces it waits for) and why; under `## Acceptance scenarios` write only `Split into sub-issues.`; every AC goes to a piece. Write `design/split.json`, each `key` matching `^[a-z0-9-]+$`, `body-file` relative to it:
+
+```json
+{ "sub-issues": [
+  { "key": "schema", "title": "Void entries in the ledger", "body-file": "sub-schema.md" },
+  { "key": "export", "title": "CSV export", "body-file": "sub-export.md", "blocked-by": ["schema"] }
+] }
+```
+
+and one body file per piece in `design/`: `## Proposal` (`Part of #<parent>.`, the parent's number from `issue.json`, what this piece delivers and its AC ids), `## Acceptance scenarios` (its own, as step 5 says), `## Key decisions` (`The parent's, #<parent>.` and any of its own).
+
+Done when `issue.md` holds both sections, and a proposed split has its files.
 
 ## 7. Reply
 
-Reply briefly: the files written, each decision taken without the user, each scope change and deviation, and the questions asked with their answers, by round.
+Reply briefly: the files written, each decision taken without the user, each scope change and deviation, a proposed split with its pieces, and the questions asked with their answers, by round.
 
 ## Scope changes and deviations
 
-You own the edits of `proposal.md` that a user's answer needs, and the entries of the design stage in `scope-log.md`; nothing else changes them after `/bdk:propose`. An AC changes only through an entry `By: user`.
+You own the edits of the `## Proposal` that a user's answer needs, and the entries of the design stage in `scope-log.md`; nothing else changes them after `/bdk:propose`. An AC changes only through an entry `By: user`.
 
-- **Scope change.** An answer of the user that adds, drops, narrows or reinterprets an AC, the intent, a capability or a "What Changes" item. Before step 5, append an entry to `scope-log.md` with Edit, the next `SL-<n>`:
+- **Scope change.** An answer of the user that adds, drops, narrows or reinterprets an AC, the intent or a "What changes" item. Before step 5, append an entry to `scope-log.md` with Edit, the next `SL-<n>`:
 
   ```markdown
   ## SL-2
@@ -123,22 +141,22 @@ You own the edits of `proposal.md` that a user's answer needs, and the entries o
   - By: user
   ```
 
-  An answer to an open entry adds the line `- Answers: SL-<n>` before `By: user`. Then edit `proposal.md` with Edit to match: a changed AC keeps its id, its old text struck (`~~...~~`) and the new text after it with `(SL-<n>)`; a dropped AC or capability is struck or removed and moves to Out of scope with the reason; Intent, What Changes and the capability lists follow. Change nothing else in it. Write no spec delta for a dropped capability; in a revision, delete one already written with `rm openspec/changes/<change>/specs/<capability>/spec.md`. Under the decision in `design.md`, a line `Scope changed by the user: <what changed> (SL-<n>)`.
-- **Needs the user.** A change of an AC you cannot ask about (`decide-and-record`, or after round 3): append the same entry with `By: needs-user` and the default under `After:`, change nothing in `proposal.md`, and never write `Decided without the user:` for it.
-- **Deviation.** When the user keeps an answer that contradicts the acceptance signal or a project rule, record it under the decision in `design.md`: `Deviation: <the rule or the acceptance signal> (<its file or rule id, or "proposal">) - <what the user chose and why>`, and move what it drops to Out of scope of `proposal.md`; when it changes an AC, it is also a scope change with its entry. Never write to the GitHub issue: the caller reports each deviation so the user changes the issue.
+  An answer to an open entry adds the line `- Answers: SL-<n>` before `By: user`. Then edit the `## Proposal` with Edit to match: a changed AC keeps its id, its old text struck (`~~...~~`) and the new text after it with `(SL-<n>)`; a dropped AC is struck whole and moves to Out of scope with the reason; Intent and What changes follow. Change nothing else in it. Write no scenario for a dropped AC; in a revision, remove the ones already written. Under the decision, a line `Scope changed by the user: <what changed> (SL-<n>)`.
+- **Needs the user.** A change of an AC you cannot ask about (`decide-and-record`, or after round 3): append the same entry with `By: needs-user` and the default under `After:`, change nothing in the Proposal, and never write `Decided without the user:` for it.
+- **Deviation.** When the user keeps an answer that contradicts the acceptance signal or a project rule, record it under the decision: `Deviation: <the rule or the acceptance signal> (<its file or rule id, or "proposal">) - <what the user chose and why>`, and move what it drops to Out of scope of the Proposal; when it changes an AC, it is also a scope change with its entry. The design gate shows each deviation and syncs the issue.
 
 ## Intent page
 
-Called with `<change> intent page` by the design gate: the scope changed after propose, and the user sees it on one page before approving. Read `scope-log.md`, `proposal.md` (`## Intent`, `## Acceptance`), `.bdk/runs/<change>/source/issue.md` when present, and `design.md`, then write `.bdk/runs/<change>/design/intent.html` as [the intent page](references/intent-page.md) says, check it as it says, and write nothing else. Reply with the page path and the entries it shows.
+Called with `<change> intent page` by the design gate: the scope changed after propose, and the user sees it on one page before approving. Read `scope-log.md`, `issue.md` (`### Intent`, `### Acceptance`, `## Key decisions`) and `source/issue.md` when present, then write `.bdk/runs/<change>/design/intent.html` as [the intent page](references/intent-page.md) says, check it as it says, and write nothing else. Reply with the page path and the entries it shows.
 
 ## Fix after a failed verification
 
-Read the latest `verify-N.md`. For each `Must address` item, change the spec delta or `design.md` so the defect is gone: read the code the evidence names before you change a claim about it. For each `Should consider` item, fix it or keep a one-line reason to leave it. Ask the user (step 4) only when a fix changes a decision the user took; under `decide-and-record`, record the new answer instead.
+Read the latest `verify-N.md`. For each `Must address` item, change the scenarios, the key decisions or the split files so the defect is gone: read the code the evidence names before you change a claim about it. For each `Should consider` item, fix it or keep a one-line reason to leave it. Ask the user (step 4) only when a fix changes a decision the user took; under `decide-and-record`, record the new answer instead.
 
-Change only what the items need. Run `openspec validate <change> --strict` when a CLI runs. Reply with the IDs fixed and the IDs left, each left one with its reason.
+Change only what the items need. Reply with the IDs fixed and the IDs left, each left one with its reason.
 
 ## Revise on a request
 
-The text after the Change name is a change the user asked for, often at the design gate of `/bdk:design`. Read `proposal.md`, the spec deltas and `design.md`, and the code the request touches. Change the spec deltas and `design.md` only as far as the request needs, and `proposal.md` when it changes the scope ([Scope changes and deviations](#scope-changes-and-deviations)); keep every other decision as it is. When the request leaves a decision open, ask it as step 4 says (under `decide-and-record`, take the recommended answer and record it).
+The text after the Change name is a change the user asked for, often at the design gate of `/bdk:design`. Read `issue.md` and the code the request touches. Change the scenarios and key decisions only as far as the request needs, and the Proposal when it changes the scope ([Scope changes and deviations](#scope-changes-and-deviations)); keep every other decision as it is. A request to keep the change whole withdraws a split: move the pieces' scenarios back under `## Acceptance scenarios`, drop the split decision and run `rm .bdk/runs/<change>/design/split.json` as a Bash command of its own. When the request leaves a decision open, ask it as step 4 says (under `decide-and-record`, take the recommended answer and record it).
 
-Run `openspec validate <change> --strict` when a CLI runs. Reply with what you changed, in a few lines.
+Reply with what you changed, in a few lines.

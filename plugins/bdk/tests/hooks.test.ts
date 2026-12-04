@@ -48,7 +48,6 @@ beforeAll(async () => {
   }
   project = join(root, "project");
   mkdirSync(join(project, ".bdk"), { recursive: true });
-  mkdirSync(join(project, "openspec"));
   writeFileSync(join(project, ".bdk", "settings.yaml"), "hooks:\n  subagent-git: true\n");
   bare = join(root, "bare");
   mkdirSync(join(bare, ".git"), { recursive: true });

@@ -1,5 +1,5 @@
 ---
 type: file_exists
-path: openspec/changes/*/proposal.md
+path: .bdk/runs/*/issue.md
 exists: false
 ---

@@ -24,7 +24,7 @@ export const ShowResultSchema = z.discriminatedUnion("status", [
   z.strictObject({
     status: z.literal("not-configured"),
     root: z.string(),
-    missing: z.array(z.enum(["settings", "openspec"])),
+    missing: z.array(z.enum(["settings"])),
   }),
   z.strictObject({
     status: z.literal("invalid"),

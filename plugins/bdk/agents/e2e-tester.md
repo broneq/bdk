@@ -1,6 +1,6 @@
 ---
 name: e2e-tester
-description: Uses the product as a user would to confirm that one OpenSpec Change works as its proposal says - drives up to 5 paths per user process the proposal adds or changes - and records each broken path as a finding. Give it the Change name and, in a review round, the round's findings log. Never edits the product.
+description: Uses the product as a user would to confirm that one Change works as the proposal of its issue says - drives up to 5 paths per user process the proposal adds or changes - and records each broken path as a finding. Give it the Change name and, in a review round, the round's findings log. Never edits the product.
 model: sonnet
 skills:
   - e2e-check

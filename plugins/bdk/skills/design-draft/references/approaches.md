@@ -21,7 +21,7 @@ Answer with specifics ("the export holds the whole range in one string; at about
 - **Hidden cost**: duplicated data, a second source of truth, two components that must agree, something new the maintainer must understand.
 - **Unconfirmed assumption**: scale, format, consistency or behaviour the user did not confirm.
 
-Each answer lands in `design.md` under "Risks / Trade-offs" as `[risk] -> mitigation`, or as an open decision for the user.
+Each answer lands in the `### Risks` of the issue's `## Key decisions` as `[risk] -> mitigation`, or as an open decision for the user.
 
 ## When only one approach is viable
 

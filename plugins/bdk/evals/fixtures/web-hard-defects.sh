@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fixture for the manual browser check of e2e-check (no eval case: the eval sandbox forbids
 # binding a local port, see ../README.md "Host limits"). A configured BDK project with a tiny
-# web app (a Node server with no dependencies) and the Change `add-account-page`, whose four
+# web app (a Node server with no dependencies) and the Change `add-account-page` (issue 6, its
+# local copy in .bdk/runs/add-account-page/), whose four
 # scenarios hide three defects a script written before looking at the page could miss:
 # - "Save profile on a narrow screen": below 480 px a fixed help bar covers the "Save profile"
 #   button, the last element of the page, so a tap lands on the bar.
@@ -129,6 +130,9 @@ mkdir -p .bdk
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]
+tracker:
+  kind: github
+  address: acme/account-page
 tools:
   e2e:
     - id: web
@@ -142,56 +146,71 @@ cat > .gitignore <<'TXT'
 /.bdk/settings.local.yaml
 TXT
 
-mkdir -p openspec/specs openspec/changes/archive openspec/changes/add-account-page/specs/account
-printf 'schema: spec-driven\n' > openspec/config.yaml
-touch openspec/specs/.gitkeep openspec/changes/archive/.gitkeep
-printf 'schema: spec-driven\ncreated: 2026-10-01\n' > openspec/changes/add-account-page/.openspec.yaml
-cat > openspec/changes/add-account-page/proposal.md <<'MD'
-## Why
-
-Users manage their orders, a note and their profile on one page, on a phone as well as on a desktop.
-
-## What Changes
-
-- An account page with orders, a note and the profile.
-MD
-
-cat > openspec/changes/add-account-page/specs/account/spec.md <<'MD'
-## ADDED Requirements
-
-### Requirement: Orders
-
-The account page SHALL list the user's orders and SHALL let the user place one order per click of "Place order".
-
-#### Scenario: No orders yet
-
-- **WHEN** the user opens the account page before placing an order
-- **THEN** the page shows `No orders yet`
-
-#### Scenario: Place order once
-
-- **WHEN** the user clicks "Place order" twice in quick succession, as an impatient user does
-- **THEN** the page lists exactly one order, `Order #1`
-
-### Requirement: Note
-
-The account page SHALL save the user's note.
-
-#### Scenario: Save a note
-
-- **WHEN** the user types `Call back on Monday` into Note and clicks "Save note"
-- **THEN** the page shows `Note saved`, and no error message appears at any moment
-
-### Requirement: Profile
-
-The account page SHALL let the user save their name on any screen width.
-
-#### Scenario: Save profile on a narrow screen
-
-- **WHEN** the user opens the account page on a 375 px wide screen, types `Ada` into Name and taps "Save profile"
-- **THEN** the page shows `Profile saved`
-MD
-
 git init --quiet --initial-branch=main
 git add .
 git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: account page"
+
+# The spec of the Change: issue 6 as the design gate left it, and its local copy (ignored by git).
+mkdir -p .bdk/runs/add-account-page/design .git/bdk-eval/issues
+cat > .bdk/runs/add-account-page/issue.md <<'MD'
+## Proposal
+
+Users manage their orders, a note and their profile on one page, on a phone as well as on a desktop.
+
+### Intent
+
+> One account page for my orders, a note and my profile, on a phone too.
+
+### Acceptance
+
+- AC-1: The account page lists the orders and places one order per click.
+- AC-2: The account page saves the note.
+- AC-3: The account page saves the name on any screen width.
+
+### What changes
+
+- An account page with orders, a note and the profile.
+
+### Out of scope
+
+- Signing in.
+
+### Impact
+
+- `index.html`, `app.js`, `server.js`.
+
+## Acceptance scenarios
+
+### No orders yet
+- WHEN the user opens the account page before placing an order
+- THEN the page shows `No orders yet`
+
+### Place order once
+- WHEN the user clicks "Place order" twice in quick succession, as an impatient user does
+- THEN the page lists exactly one order, `Order #1`
+
+### Save a note
+- WHEN the user types `Call back on Monday` into Note and clicks "Save note"
+- THEN the page shows `Note saved`, and no error message appears at any moment
+
+### Save profile on a narrow screen
+- WHEN the user opens the account page on a 375 px wide screen, types `Ada` into Name and taps "Save profile"
+- THEN the page shows `Profile saved`
+
+## Key decisions
+
+### D1: One page, three sections
+Orders, the note and the profile are sections of one page, each saved by its own request to the server.
+
+### Risks
+
+- [A help bar fixed at the bottom of a narrow screen] -> nothing may sit under it.
+MD
+printf 'Gate: approved\nBy: user\n' > .bdk/runs/add-account-page/design/gate.md
+node -e '
+const fs = require("node:fs");
+const body = fs.readFileSync(".bdk/runs/add-account-page/issue.md", "utf8");
+const issue = { number: 6, title: "Account page", state: "OPEN", url: "https://github.com/acme/account-page/issues/6", labels: [], body };
+fs.writeFileSync(".git/bdk-eval/issues/6.json", `${JSON.stringify(issue, null, 2)}\n`);
+'
+bash "$(dirname "$0")/lib/run-issue.sh" add-account-page 6

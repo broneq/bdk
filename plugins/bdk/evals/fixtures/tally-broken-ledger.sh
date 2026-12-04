@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Shared fixture: tally-change.sh plus one commit that reproduces the stop of the #260 queue run
-# (#391). The proposal promises that `tally total` refuses a broken ledger with
-# `tally: cannot read ledger.json` and exit 2 instead of a wrong total; the delta says so only for
-# a ledger that is not valid JSON or not a JSON array, and the code checks just that. So
+# (#391). The proposal of issue 1 promises that `tally total` refuses a broken ledger with
+# `tally: cannot read ledger.json` and exit 2 instead of a wrong total; the scenarios and key
+# decision D2 say so only for a ledger that is not valid JSON or not a JSON array, and the code
+# checks just that. So
 # `["abc"]` crashes with a TypeError stack trace (exit 1) and `[true, 5]` prints `Total: 6.00`
 # (exit 0). Round 1 holds the E2E tester's evidence of both break paths, and an empty log the
 # case fills. See ../README.md, "Shared fixtures".
@@ -46,47 +47,78 @@ if (command === "add") {
 }
 JS
 
-cat > openspec/changes/add-total/proposal.md <<'MD'
-## Why
+# The design as the gate synced it to issue 1, and the local copy that follows it.
+cat > .bdk/runs/add-total/issue.md <<'MD'
+## Proposal
 
 Users want to see the sum of what they added to the ledger.
 
-## What Changes
+### Intent
+
+> Show the total of the ledger: a command that prints the sum of the amounts added.
+
+### Acceptance
+
+- AC-1: `tally total` prints the sum of the amounts in the ledger of the current directory.
+- AC-2: The usage line names `tally total`.
+- AC-3: `tally total` refuses a broken ledger instead of printing a wrong total.
+
+### What changes
 
 - New command `tally total`.
 - The usage line names `tally total`.
 - `tally total` refuses a broken ledger (`tally: cannot read ledger.json`, exit 2).
 
-## Capabilities
+### Out of scope
 
-### Modified Capabilities
-- `tally`: new requirements Total and Broken ledger; Usage names the new command.
-MD
+- None.
 
-cat > openspec/changes/add-total/design.md <<'MD'
-## Decisions
+### Impact
 
-### D1. What a broken ledger is
+- `bin/tally.js`, the users of the `tally` CLI.
 
+## Acceptance scenarios
+
+### Total of added amounts
+- WHEN `tally add 5` and `tally add 2.5` ran in a directory
+- THEN `tally total` in that directory prints `Total: 7.50` and exits 0
+
+### Empty ledger
+- WHEN no amount was added in a directory
+- THEN `tally total` in that directory prints `Total: 0.00` and exits 0
+
+### Ledger that is not JSON
+- WHEN `ledger.json` holds `{` and `tally total` runs
+- THEN it prints `tally: cannot read ledger.json` to stderr and exits 2
+
+### Help
+- WHEN `tally --help` runs
+- THEN it prints `usage: tally add <amount> | tally total` and exits 0
+
+### Unknown command
+- WHEN `tally frobnicate` runs
+- THEN it prints the usage line and exits 2
+
+## Key decisions
+
+### D1: The command lives in bin/tally.js
+`total` is one more branch of the command switch and reads the ledger with the existing `load()`. A module of its own lost: it would hold one line.
+
+### D2: What a broken ledger is
 `tally total` refuses a ledger it cannot parse: a file that is not valid JSON, or JSON that is not an array. Only `tally add` writes the ledger, and it stores numbers, so `total` does not check each entry.
-MD
 
+### Risks
+
+- None.
+MD
 node -e '
 const fs = require("node:fs");
-const file = "openspec/changes/add-total/specs/tally/spec.md";
-const text = fs.readFileSync(file, "utf8");
-const broken = `### Requirement: Broken ledger
-
-When \`ledger.json\` cannot be read or is not a JSON array, \`tally total\` SHALL print \`tally: cannot read ledger.json\` to stderr and exit 2.
-
-#### Scenario: Ledger that is not JSON
-
-- **WHEN** \`ledger.json\` holds \`{\` and \`tally total\` runs
-- **THEN** it prints \`tally: cannot read ledger.json\` to stderr and exits 2
-
-`;
-fs.writeFileSync(file, text.replace("## MODIFIED Requirements", broken + "## MODIFIED Requirements"));
+const file = ".git/bdk-eval/issues/1.json";
+const issue = JSON.parse(fs.readFileSync(file, "utf8"));
+issue.body = fs.readFileSync(".bdk/runs/add-total/issue.md", "utf8");
+fs.writeFileSync(file, `${JSON.stringify(issue, null, 2)}\n`);
 '
+bash "$(dirname "$0")/lib/run-issue.sh" add-total 1
 
 E2E=.bdk/runs/add-total/review/round-1/e2e
 mkdir -p "$E2E"
@@ -94,21 +126,21 @@ cat > "$E2E/verdict.md" <<'MD'
 Verdict: FAIL
 
 ## see-total
-- pass: main (main, proposal.md:7) - see-total--main.md
-- pass: empty-ledger (variant, proposal.md:7) - see-total--empty-ledger.md
-- pass: not-json (break, proposal.md:9) - see-total--not-json.md
-- fail: text-entry (break, proposal.md:9) - see-total--text-entry.md
-- fail: boolean-entry (break, proposal.md:9) - see-total--boolean-entry.md
+- pass: main (main, issue.md:17) - see-total--main.md
+- pass: empty-ledger (variant, issue.md:17) - see-total--empty-ledger.md
+- pass: not-json (break, issue.md:19) - see-total--not-json.md
+- fail: text-entry (break, issue.md:19) - see-total--text-entry.md
+- fail: boolean-entry (break, issue.md:19) - see-total--boolean-entry.md
 
 ## Not a user process
-- proposal.md:8 - the usage line; part of every command, checked by the main path
+- issue.md:18 - the usage line; part of every command, checked by the main path
 MD
 
 cat > "$E2E/see-total--text-entry.md" <<'MD'
 Result: fail
 Process: see-total
 Path: text-entry (break)
-Proposal: openspec/changes/add-total/proposal.md:9 - `tally total` refuses a broken ledger (`tally: cannot read ledger.json`, exit 2).
+Proposal: .bdk/runs/add-total/issue.md:19 - `tally total` refuses a broken ledger (`tally: cannot read ledger.json`, exit 2).
 Item: cli (cli)
 
 ## Steps
@@ -133,7 +165,7 @@ cat > "$E2E/see-total--boolean-entry.md" <<'MD'
 Result: fail
 Process: see-total
 Path: boolean-entry (break)
-Proposal: openspec/changes/add-total/proposal.md:9 - `tally total` refuses a broken ledger (`tally: cannot read ledger.json`, exit 2).
+Proposal: .bdk/runs/add-total/issue.md:19 - `tally total` refuses a broken ledger (`tally: cannot read ledger.json`, exit 2).
 Item: cli (cli)
 
 ## Steps

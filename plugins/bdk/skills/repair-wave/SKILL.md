@@ -1,6 +1,6 @@
 ---
 name: repair-wave
-description: 'Repairs a red wave check of an OpenSpec Change on the bdk:implementer agent, after every part of the wave is committed on the Change branch - reads the red checks and the parts of the wave, finds which part broke which, edits the parts'' files so both parts'' intent holds, runs the wave check again, and writes execute/wave-N.md, leaving the commit to the lead. Use when a wave check (checks/wave-N.json) is red, or when the execute lead hands one over.'
+description: 'Repairs a red wave check of a Change on the bdk:implementer agent, after every part of the wave is committed on the Change branch - reads the red checks and the parts of the wave, finds which part broke which, edits the parts'' files so both parts'' intent holds, runs the wave check again, and writes execute/wave-N.md, leaving the commit to the lead. Use when a wave check (checks/wave-N.json) is red, or when the execute lead hands one over.'
 argument-hint: "[<change>] <wave> --base <commit> [--run-dir <path>] [--parts <dir>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(mkdir -p *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git rev-parse *) Read Grep Glob Edit Write Agent
 ---
@@ -25,9 +25,9 @@ Done when you are `bdk:implementer`, or the agent has answered.
 
 ## 1. Find the wave
 
-- Change: the first argument when two positional arguments are given. Without one, take the only directory under `openspec/changes/` other than `archive/`; with none or several, name what you found and stop.
+- Change: the first argument when two positional arguments are given. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
 - Wave: the positional number `<n>`. Base: `--base <commit>`, the Change branch's commit before the wave's first part ran (`waves.<n>.base` in the lead's `state.json`). Without either, stop and name what is missing.
-- Parts directory: `--parts <dir>` when given (the execute lead passes the fix parts of a review round), else `openspec/changes/<change>/plan/parts/`.
+- Parts directory: `--parts <dir>` when given (the execute lead passes the fix parts of a review round), else `.bdk/runs/<change>/plan/parts/`.
 - Run directory: `--run-dir <path>` when given, else `.bdk/runs/<change>/`. Run `mkdir -p <run-dir>/execute`.
 - Wave check: `<run-dir>/checks/wave-<n>.json`. When it is missing or its `verdict` is not `fail`, reply `The wave check of wave <n> is not red` and stop: change nothing, write no report.
 - Parts of the wave: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check <parts dir> --json` and take the parts whose `wave` is `<n>`.
@@ -38,7 +38,7 @@ Done when you hold the red checks, the wave's parts and the base.
 
 1. For each red check of `checks/wave-<n>.json`, read its `tail` and its output file: the failing test, the error, the file and line.
 2. `git log --oneline <base>..HEAD` and `git diff <base> -- <file>` for the files of the wave's parts: what each part changed, in the order the parts ran.
-3. The goal, tasks and acceptance scenarios of each part whose files the error touches, and their scenarios in `openspec/changes/<change>/specs/**/spec.md`.
+3. The goal, tasks and acceptance scenarios of each part whose files the error touches, and their scenarios under `## Acceptance scenarios` in `.bdk/runs/<change>/issue.md`.
 
 Done when you can say which change of which part breaks which other part, and what each meant.
 

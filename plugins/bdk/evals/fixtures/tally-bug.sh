@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Shared fixture: a configured BDK project (BDK schema, a `cli` e2e item, a test tool) with the
-# Node CLI `tally`, its main spec `tally`, no open Change, and one seeded bug: `tally add` stores
-# the amount as the text it was given, so `tally total` after an add crashes with
-# "total.toFixed is not a function". One commit on `main`, written into the current directory,
-# with a local git identity for the commits of a fix. See ../README.md, "Shared fixtures".
+# Shared fixture: a configured BDK project (the GitHub tracker acme/tally, answered by the offline
+# gh stand-in in .git/bdk-eval/ with an empty issue store; a `cli` e2e item, a test tool) with the
+# Node CLI `tally`, whose README states what `add` and `total` print, no open Change, and one
+# seeded bug: `tally add` stores the amount as the text it was given, so `tally total` after an
+# add crashes with "total.toFixed is not a function". One commit on `main`, written into the
+# current directory, with a local git identity for the commits of a fix. See ../README.md,
+# "Shared fixtures".
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -23,8 +25,10 @@ cat > README.md <<'MD'
 
 Adds up amounts in a ledger file (`ledger.json`) in the current directory.
 
-    tally add 5
-    tally total
+    tally add 5     # records 5, prints `Added 5.00`
+    tally total     # prints the sum: `Total: 5.00`; `Total: 0.00` when nothing was added
+
+An argument to `add` that is not a number prints an error and exits 1 without recording anything.
 MD
 
 mkdir -p bin src test
@@ -78,6 +82,9 @@ mkdir -p .bdk
 cat > .bdk/settings.yaml <<'YAML'
 # BDK project settings. Resolved values with their origins: bdk config show
 languages: [javascript]
+tracker:
+  kind: github
+  address: acme/tally
 tools:
   test:
     - id: node-test
@@ -96,43 +103,11 @@ cat > .gitignore <<'TXT'
 ledger.json
 TXT
 
-mkdir -p openspec/schemas openspec/specs/tally openspec/changes/archive
-cp -R "$here/../../openspec/schemas/bdk" openspec/schemas/bdk
-cat > openspec/config.yaml <<'YAML'
-schema: bdk
-YAML
-touch openspec/changes/archive/.gitkeep
-
-cat > openspec/specs/tally/spec.md <<'MD'
-# tally Specification
-
-## Purpose
-
-The `tally` command line tool adds up amounts kept in `ledger.json` in the current directory.
-
-## Requirements
-
-### Requirement: Add
-
-`tally add <amount>` SHALL record the amount in the current directory, print `Added <amount with two decimals>` and exit 0. An argument that is not a number SHALL print an error and exit 1 without recording anything.
-
-#### Scenario: Add an amount
-
-- **WHEN** `tally add 2.5` runs in a directory
-- **THEN** it prints `Added 2.50` and exits 0
-
-### Requirement: Total
-
-`tally total` SHALL print the sum of the amounts added in the current directory as `Total: <sum with two decimals>` and exit 0.
-
-#### Scenario: Empty ledger
-
-- **WHEN** no amount was added in a directory
-- **THEN** `tally total` in that directory prints `Total: 0.00` and exits 0
-MD
-
 git init --quiet --initial-branch=main
 git config user.name "BDK eval"
 git config user.email "eval@example.invalid"
 git add .
 git commit --quiet -m "feat: tally add and total"
+
+mkdir -p .git/bdk-eval/bin .git/bdk-eval/issues
+cp "$here/bin/gh" .git/bdk-eval/bin/gh

@@ -10,8 +10,8 @@ policy:
     design: auto
 YAML
 
-change=openspec/changes/add-csv-export
-cat >> "$change/scope-log.md" <<'MD'
+run=.bdk/runs/add-csv-export
+cat >> "$run/scope-log.md" <<'MD'
 
 ## SL-1
 - Stage: design
@@ -29,26 +29,25 @@ cat >> "$change/scope-log.md" <<'MD'
 - AC: Intent
 - Before: Let them export the entries of a date range as a CSV file a spreadsheet opens.
 - After: Let them export the entries of a date range as CSV text the caller saves to a file a spreadsheet opens.
-- Why: tiny-ledger has no entry point that writes files (package.json has no bin; src/ has no fs use), so the export returns text (design.md D1).
+- Why: tiny-ledger has no entry point that writes files (package.json has no bin; src/ has no fs use), so the export returns text (issue.md D1).
 - Options: CSV text the caller saves (default); a file written by the export
 - By: user
 MD
 node -e '
 const fs = require("fs");
-const p = process.argv[1], d = process.argv[2];
+const p = process.argv[1];
 let t = fs.readFileSync(p, "utf8");
 t = t.replace("> Users do their taxes in a spreadsheet and copy entries by hand today. Let them export the entries of a date range as a CSV file a spreadsheet opens.",
   "> Users do their taxes in a spreadsheet and copy entries by hand today. Let them export the entries of a date range as ~~a CSV file~~ CSV text the caller saves to a file a spreadsheet opens (SL-2).");
 t = t.replace("- AC-4: Users in a decimal-comma locale can choose a semicolon as the delimiter.",
   "- AC-4: ~~Users in a decimal-comma locale can choose a semicolon as the delimiter.~~ `exportCsv` takes a `delimiter` argument, `,` by default or `;`; no setting stores the choice (SL-1).");
-fs.writeFileSync(p, t);
-let s = fs.readFileSync(d, "utf8");
-s = s.replace("### D2. Comma delimiter, decimal amounts", "### D2. Comma delimiter by default, a delimiter argument, decimal amounts");
-s = s.replace("Decided without the user: the semicolon option of AC-4 is left out; a comma is enough for a spreadsheet.",
-  "`exportCsv({ from, to, delimiter = \",\" })` takes `;` for a decimal-comma locale.\n\nScope changed by the user: AC-4 narrowed to a `delimiter` argument, no stored setting (SL-1).");
-fs.writeFileSync(d, s);' "$change/proposal.md" "$change/design.md"
-grep -q "SL-1" "$change/design.md"
-cat > .bdk/runs/add-csv-export/design/verify-1.md <<'MD'
+t = t.replace("### D2: Comma delimiter, decimal amounts", "### D2: Comma delimiter by default, a delimiter argument, decimal amounts");
+t = t.replace("Decided without the user: the semicolon option of AC-4 is left out; a comma is enough for a spreadsheet.",
+  "`exportCsv({ from, to, delimiter = \",\" })` takes `;` for a decimal-comma locale.\nScope changed by the user: AC-4 narrowed to a `delimiter` argument, no stored setting (SL-1).");
+fs.writeFileSync(p, t);' "$run/issue.md"
+grep -q "SL-1" "$run/issue.md"
+grep -q "D2: Comma delimiter by default" "$run/issue.md"
+cat > "$run/design/verify-1.md" <<'MD'
 Verdict: PASS
 
 ## Must address

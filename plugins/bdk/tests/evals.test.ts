@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
-import { openspecWarning, runEnv, runPath } from "../evals/run.ts";
+import { runEnv, runPath } from "../evals/run.ts";
 import { planGroup } from "../src/plan/index.ts";
 import { checkResult } from "../src/plan/schema/check.ts";
 import { run } from "../src/shared/cli/index.ts";
@@ -105,10 +105,10 @@ function traceRegexes(caseDir: string): number {
 
 /** The plan/parts directories of the Changes in a workspace, relative to it. */
 function planDirs(dir: string): string[] {
-  const changes = join(dir, "openspec", "changes");
-  if (!existsSync(changes)) return [];
-  return readdirSync(changes)
-    .map((change) => `openspec/changes/${change}/plan/parts`)
+  const runs = join(dir, ".bdk", "runs");
+  if (!existsSync(runs)) return [];
+  return readdirSync(runs)
+    .map((change) => `.bdk/runs/${change}/plan/parts`)
     .filter((parts) => existsSync(join(dir, parts)));
 }
 
@@ -213,14 +213,6 @@ describe("eval suite layout", () => {
 });
 
 describe("eval launcher", () => {
-  /** A directory holding an executable `openspec`. */
-  function withOpenspec(parent: string): string {
-    const bin = join(parent, "bin");
-    mkdirSync(bin, { recursive: true });
-    writeFileSync(join(bin, "openspec"), "#!/bin/sh\n", { mode: 0o755 });
-    return bin;
-  }
-
   it("is what the eval script runs after the build", () => {
     const pkg = JSON.parse(readFileSync(join(PLUGIN, "package.json"), "utf8")) as {
       scripts: Record<string, string>;
@@ -295,24 +287,6 @@ describe("eval launcher", () => {
     for (const flag of ["--runs 1", "--max-cost-usd", "--ablation none"]) {
       expect(part).toContain(flag);
     }
-  });
-
-  it("warns when no openspec is on PATH", () => {
-    const dir = fresh("no-openspec");
-    expect(openspecWarning(join(dir, "empty"), join(dir, "home"))).toMatch(/openspec/);
-  });
-
-  it("warns when the openspec on PATH lies under the home directory", () => {
-    const dir = fresh("home-openspec");
-    const bin = withOpenspec(join(dir, "home", ".nvm"));
-    expect(openspecWarning(bin, join(dir, "home"))).toMatch(/openspec.*home directory/s);
-  });
-
-  it("is quiet for an openspec outside the home directory, after a directory without one", () => {
-    const dir = fresh("global-openspec");
-    const bin = withOpenspec(join(dir, "opt"));
-    const path = [join(dir, "empty"), bin].join(delimiter);
-    expect(openspecWarning(path, join(dir, "home"))).toBeUndefined();
   });
 });
 

@@ -16,8 +16,7 @@ flowchart TB
   S3 --> S4["write .bdk/settings.yaml"]
   S4 --> S5["bdk config check until exit 0"]
   S5 --> S6["permission allow rules<br/>.claude/settings.json"]
-  S6 --> S7["openspec init, bdk openspec install,<br/>the project schema, or schema: bdk"]
-  S7 --> S8["gitignore .bdk/runs/, settings.local.yaml<br/>and what /.bdk/ hid"]
+  S6 --> S8["gitignore .bdk/runs/, settings.local.yaml<br/>and what /.bdk/ hid"]
   S8 --> S9["Playwright for a browser item,<br/>when you agreed in the questions"]
   S9 --> S10["bdk config show, npx -y lavish-axi --version,<br/>report: sources, left-out tools,<br/>decision surface"]
 ```
@@ -30,18 +29,18 @@ In a repository of several packages, setup detects the check items per package a
 
 ```mermaid
 flowchart TB
-  P1{{"configured?"}} --> P2["input: gh issue view with comments,<br/>or the intent text"]
-  P2 --> P3["openspec list --specs<br/>read the touched main specs"]
-  P3 --> P5["name by the naming rule of openspec/config.yaml<br/>openspec new change &lt;name&gt; --schema bdk"]
-  P5 --> P5S["write R/source/issue.md<br/>word for word"]
-  P5S --> P6["openspec instructions proposal<br/>write C/proposal.md:<br/>Intent, Acceptance AC-n<br/>open C/scope-log.md"]
+  P1{{"configured?"}} --> P5["name the Change<br/>by the project's naming rule"]
+  P5 --> P2["input: bdk tracker fetch<br/>R/issue.md, R/issue.json,<br/>or the intent text"]
+  P2 --> P3["read the ADR index, glossary<br/>and architecture doc,<br/>when they exist"]
+  P3 --> P5S["write R/source/issue.md<br/>word for word"]
+  P5S --> P6["write ## Proposal in R/issue.md:<br/>Intent, Acceptance AC-n;<br/>from an intent: bdk tracker create<br/>open R/scope-log.md"]
   P6 --> PR["a conditional or unclear AC:<br/>/bdk:recon<br/>Agent bdk:explorer, sonnet<br/>R/explore/propose-recon.md,<br/>R/explore/index.md"]
   PR --> P4(["one round of scope questions<br/>policy.questions"])
-  P4 -->|"answers, or open<br/>By: needs-user"| P4L["append C/scope-log.md SL-n,<br/>apply answers to proposal.md"]
-  P4L --> P7["openspec status,<br/>every source point an AC,<br/>report; next: /bdk:design"]
+  P4 -->|"answers, or open<br/>By: needs-user"| P4L["append R/scope-log.md SL-n,<br/>apply answers to issue.md"]
+  P4L --> P7["every source point an AC,<br/>report; next: /bdk:design"]
 ```
 
-It never commits, branches or writes to GitHub. A Change of no behaviour sets `skip_specs: true` in `.openspec.yaml`; it still has Intent and Acceptance. An answer that changes an AC keeps its id, strikes the old text and names the entry (`(SL-1)`). Under `decide-and-record` a question that touches no AC takes its default; one that touches an AC stays open as `By: needs-user` and changes nothing in the proposal.
+It never commits or branches. From an issue it writes nothing to the tracker: the proposal reaches it at the design gate; from an intent, `bdk tracker create` makes the issue with the proposal as its body. A Change of no behaviour to test says so in its Why; it still has Intent and Acceptance, and the design writes no scenarios for it. An answer that changes an AC keeps its id, strikes the old text and names the entry (`(SL-1)`). Under `decide-and-record` a question that touches no AC takes its default; one that touches an AC stays open as `By: needs-user` and changes nothing in the proposal.
 
 ## `/bdk:design`
 
@@ -51,14 +50,17 @@ Three blocks and a gate. The verifier is one agent continued with `SendMessage` 
 flowchart TB
   EX["/bdk:explore<br/>Agent bdk:explorer, sonnet"] -->|"R/explore/design.md,<br/>then R/explore/index.md"| DR
   DR["/bdk:design-draft<br/>bdk:designer"] -.->|"open decisions,<br/>Needs user: SL-n"| Q(["questions to the user<br/>policy.questions"])
-  DR -->|"C/specs, C/design.md"| VER
+  DR -->|"R/issue.md: scenarios,<br/>key decisions;<br/>a split: R/design/split.json"| VER
   VER["/bdk:verify-design<br/>Agent bdk:verifier, opus"] -->|"R/design/verify-N.md"| V{{"verdict"}}
   V -->|"FAIL,<br/>budget left"| FIX["/bdk:design-draft<br/>fixes Must address"]
   FIX -->|"SendMessage to<br/>the same verifier"| VER
   V -->|"FAIL,<br/>budget spent"| STOPB["stop,<br/>no gate"]
   V -->|"PASS"| GATE(["design gate<br/>policy.gates.design;<br/>scope changed:<br/>intent page, asked"])
   GATE -->|"request<br/>changes"| REV["/bdk:design-draft<br/>with the request"] --> VER
-  GATE -->|"auto, or<br/>approve"| GF["R/design/gate.md<br/>Gate: approved<br/>Scope log: SL-n"]
+  GATE -->|"auto, or<br/>approve"| SY["bdk tracker sync:<br/>the body and<br/>R/design/gate-comment.md"]
+  SY -.->|"design/split.json"| SP["bdk tracker split,<br/>a run directory<br/>per sub-issue"]
+  SY --> GF["R/design/gate.md last<br/>Gate: approved<br/>Scope log: SL-n"]
+  SP -.-> GF
 ```
 
 Every block runs in the foreground: `/bdk:design` waits for each one before the next step.
@@ -67,23 +69,25 @@ Questions come in rounds, at most three. The designer writes the round's Lavish 
 
 Every question on the page is a card you can decide from without opening the proposal or the code: **Context** says what the proposal says and what the code does today, with `file:line`; **Options with consequences** gives each option's cost, risk, what it leaves uncovered and what it breaks; **Recommendation** names the option the designer would take and why. The designer checks each card before the page opens, also a page it opens again on resume, and fixes a card that lacks one of them. The page is in the language you write in: `/bdk:design` tells the designer; its look follows Lavish's own design guidance.
 
-The designer reads the proposal's `## Acceptance`, the source `R/source/issue.md`, `C/scope-log.md` and `R/explore/index.md`, and answers every AC in the spec deltas and `design.md`. An answer of yours that changes an AC is a new scope-log entry (`Stage: design`, `By: user`), and the AC in `proposal.md` is struck and rewritten naming it. Under `decide-and-record` the designer never changes an AC: it appends an open entry `By: needs-user` and ends with `Needs user: SL-n`, and `/bdk:design` stops there; the next `/bdk:design <change>` in a session that can ask puts that entry first.
+The designer reads the proposal's `### Acceptance` in `R/issue.md`, the source `R/source/issue.md`, `R/scope-log.md` and `R/explore/index.md`, and answers every AC in the issue's `## Acceptance scenarios` and `## Key decisions`. An answer of yours that changes an AC is a new scope-log entry (`Stage: design`, `By: user`), and the AC under `### Acceptance` is struck and rewritten naming it. Under `decide-and-record` the designer never changes an AC: it appends an open entry `By: needs-user` and ends with `Needs user: SL-n`, and `/bdk:design` stops there; the next `/bdk:design <change>` in a session that can ask puts that entry first.
 
 When the log holds a change after propose that no earlier gate approved, the gate shows it on the intent page `R/design/intent.html`, under `manual` and `auto` alike: the intent with every changed word struck, one card per change with why and the options, a table of every AC before and after, and the flow before and after. The designer writes it in intent page mode; its `bdk-scope-log` meta names the last entry it shows, so a stale page is written again.
 
-An answer that adds or drops a capability changes `proposal.md` too: the designer owns that edit and records it in `design.md` as `Scope changed by the user:`. An answer against the issue's acceptance signal or a project rule (`CLAUDE.md`, `.claude/rules/`, the rules of `openspec/config.yaml`) is asked once more, quoting the rule; when you keep it, `design.md` records a `Deviation:` line, which the gate and the report name so you update the issue. BDK does not edit the issue.
+An answer that widens or narrows what the Change does changes `## Proposal` too: the designer owns that edit and records it under the decision as `Scope changed by the user:`. An answer against the issue's acceptance signal or a project rule (`CLAUDE.md`, `.claude/rules/`, the rules `bdk rules for` prints) is asked once more, quoting the rule; when you keep it, the decision records a `Deviation:` line, which the gate and the report name.
 
-A decision the designer takes without you (by `policy.questions`, or still open after round 3, when it takes the recommended answer) carries a `Decided without the user:` line under it in `design.md`. These three lines, `Decided without the user:`, `Scope changed by the user:` and `Deviation:`, are what the gate collects and the report lists, and `/bdk:close` copies every `Decided without the user:` line into the pull request.
+A decision the designer takes without you (by `policy.questions`, or still open after round 3, when it takes the recommended answer) carries a `Decided without the user:` line under it in `## Key decisions`. These three lines, `Decided without the user:`, `Scope changed by the user:` and `Deviation:`, are what the gate collects and the report lists, and `/bdk:close` copies every `Decided without the user:` line into the pull request.
 
-The manual gate, and any gate with a scope change to show, ends on exactly one question: approve, or say what to change. `gate.md` records `Scope log: SL-n`, the last entry approved with the design.
+The manual gate, and any gate with a scope change to show, ends on exactly one question: approve, or say what to change. `gate.md` records `Scope log: SL-n`, the last entry approved with the design. When `design/split.json` exists, the question also names the sub-issues it creates. On approval, in this order: `/bdk:design` writes `R/design/gate-comment.md` (who approved, the passing report, the decisions taken without you, scope changes, deviations and the sub-issues), runs `bdk tracker sync`, which writes the body of `issue.md` and that comment in one write, creates the sub-issues of a split, and writes `gate.md` last. A sync that fails on anything but a conflict writes no gate file, and the next `/bdk:design <change>` asks again; on `env/body-changed` it merges `issue.remote.md` into `issue.md` and syncs again.
+
+A change too large for one pull request (more than one reviewable pull request's worth, or deliverables that can land apart) gets a split proposal from the designer: a decision `D<n>: Split into sub-issues`, `## Acceptance scenarios` saying `Split into sub-issues.`, and `R/design/split.json` with a body file `R/design/sub-<key>.md` per piece, which the verifier checks with the rest. You decide at the gate: approve, or ask to keep it one change, and the designer drafts it again (the `auto` gate approves). On approval `/bdk:design` runs `bdk tracker split`; the parent keeps the proposal and the key decisions. Each sub-issue becomes a Change of its own, `.bdk/runs/<change>-<key>/`, fetched, with a `design/gate.md` naming `Parent: <change>`, so it starts at the plan; `bdk run status` counts the parent done, and `/bdk:plan <change>` names `/bdk:plan <change>-<key>` for each sub-issue instead of planning ([sub-issues](./tracker-specs.md#sub-issues)).
 
 The verifier budget is `policy.budgets.verifier` (default 3) passes per run. On a new start, `/bdk:design` skips every step whose file exists:
 
 | Files found | Starts at |
 |---|---|
 | `gate.md` approved for the last report | nothing: reports the approved design |
-| no `explore/design.md`, no `design.md` | explore |
-| no `design.md` | `/bdk:design-draft` |
+| no `explore/design.md` and no `## Key decisions` in `issue.md` | explore |
+| no `## Key decisions` in `issue.md` | `/bdk:design-draft` |
 | no `verify-N.md` | `/bdk:verify-design` |
 | last `verify-N.md` is `FAIL` | `/bdk:design-draft` fix, then `/bdk:verify-design` |
 | last `verify-N.md` is `PASS` | the gate |
@@ -94,7 +98,7 @@ The verifier budget is `policy.budgets.verifier` (default 3) passes per run. On 
 flowchart TB
   L0{{"design finished?"}} -->|"no"| LS0["stop: /bdk:design first"]
   L0 -->|"yes"| DRAFT["/bdk:plan-draft<br/>bdk:planner"]
-  DRAFT -->|"C/plan/parts/NN.md"| CHECK["bdk plan check<br/>waves, sizes"]
+  DRAFT -->|"R/plan/parts/NN.md"| CHECK["bdk plan check<br/>waves, sizes"]
   DRAFT -.->|"a gap of the design"| LS1["stop: answer it<br/>in /bdk:design"]
   CHECK -->|"exit 1, first time"| DRAFT
   CHECK -->|"exit 1 again"| LS2["stop: limits are<br/>plan.part.max-tasks,<br/>plan.part.max-files,<br/>plan.part.max-bytes"]
@@ -105,9 +109,9 @@ flowchart TB
   V -->|"PASS"| DONE["next: /bdk:execute"]
 ```
 
-"Design finished" means `proposal.md`, at least one spec delta and `design.md` exist, and the last `design/verify-N.md`, when there is one, passes. A later pass continues the same verifier with `SendMessage`. The verifier runs each `bdk` call as a Bash command of its own, so your permission rule for `bdk` covers it; when a call it needs is still denied, it writes no report, and `/bdk:plan` stops and shows the denied command instead of a verdict. On a new start, `/bdk:plan` starts at the draft (no part), the check (parts, no report), the fix (last report `FAIL`) or the report (last report `PASS`).
+"Design finished" means `issue.md` holds `## Acceptance scenarios` and `## Key decisions`, and the last `design/verify-N.md`, when there is one, passes: a design with no report was written by hand, or is a sub-issue's, whose planner and verifier also read the key decisions of the parent named by `Parent:` in its `design/gate.md`. A Change split into sub-issues is not planned: `/bdk:plan` names `/bdk:plan <change>-<key>` for each. A later pass continues the same verifier with `SendMessage`. The verifier runs each `bdk` call as a Bash command of its own, so your permission rule for `bdk` covers it; when a call it needs is still denied, it writes no report, and `/bdk:plan` stops and shows the denied command instead of a verdict. On a new start, `/bdk:plan` starts at the draft (no part), the check (parts, no report), the fix (last report `FAIL`) or the report (last report `PASS`).
 
-A gap of the design is a choice about what the product does that the specs and the design leave open: a case a new requirement reaches counts even when no scenario names it, when its answers differ in a way you would care about, such as whether `--out <path>` overwrites a file that already exists. Ordinary input handling that the Change's error rules settle by analogy is the planner's choice, not a gap. `/bdk:plan-draft` names each gap in its reply and decides none; `/bdk:plan` then stops before any verifier pass, quotes the gaps and names `/bdk:design <change>`. Behaviour no requirement of the Change touches is not a gap and stays as the code has it.
+A gap of the design is a choice about what the product does that the issue's scenarios and key decisions leave open: a case a new behaviour reaches counts even when no scenario names it, when its answers differ in a way you would care about, such as whether `--out <path>` overwrites a file that already exists. Ordinary input handling that the Change's error rules settle by analogy is the planner's choice, not a gap. `/bdk:plan-draft` names each gap in its reply and decides none; `/bdk:plan` then stops before any verifier pass, quotes the gaps and names `/bdk:design <change>`. Behaviour the Change does not touch is not a gap and stays as the code has it.
 
 ## `/bdk:execute` and the `/bdk:execute-waves` lead
 
@@ -165,13 +169,11 @@ flowchart TB
   IMP --> RED["acceptance tests,<br/>written first<br/>bdk check plan NN-red<br/>--at part --kind test<br/>--tests the new tests,<br/>each line a Bash call,<br/>bdk check record<br/>each red for<br/>the right reason,<br/>green if marked<br/>behaviour present"]
   RED --> BUILD["build the tasks"]
   BUILD --> PC["pick the tests:<br/>acceptance, of changed<br/>modules, E2E of<br/>touched flows<br/>bdk check plan NN<br/>--at part --changed HEAD<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red: fix, run again<br/>3 runs in all"]
-  PC --> OV["a spec delta changed:<br/>openspec validate<br/>&lt;change&gt; --strict<br/>error: fix, run again<br/>3 runs in all"]
-  OV -->|"R/execute/part-NN.md"| RI{{"part report"}}
+  PC -->|"R/execute/part-NN.md"| RI{{"part report"}}
   RI -->|"plan-defect or environment"| PB["part blocked"]
-  RI -->|"other: checks or<br/>validation still red,<br/>or no report"| RETRY
+  RI -->|"other: checks<br/>still red,<br/>or no report"| RETRY
   RI -->|"done: checks green"| CONF["Agent bdk:conformer<br/>/bdk:conform-part<br/>fixes what keeps<br/>behaviour"]
-  CONF --> CV["a spec delta changed:<br/>openspec validate<br/>&lt;change&gt; --strict<br/>error: its task left"]
-  CV --> CC["conform checks, only<br/>after an edit<br/>bdk check plan conform-NN<br/>--at part --changed HEAD<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red after a fix:<br/>that fix undone"]
+  CONF --> CC["conform checks, only<br/>after an edit<br/>bdk check plan conform-NN<br/>--at part --changed HEAD<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red after a fix:<br/>that fix undone"]
   CC -->|"R/execute/conform-NN.md"| RC{{"conform verdict"}}
   RC -->|"FAIL: a check red,<br/>a task left,<br/>or no report"| RETRY{{"attempts left?<br/>policy.budgets.part-attempts,<br/>default 3"}}
   RETRY -->|"yes (the last one on<br/>policy.escalation.model<br/>and .effort)"| IMP
@@ -197,11 +199,9 @@ sequenceDiagram
   Note over I,B: acceptance tests must be red
   I->>I: build the tasks, pick the tests
   I->>B: bdk check plan NN --at part<br/>--changed HEAD --tests,<br/>lines, record (up to 3 runs)
-  I->>I: a delta changed: openspec<br/>validate --strict (up to 3 runs)
   I-->>L: R/execute/part-NN.md
   L->>F: part NN, --run-dir
   F->>B: bdk rules for<br/>--stage execute
-  F->>F: a delta changed: openspec<br/>validate --strict, an error left
   F->>F: fix what keeps behaviour,<br/>leave the rest
   F->>B: bdk check plan conform-NN,<br/>lines, record (only<br/>after an edit)
   F-->>L: R/execute/conform-NN.md
@@ -218,8 +218,6 @@ Every check of the execute stage runs your `tools.test`, `tools.lint` and `tools
 | `NN` | `bdk:implementer`, step 6, once the tasks are built | `part`: test items the tests it picked (the acceptance tests, the existing tests of the modules it changed, the E2E specs of the flows it touched); lint and build items the files changed against `HEAD` | fix and run again, three runs in all; still red, the run ends as a blocker (`other`) and the lead retries the part. No `Status: done` without a green run |
 | `conform-NN` | `bdk:conformer`, [`/bdk:conform-part`](/bdk/reference/skills#conform-part) step 5, only when it edited a file | `part`: test items the implementer's picked tests plus those of the modules it edited; lint and build items the files changed against `HEAD` | a fix that broke it is undone; still red, the verdict is `FAIL` and the lead retries the part. With no edit it runs nothing and names `NN` unchanged |
 | `wave-N` | `bdk:lead`, [`/bdk:execute-waves`](/bdk/reference/skills#execute-waves) step 6, once every part of the wave is committed on the Change branch | `wave`, the files changed since the wave's base, test items too (no picked tests: the wave runs whole suites) | `bdk:implementer` with [`/bdk:repair-wave`](/bdk/reference/skills#repair-wave) repairs what two parts broke together and the lead commits it; still red, one more repair on `policy.escalation.model`, then the wave is blocked and no later wave starts |
-
-**A part that changes a spec delta.** OpenSpec refuses a delta it cannot parse, such as a requirement without a scenario, and `/bdk:close` cannot archive it. So when a part's diff changes a file under `openspec/changes/<change>/specs/` (a review fix part may), the implementer runs `openspec validate <change> --strict` after its part checks and fixes what it reports, three runs in all, and the conformer runs it again whatever the implementer reports: an error on a delta of the part is left under its task, so the verdict is `FAIL` and the lead retries the part. Both reports name the run under `## Checks`. It is the one command besides the printed check lines the execute workers run; without an `openspec` command they write `not run` and go on, and the review round and close read the delta later.
 
 **Which files a check covers.** `--changed <ref>` hands the check the files git reports changed against `<ref>`, untracked ones included. `--tests <path>` hands test items the tests the agent picked instead, so what runs follows what the part should prove, not only what it changed: a change to `src/checkout.ts` runs `e2e/checkout.spec.ts` when the implementer picks it, and a part that picks no E2E spec runs no E2E suite. An item whose `command` holds `{files}` gets the files its `paths` match, and is skipped when none matches; an item with `paths` and no `{files}` runs its whole command only when one of its files changed; any other item runs its whole command ([configuration](/bdk/guide/configuration#examples)). A part's checks cover the files it changed against `HEAD`, the commit of the part before it; the wave check is the first run on all the parts of a wave together.
 
@@ -284,32 +282,29 @@ flowchart TB
   JD --> RM["bdk:lead writes round-N/round.md"]
 ```
 
-`bdk git groups` gets `--rounds R/review`, so a later round covers only what changed since the round before ([ADR-0014](../../adr/0014-later-rounds-review-the-fix-scope-and-re-run-every-check.md)), and `--plan` with the plan parts (round 1) or the fix parts of the round before, so each group is one part. Next to the group reviewers, `bdk:comment-auditor` runs `/bdk:comment-audit` on the whole range: `bdk git comments` lists every comment the round adds, and each one `BDK-CQ-4` does not allow becomes a finding with its fix, so no reviewer has to notice comments. Every finding lands in `round-N/findings.jsonl`. Each step starts its agents in one message, in batches of `execution.max-parallel` when they number more. The verifier runs the check `/bdk:close` runs before the archive (`/bdk:spec-conformance`, see below) in every round ([ADR-0015](../../adr/0015-spec-conformance-every-round-and-at-close.md)), so a spec delta that misses an error message, or a requirement the code breaks for an input its scenario does not use, becomes a `blocker` finding the fix pass fixes, instead of a stop at close; it reads no E2E results, because the E2E tester logs its own failures. The verifier, the integration reviewer and the E2E tester start together once the group reviewers have returned and the check run is recorded, so your suites and the started product never compete for the same ports or browsers. None of the three reads another's output: the integration reviewer reads the group findings, not the verifier's findings nor the E2E verdict, so it never waits for the slower verifier (about two minutes on opus), and a problem two of them log is a repeat the judge levels `not-a-problem`. A later round whose fix commits changed only test files (`testsOnly` in `groups.json`, from file names such as `test/`, `__tests__/`, `*.test.*` or `*_test.*`) runs no E2E check when the last E2E verdict passed or was skipped: the product is the one that verdict checked, so the round writes no `round-N/e2e/` and its `round.md` names the verdict it carries over. A fix that touches any other file, or a last verdict `FAIL` or `BLOCKED`, gets the full check. A worker that fails is started once more with the same prompt; a second failure goes under `Gaps` in `round.md`.
+`bdk git groups` gets `--rounds R/review`, so a later round covers only what changed since the round before ([ADR-0014](../../adr/0014-later-rounds-review-the-fix-scope-and-re-run-every-check.md)), and `--plan` with the plan parts (round 1) or the fix parts of the round before, so each group is one part. Next to the group reviewers, `bdk:comment-auditor` runs `/bdk:comment-audit` on the whole range: `bdk git comments` lists every comment the round adds, and each one `BDK-CQ-4` does not allow becomes a finding with its fix, so no reviewer has to notice comments. Every finding lands in `round-N/findings.jsonl`. Each step starts its agents in one message, in batches of `execution.max-parallel` when they number more. The verifier runs the check `/bdk:close` runs before the pull request (`/bdk:spec-conformance`, see below) in every round ([ADR-0015](../../adr/0015-spec-conformance-every-round-and-at-close.md)), so an issue that misses an error message, or an acceptance criterion the code breaks for an input its scenario does not use, becomes a `blocker` finding the fix pass fixes, instead of a stop at close; it reads no E2E results, because the E2E tester logs its own failures. The verifier, the integration reviewer and the E2E tester start together once the group reviewers have returned and the check run is recorded, so your suites and the started product never compete for the same ports or browsers. None of the three reads another's output: the integration reviewer reads the group findings, not the verifier's findings nor the E2E verdict, so it never waits for the slower verifier (about two minutes on opus), and a problem two of them log is a repeat the judge levels `not-a-problem`. A later round whose fix commits changed only test files (`testsOnly` in `groups.json`, from file names such as `test/`, `__tests__/`, `*.test.*` or `*_test.*`) runs no E2E check when the last E2E verdict passed or was skipped: the product is the one that verdict checked, so the round writes no `round-N/e2e/` and its `round.md` names the verdict it carries over. A fix that touches any other file, or a last verdict `FAIL` or `BLOCKED`, gets the full check. A worker that fails is started once more with the same prompt; a second failure goes under `Gaps` in `round.md`.
 
 ## `/bdk:close`
 
 ```mermaid
 flowchart TB
-  C0{{"Change archived?<br/>archive committed?"}}
-  C0 -->|"not archived"| C1
-  C0 -->|"archived, openspec/ uncommitted"| C4
-  C0 -->|"archived and<br/>committed"| C5
   C1["tree dirty?<br/>Skill /bdk:commit"] --> C2
   C2["Agent bdk:verifier (opus)<br/>/bdk:spec-conformance<br/>--base origin/&lt;base&gt;<br/>writes R/close/<br/>spec-conformance.md"]
-  C2 -->|"FAIL"| CS["stop: archive nothing,<br/>name which side to fix"]
-  C2 -->|"PASS"| C3["openspec archive<br/>&lt;change&gt; --yes<br/>deltas merged into<br/>openspec/specs/"]
-  C3 --> C4["Skill /bdk:commit:<br/>only openspec/"]
-  C4 --> C5["git push -u origin &lt;branch&gt;<br/>never forced"]
-  C5 -->|"fails"| CP["stop: archived and<br/>committed locally"]
+  C2 -->|"FAIL"| CS["stop: push nothing,<br/>name which side to fix"]
+  C2 -->|"PASS"| C5["git push -u origin &lt;branch&gt;<br/>never forced"]
+  C5 -->|"fails"| CP["stop: committed locally"]
   C5 --> C6["gh pr view, or<br/>gh pr create, body from<br/>R/close/pr-body.md,<br/>Scope changes"]
-  C6 --> C7["write R/close/pr.md last<br/>(bdk run status<br/>reads it as done)"]
+  C6 --> C8["bdk tracker sync<br/>--state closed:<br/>R/close/comment.md<br/>names the PR"]
+  C8 --> C7["write R/close/pr.md last<br/>(bdk run status<br/>reads it as done)"]
 ```
 
-Close checks a Change that is not yet archived again even when an earlier report passed, since the code may have changed since; the verifier carries the earlier report's ids over. On any verdict but `PASS` it stops before the archive, names the report and the side to fix (the code or the Change's spec deltas), and fixes nothing itself: no code, spec delta or main spec is edited to make the check pass ([ADR-0015](../../adr/0015-spec-conformance-every-round-and-at-close.md)). Fix that side, then run `/bdk:close <change>` again.
+Close checks the Change again even when an earlier report passed, since the code may have changed since; the verifier carries the earlier report's ids over. On any verdict but `PASS` it stops before the push, names the report and the side to fix (the code or the spec in `issue.md`), and fixes nothing itself: no code and no line of the issue is edited to make the check pass ([ADR-0015](../../adr/0015-spec-conformance-every-round-and-at-close.md)). Fix that side, then run `/bdk:close <change>` again.
 
-The pull request body says what the Change does, `Resolves #n` when the issue is known, the capabilities whose main specs changed, the spec conformance verdict, the E2E verdict (with every failed path the review cleared, its path file and finding id, when the verdict is `FAIL`), the number of review rounds, every decision taken without the user by its source, and a `Deferred` part with each deferred finding.
+The pull request body says what the Change does, `Resolves #n` for its issue, the names of its acceptance scenarios, the spec conformance verdict, the E2E verdict (with every failed path the review cleared, its path file and finding id, when the verdict is `FAIL`), the number of review rounds, every decision taken without the user by its source, and a `Deferred` part with each deferred finding.
 
-The body's `Scope changes` part copies every entry of the archived Change's `scope-log.md` in order (id, stage, AC, before, after, why, `By:`), so the reviewer checks the scope against your decisions; `none` without an entry.
+The body's `Scope changes` part copies every entry of the Change's `scope-log.md` in order (id, stage, AC, before, after, why, `By:`), so the reviewer checks the scope against your decisions; `none` without an entry.
+
+Once the pull request is open, `bdk tracker sync --state closed` writes what the run changed in the body, a comment naming the pull request and the closed state in one write; closing the last open sub-issue closes its parent too. A failed sync writes no `pr.md`, so the next `/bdk:close <change>` reuses the open pull request and closes the issue.
 
 ## `/bdk:pr-review` and the `/bdk:pr-review-round` lead
 
@@ -327,7 +322,9 @@ sequenceDiagram
   M->>M: write pr-7/pr.md<br/>(brief)
   M-)L: Agent:<br/>/bdk:pr-review-round
   L->>G: git ls-remote,<br/>git fetch pull/7/head
-  L->>L: detached worktree,<br/>find the Change,<br/>bdk git groups
+  L->>L: detached worktree
+  L->>G: bdk tracker fetch<br/>the linked issue
+  L->>L: bdk git groups
   L->>W: reviewers,<br/>integration,<br/>judge
   W-->>L: findings.jsonl,<br/>review.md
   L->>L: remove worktree,<br/>result.md
@@ -338,7 +335,7 @@ sequenceDiagram
   M->>M: write posted.md
 ```
 
-The workers get `--workdir`, `--change` (or `none`) and `--intent pr.md`. The question is skipped under `policy.questions: decide-and-record` or when the request says to post without asking; on your own pull request the review is posted as `COMMENT`.
+The spec of the pull request's Change is its linked issue: with exactly one linked issue and `tracker.kind` `github`, the lead fetches it with `bdk tracker fetch` into the run directory `pr-<N>/`, which becomes the Change; with none, several, another tracker or a failed fetch, the Change is `none` and the brief alone states the intent. The workers get `--workdir`, `--change` (or `none`) and `--intent pr.md`. The question is skipped under `policy.questions: decide-and-record` or when the request says to post without asking; on your own pull request the review is posted as `COMMENT`.
 
 Several pull requests (`/bdk:pr-review 7 8`) start one lead each in one message, at most `execution.max-parallel`; the reviews are shown when every lead has returned, and one question covers all of them. A lead checks the head with `git ls-remote` and fetches without `FETCH_HEAD`, so leads in one repository do not read each other's head.
 
@@ -374,11 +371,11 @@ The previous findings go into the round's log before any reviewer starts, and th
 flowchart TB
   G0{{"clean tree for<br/>a new report?"}} -->|"no"| GS["stop: commit or<br/>stash first"]
   G0 -->|"yes"| G1
-  G1["Skill /bdk:diagnose-bug<br/>reproduce as a user<br/>(tools.e2e or public interface)<br/>writes R/debug/reproduction.md,<br/>diagnosis.md and the fix Change:<br/>proposal, spec delta, design,<br/>plan/parts/01.md<br/>related defects: Related: lines,<br/>not fixed"]
+  G1["Skill /bdk:diagnose-bug<br/>reproduce as a user<br/>(tools.e2e or public interface)<br/>writes R/debug/reproduction.md,<br/>diagnosis.md and the fix Change:<br/>R/issue.md, its issue,<br/>R/plan/parts/01.md<br/>related defects: Related: lines,<br/>not fixed"]
   G1 -->|"too-large"| GL["stop: continue with<br/>/bdk:design &lt;change&gt;"]
   G1 -->|"ready"| G2(["fix gate<br/>policy.gates.design"])
   G1 -->|"not-reproduced<br/>or blocked"| GX["stop, nothing<br/>changed"]
-  G2 -->|"fix"| G3["write R/debug/gate.md<br/>git switch -c &lt;change&gt;<br/>when on the base<br/>Skill /bdk:commit<br/>the Change"]
+  G2 -->|"fix"| G3["write R/debug/gate.md,<br/>gate-comment.md,<br/>bdk tracker sync<br/>git switch -c &lt;change&gt;<br/>when on the base"]
   G2 -->|"stop"| GT["leave the Change<br/>for review"]
   G3 --> G4["Skill /bdk:execute<br/>reproduction test red,<br/>fix, green, conform"]
   G4 -->|"done"| G5["Skill /bdk:auto-review"]
@@ -387,7 +384,9 @@ flowchart TB
   G5 -->|"review/result.md"| G6["write R/debug/result.md<br/>next: /bdk:close"]
 ```
 
-A bug that does not reproduce gets no Change; every reproduced bug, also a one-line fix, gets a one-part fix Change built, reviewed and closed by the normal stages ([ADR-0016](../../adr/0016-bug-fix-is-a-reproduced-one-part-change.md)). The fix Change covers the reproduced bug only: its part has one acceptance scenario, the reproduction, whose test the implementer must see red. A related defect `/bdk:diagnose-bug` finds on the way, such as another bug or data the bug already wrote that fixing the cause does not repair, is named and not fixed: a `Related:` line in `diagnosis.md`, a "Related, not fixed" entry under Risks in the Change's `design.md`, the fix gate's question, and a `Related (not fixed)` line under `## Bug` in `debug/result.md`. Give each its own Change: `/bdk:debug` with its symptom, or `/bdk:propose`.
+A bug that does not reproduce gets no Change; every reproduced bug, also a one-line fix, gets a one-part fix Change built, reviewed and closed by the normal stages ([ADR-0016](../../adr/0016-bug-fix-is-a-reproduced-one-part-change.md)). The fix Change covers the reproduced bug only: its part has one acceptance scenario, the reproduction, whose test the implementer must see red. A related defect `/bdk:diagnose-bug` finds on the way, such as another bug or data the bug already wrote that fixing the cause does not repair, is named and not fixed: a `Related:` line in `diagnosis.md`, an `### Out of scope` line of the proposal and a "Related, not fixed" entry under Risks in the `## Key decisions` of `issue.md`, the fix gate's question, and a `Related (not fixed)` line under `## Bug` in `debug/result.md`. Give each its own Change: `/bdk:debug` with its symptom, or `/bdk:propose`.
+
+The fix Change is an issue like any other: `/bdk:diagnose-bug` fetches the reported issue, or creates one from `R/source/proposal.md` when the report was not an issue, and writes all three sections of its body. At the fix gate `/bdk:debug` writes `R/debug/gate-comment.md` and syncs the approved body to the tracker; when the sync fails for another reason than a conflict, it says so and goes on, and `/bdk:close` syncs the body later. The fix Change has nothing to commit before execute: its spec and part are under the ignored `.bdk/runs/`.
 
 ## `/bdk:diagnose-run`
 

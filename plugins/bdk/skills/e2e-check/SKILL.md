@@ -1,6 +1,6 @@
 ---
 name: e2e-check
-description: 'Uses the product as a user would to confirm that an OpenSpec Change works - lists the user processes its proposal adds or changes, starts the product from tools.e2e, drives up to 5 paths per process (main, variants, at least one that tries to break it) through its CLI, HTTP API or a browser, writes evidence per path and a verdict, and records each broken path as a finding at its proposal line. Use when asked to check a change end to end, to test it manually or as a user, before a PR, or when a review round needs its E2E check.'
+description: 'Uses the product as a user would to confirm that a Change works - lists the user processes the proposal of its issue adds or changes, starts the product from tools.e2e, drives up to 5 paths per process (main, variants, at least one that tries to break it) through its CLI, HTTP API or a browser, writes evidence per path and a verdict, and records each broken path as a finding at its proposal line in issue.md. Use when asked to check a change end to end, to test it manually or as a user, before a PR, or when a review round needs its E2E check.'
 argument-hint: "<change> [<findings log>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(curl *) Bash(mktemp *) Bash(mkdir -p .bdk/runs/*) Bash(node *) Bash(npm install --prefix .bdk/runs/*) Bash(rm -rf .bdk/runs/*) Read Write Glob Grep
 ---
@@ -18,27 +18,27 @@ Act as a manual tester. Start the product, use it the way its user would, and co
 ## 1. Inputs
 
 - The block above says `BDK not configured` or `BDK configuration invalid`: reply with that line and stop. Run nothing, write nothing.
-- Change: the first argument. Without one, take the only directory under `openspec/changes/` other than `archive/`; with several, ask which Change and stop.
+- Change: the first argument. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with several, ask which Change and stop.
 - Findings log and `E2E`, the directory of your evidence: with a second argument, that is the log, and `E2E` is `e2e/` next to it (a review round passes `.bdk/runs/<change>/review/round-N/findings.jsonl`, so `E2E` is `.bdk/runs/<change>/review/round-N/e2e/`). Without one, `E2E` is `.bdk/runs/<change>/e2e/` and the log is `E2E/findings.jsonl`.
 
 Done when you know the Change, the log, `E2E` and the `tools.e2e` items of the configuration.
 
 ## 2. Processes and paths
 
-Read `openspec/changes/<change>/proposal.md`: Why tells you whom the Change serves and what they want; sort each line of What Changes, with its line number:
+Read `## Proposal` of `.bdk/runs/<change>/issue.md`: its opening Why and `### Intent` tell you whom the Change serves and what they want; sort each line of `### What changes`, with its line number in `issue.md`:
 
 - A line that adds or changes something a user does - a command, an option, an output, a request, a page, a control - gives a **process**: one goal a user sets out to reach and sees the result of, named after that goal in kebab-case (`export-notes`, `share-a-list`). Two ways to reach one goal are two paths of one process, not two processes. One line may give several processes.
 - A line that changes nothing a user does (a refactor, a module, a test, a dependency) is **not a user process**: note it with a few words of reason. You never drive it. A line that only promises behaviour stays as it was ("output and exit codes stay the same") is not a process either: the project's tests guard what already worked, and you check what the Change adds or changes.
 
-Then read `design.md` and the spec deltas (`openspec/changes/<change>/specs/**/spec.md`) only for exact expected values - the text, the exit code, the status, what the page shows. Do not drive the spec scenarios one by one: the project's own tests prove them. You check what they cannot: that the change works when a user uses it.
+Then read `## Acceptance scenarios` and `## Key decisions` of the same file only for exact expected values - the text, the exit code, the status, what the page shows. Do not drive the scenarios one by one: the project's own tests prove them. You check what they cannot: that the change works when a user uses it.
 
 Per process, plan at most 5 paths; the Change as a whole has no cap:
 
 - `main`: the process as the proposal describes it.
-- variants: another state or input that the proposal, the design or a delta names, or that a user plainly meets (nothing there yet, many items, a second run). Name each after what it does (`empty-notebook`).
+- variants: another state or input that the proposal, a scenario or a key decision names, or that a user plainly meets (nothing there yet, many items, a second run). Name each after what it does (`empty-notebook`).
 - at least one `break` path that tries to break the process: wrong or missing input, wrong order, a repeated, quick or interrupted action, a missing precondition (`bad-date`, `double-submit`).
 
-Each path names the proposal line it comes from and its expected outcome, made exact by the design or a delta when they state it (note that location as `Expected from`). A `break` path whose outcome nothing states is held to the baseline every user expects (`Expected from: baseline`): the product refuses or handles it visibly (a message that names the problem; a non-zero exit, a 400-499 status, or an error on the page), shows no crash or stack trace, loses or corrupts no data, and still works for the next action.
+Each path names the proposal line it comes from and its expected outcome, made exact by a scenario or a key decision when one states it (note that line as `Expected from`). A `break` path whose outcome nothing states is held to the baseline every user expects (`Expected from: baseline`): the product refuses or handles it visibly (a message that names the problem; a non-zero exit, a 400-499 status, or an error on the page), shows no crash or stack trace, loses or corrupts no data, and still works for the next action.
 
 Then decide per process which `tools.e2e` item reaches it: a command and its output (`cli`), a request and its response (`http`), a page (`browser`). A process that no item reaches gets one `main` path `not-driven` with the reason.
 
@@ -67,7 +67,7 @@ Write `E2E/<process>--<path>.md` (`list-todos--empty-list.md`); the double hyphe
 Result: fail
 Process: list-todos
 Path: empty-list (variant)
-Proposal: openspec/changes/add-list/proposal.md:7 - New command `todo list` prints the open todos.
+Proposal: .bdk/runs/add-list/issue.md:7 - New command `todo list` prints the open todos.
 Item: cli (cli)
 
 ## Steps
@@ -75,7 +75,7 @@ Item: cli (cli)
 
 ## Expected
 `No todos`, exit 0
-Expected from: openspec/changes/add-list/specs/todo/spec.md:12
+Expected from: .bdk/runs/add-list/issue.md:24
 
 ## Observed
 exit 1, `todo: no list file`
@@ -90,10 +90,10 @@ Done when every path has its file.
 For each failed path, one call:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings add <log> --source e2e-check --summary "<process> / <path>: <what the product did instead>" --file openspec/changes/<change>/proposal.md --line <proposal line> --evidence "<E2E/process--path.md>: expected <outcome>, observed <what happened>"
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings add <log> --source e2e-check --summary "<process> / <path>: <what the product did instead>" --file .bdk/runs/<change>/issue.md --line <proposal line> --evidence "<E2E/process--path.md>: expected <outcome>, observed <what happened>"
 ```
 
-The finding points at the proposal line, the promise the product broke; when a delta or the design gave the exact value, name it in `--evidence`. For an item that does not start: `--summary "<item> does not start: <reason>"` with `--evidence` holding the decisive output line, no `--file`. For a defect outside every path: the same form, no `--file`. Never pass `--rule`, and never set a level or a decision: the judge and triage do that.
+The finding points at the proposal line, the promise the product broke; when a scenario or a key decision gave the exact value, name its line in `--evidence`. For an item that does not start: `--summary "<item> does not start: <reason>"` with `--evidence` holding the decisive output line, no `--file`. For a defect outside every path: the same form, no `--file`. Never pass `--rule`, and never set a level or a decision: the judge and triage do that.
 
 Done when every failed path and every start failure has exactly one finding.
 
@@ -107,12 +107,12 @@ Write `E2E/verdict.md`, one section per process, one line per path with its resu
 Verdict: FAIL
 
 ## list-todos
-- pass: main (main, proposal.md:7) - list-todos--main.md
-- fail: empty-list (variant, proposal.md:7) - list-todos--empty-list.md
-- pass: unknown-flag (break, proposal.md:7) - list-todos--unknown-flag.md
+- pass: main (main, issue.md:7) - list-todos--main.md
+- fail: empty-list (variant, issue.md:7) - list-todos--empty-list.md
+- pass: unknown-flag (break, issue.md:7) - list-todos--unknown-flag.md
 
 ## Not a user process
-- proposal.md:8 - storage moves into one module; no user sees it
+- issue.md:8 - storage moves into one module; no user sees it
 ```
 
 The first line is `Verdict: SKIPPED` with the reason when step 2 skipped; `Verdict: BLOCKED` when only the environment stopped the run (a taken port, no browser); `Verdict: FAIL` when a path failed or an item did not start; otherwise `Verdict: PASS`. `## Not a user process` holds `- None.` when every line gave a process; a run skipped for a missing `tools.e2e` item has no sections. A rerun replaces the files.

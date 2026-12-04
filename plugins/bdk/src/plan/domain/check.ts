@@ -37,7 +37,7 @@ export interface ProblemDoc {
 export const PROBLEMS: Readonly<Record<Check, ProblemDoc>> = {
   "no-parts": {
     meaning: "The directory holds no part file `NN.md`, so there is no plan to check.",
-    fix: "Check the path: it is `openspec/changes/<change>/plan/parts`. When it is right, run `/bdk:plan <change>` to write the parts.",
+    fix: "Check the path: it is `.bdk/runs/<change>/plan/parts`. When it is right, run `/bdk:plan <change>` to write the parts.",
   },
   name: {
     meaning:

@@ -18,7 +18,6 @@ function rule(stages: string, paths = '["**"]', extra = ""): string {
 }
 
 const BASE: Record<string, string> = {
-  [`${ROOT}/openspec/config.yaml`]: "schema: spec-driven\n",
   [`${ROOT}/.bdk/settings.yaml`]: "languages: [typescript]\n",
   [`${PACK}/README.md`]: "# pack\n",
   [`${PACK}/code-quality/BDK-CQ-1.md`]: rule("execute, review"),

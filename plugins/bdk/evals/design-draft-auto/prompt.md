@@ -1,5 +1,5 @@
 ---
-description: "design-draft under policy.questions: decide-and-record asks nothing and writes the spec delta and design.md, marking each decision taken without the user."
+description: "design-draft under policy.questions: decide-and-record asks nothing and writes the acceptance scenarios and key decisions into the issue body, marking each decision taken without the user."
 tags: [block]
 max_turns: 60
 allowed_tools: [Read, Glob, Grep, Skill, Agent, SendMessage, ToolSearch, Write, Edit, Bash, AskUserQuestion]

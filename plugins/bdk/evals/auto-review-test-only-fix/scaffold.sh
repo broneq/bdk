@@ -53,7 +53,7 @@ cat > "$ROUND/e2e/report-totals--main.md" <<'MD'
 Result: pass
 Process: report-totals
 Path: main (main)
-Proposal: openspec/changes/monthly-report/proposal.md:7 - New command `ledger report <file>` prints the total of each month.
+Proposal: .bdk/runs/monthly-report/issue.md:15 - `ledger report <file>` prints the total of each month, in currency units with two decimals.
 Item: cli (cli)
 
 ## Steps
@@ -69,7 +69,7 @@ cat > "$ROUND/e2e/verdict.md" <<'MD'
 Verdict: PASS
 
 ## report-totals
-- pass: main (main, proposal.md:7) - report-totals--main.md
+- pass: main (main, issue.md:15) - report-totals--main.md
 
 ## Not a user process
 - None.

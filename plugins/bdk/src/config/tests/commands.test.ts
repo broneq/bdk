@@ -5,7 +5,7 @@ import { configGroup } from "../index.ts";
 import { CheckResultSchema } from "../schema/check.ts";
 import { SetResultSchema } from "../schema/set.ts";
 import { ShowResultSchema } from "../schema/show.ts";
-import { LOCAL, memory, OPENSPEC, PROJECT, ROOT } from "./memory.ts";
+import { LOCAL, memory, PROJECT, ROOT } from "./memory.ts";
 
 // `bdk config` through the frame: text, `--json` against each output schema, help, exit codes.
 
@@ -24,7 +24,7 @@ function bdk(files: Record<string, string>, ...argv: string[]) {
   return exit.then((code) => ({ code, stdout, stderr, fs }));
 }
 
-const CONFIGURED = { [PROJECT]: "languages: [typescript]\n", [OPENSPEC]: "" };
+const CONFIGURED = { [PROJECT]: "languages: [typescript]\n" };
 
 describe("bdk config show", () => {
   it("prints one leaf per line with its origin after the layer line", async () => {
