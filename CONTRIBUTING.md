@@ -1,6 +1,17 @@
 # Contributing to BDK
 
-BDK v3 is being rebuilt on `staging/v3`. This guide describes how the repository works, from an issue to a merged pull request. The exact `gh` commands for the board are in the `## SDLC` section of `CLAUDE.md`. Why the repository is laid out and released this way is [ADR-0002](docs/adr/0002-v3-repo-structure-and-release.md).
+BDK v3 is being built on `staging/v3`. This guide is how to develop it: the way of working from an issue to a merged pull request, the repository layout, how to add a skill, an agent or a `bdk` command, and how to test a change. Why the repository is laid out and released this way is [ADR-0002](docs/adr/0002-v3-repo-structure-and-release.md); how the product works is the [Concepts](docs/concepts/) pages.
+
+## Where conventions live
+
+Each convention is written in one place:
+
+- **`CONTRIBUTING.md`** (this file): every convention a contributor follows, human or agent.
+- **`CLAUDE.md`**: what only an agent needs on top: the goal of the v3 line, the current state, the language rule, and the exact `gh` commands and board ids for the steps below (`## SDLC`).
+- **`.claude/rules/`**: a working rule for one area of code, loaded only when an agent edits a file under its `paths:` (`bdk-cli.md` for `plugins/bdk/src/` and its tests). It holds what the agent needs at the code site and points here and to the ADRs for the rest.
+- **ADRs** (`docs/adr/`): why a decision was made. A convention links its ADR instead of repeating the reasoning.
+
+When a test enforces a convention, the convention names the test, and the test's header comment points back here.
 
 ## Way of working
 
@@ -8,21 +19,19 @@ Every piece of work is a GitHub issue, a branch from that issue and one pull req
 
 1. **Issue.** The issue holds the scope: Goal, Scope, Input, Acceptance signal, Open questions and Dependencies (`None.` when there are none), plus a `Budget` section when the work pays for model runs. It goes into the `v3.0` milestone and onto the `BDK v3` board, and each dependency on an open issue is a GitHub "blocked by" relation.
 2. **Branch.** Pick an issue whose blockers are all closed, assign yourself, and create the branch from the issue: `gh issue develop N --base staging/v3 --name v3/<N>-<slug> --checkout`.
-3. **Work.** Code and its tests together; the current state of the product is described by the code, its tests and the Concepts pages. A decision that meets the conditions in ["ADRs"](#adrs) is recorded as an ADR in the same pull request; most work needs none.
+3. **Work.** Code and its tests together (a new skill, agent or `bdk` command as the sections below say); the current state of the product is described by the code, its tests and the Concepts pages. A decision that meets the conditions in ["ADRs"](#adrs) is recorded as an ADR in the same pull request; most work needs none.
 4. **Docs.** A change to what a BDK user sees updates the Guide and Concepts pages in the same pull request and regenerates the Reference ("Updating the docs" below).
 5. **Gates.** `pnpm docs:reference` and every check PR CI runs ("Checks" below).
-6. **Pull request.** One Conventional Commit and one pull request into `staging/v3`. Its body names the issue (`Resolves #N`), the ADR when there is one, and the gates you ran, and holds `Docs-impact: none - <reason>` when no user docs change.
+6. **Pull request.** One Conventional Commit and one pull request into `staging/v3`, merged by rebase once every check is green and no review asks for changes. Its body names the issue (`Resolves #N`), the ADR when there is one, and the gates you ran, and holds `Docs-impact: none - <reason>` when no user docs change.
 7. **After the merge.** Close the issue with `gh issue close N -c "Done in #PR"` (closing keywords fire only on the default branch), or leave it open with a comment on what is left; delete the branch and its worktree.
 
 ## Plugins
 
-Each plugin lives in `plugins/<name>/`: manifest, skills, agents, hooks, `bin/`, CLI source and tests, evals. The directory name is the plugin name, the release-please component and the tag prefix (`bdk--v3.0.0`). Every plugin works alone; plugins never import from each other.
+Each plugin lives in `plugins/<name>/`: manifest, skills, agents, hooks, `bin/`, CLI source and tests, evals. The directory name is the plugin name, the release-please component and the tag prefix (`bdk--v3.0.0`). Every plugin works alone; plugins never import from each other. Node only, no Python. `dist/` is never committed: `pnpm build` makes it locally, and the release job builds the released plugin and writes it to the `release` branch.
 
 A new plugin directory is added in the same PR to `release-please-config.json` (`"plugins/<name>": {"component": "<name>"}`), `.release-please-manifest.json` and `.claude-plugin/marketplace.json` (a `git-subdir` entry on `plugins/<name>` at `ref: release`). `tests/release-components.test.ts` fails on a directory missing from the release config, and `tests/marketplace.test.ts` on an entry whose path or manifest name does not match. `plugin.json` `version` is the only version of a plugin; release-please bumps it.
 
 A plugin's CLI is called as `bin/<cli>`, a shell launcher that resolves its own path and runs `node ../dist/<cli>.mjs`. Hooks call `node "${CLAUDE_PLUGIN_ROOT}/dist/<cli>.mjs"` instead, with the placeholder quoted: `bin/` is not on a hook's `PATH`, and `claude plugin validate --strict` rejects an unquoted `${CLAUDE_PLUGIN_ROOT}`.
-
-How a skill is built (a plain skill with eval cases first; a CLI helper, hook or workflow only for a measured, recorded problem) is [ADR-0003](docs/adr/0003-v3-architecture-skills-first.md) and `CLAUDE.md` ("Building skills (v3)").
 
 A plugin's `.claude-plugin/plugin.json` keeps the layout release-please writes: it is byte-equal to its parsed content as `JSON.stringify(parsed, null, 2)` plus one newline, and `.prettierignore` skips it, so a release PR changes only its `version` line. No plugin holds a `version.txt`: release type `simple` would bump it as a second version. `tests/release-components.test.ts` checks both.
 
@@ -37,6 +46,31 @@ A plugin that lived in its own repository joins with its history and its version
 3. Merge with `--allow-unrelated-histories` and merge the PR with a merge commit, not a squash; push the tags after the branch.
 4. Replace the old repository's README with a pointer to `plugins/<name>/` here, then `gh repo archive` it.
 
+## Adding a skill
+
+A skill is a block: one job, author, verifier, decider or orchestrator, never two at once. An author writes, a verifier checks, an orchestrator only composes blocks; each block runs alone and has its own eval cases ([ADR-0003](docs/adr/0003-v3-architecture-skills-first.md)). Logic lives in skill text; the `bdk` CLI only computes or saves, never decides the order of the work.
+
+1. **Write it with `/skill-creator`**, a new skill or a rewritten one. v2 skills (`main`, tag `v2.7.0`) and the draft skills (`draft/v3-1`) are input to read, not text to copy; read `docs/v3-draft1/` before designing anything new.
+2. **Lay it down** as `plugins/<plugin>/skills/<name>/SKILL.md`, with longer material in files next to it. The frontmatter holds `name` (the directory name) and a `description` that says what the skill does and then when to use it (`Use when ...`; the plain-skill plugins use `Load it when|before ...`, see below). A `bdk` skill also holds `allowed-tools`, as narrow as its commands (["Commands in skills and agents"](#commands-in-skills-and-agents)), and, when it reads the configuration, the `` !`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" config show` `` block at its top, which needs the grant `Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *)` like every other `bdk` call. Examples: `skills/triage/SKILL.md` (a main-thread block) and `skills/verify-plan/SKILL.md` (a block with its own agent and its step 0, ["Adding an agent"](#adding-an-agent)).
+3. **Start as a plain skill with an eval case** (["Evals"](#evals), "Write a case" in the plugin's eval README). A case builds its workspace from a shared fixture in `evals/fixtures/`, each described in its header comment; a `bdk` block that reads the configuration needs a configured project, such as `tiny-ledger-bdk.sh`. A CLI helper, hook or workflow comes only when an eval or a measurement shows a concrete problem; the issue and the PR name that problem.
+4. **Check it.** `pnpm check` runs `skill-check --strict` over every plugin's skills and agents (`tests/skill-check.test.ts`, config `skill-check.config.ts`) and the free load of every eval case (`tests/eval-suites.test.ts`). While writing, `/bdk-skill-kit:skill-check` gives the same findings in the session.
+5. **Measure it.** A `bdk` block is admitted by its with/without run; a plain-skill plugin's skill by its record in `evals/RESULTS.md` (["Evals"](#evals)).
+6. **Document it.** A skill changes what a user sees, so its PR updates the Guide or Concepts pages that describe its flow (a new step, exit or file of a flow; the Guide pages that list commands, such as `docs/guide/workflow.md`), an orchestrator or a block that starts its own agent also its section and diagram in `docs/concepts/orchestrators.md`, and `pnpm docs:reference` adds it to the Reference (["Updating the docs"](#updating-the-docs)).
+7. **Try it** in a separate test project (["Trying a change"](#trying-a-change)), never inside this repository.
+
+In the plain-skill plugins (`bdk-craft`, `bdk-explain`) a skill ships only with an `admitted` row in its plugin's `evals/RESULTS.md`, and its description keeps the `Load it when|before ...` trigger the measurement ran with ([ADR-0025](docs/adr/0025-plain-skills-ship-on-eval-evidence.md)); `skill-check.config.ts` allows that trigger for those plugins only.
+
+## Adding an agent
+
+An agent is a subagent a block starts with the `Agent` tool; the block's skill holds the work, the agent file only who the agent is and what it may touch. A new agent comes with the skill it runs. The caller starts it in the foreground with the prompt `Run the skill bdk:<block> ...`, the agent loads that skill with `Skill`, and a block typed in the main thread starts its own agent first, in a step 0 ([ADR-0023](docs/adr/0023-agent-block-starts-its-own-agent.md), which also names the review agents that preload their skill instead).
+
+1. **The file** `plugins/bdk/agents/<name>.md`: frontmatter `name` (the file name), a `description` that names the skills that start it, its default `model` (the roles table of `docs/concepts/agents.md` shows the defaults of agents of the same role) and its `tools`, as few as the job needs. The body says which skill it runs first, what it may write and what it never does (`agents/verifier.md` is an example). skill-check checks it with the skills.
+2. **A `models` role.** Every agent is a role of the `models` setting, so a team can set its model and effort: add the name to `MODEL_ROLES` and to the `models` description in `plugins/bdk/src/config/domain/settings.ts`.
+3. **The call.** The paragraph of a skill that starts it writes `subagent_type: "bdk:<name>"`, passes `model` and `effort` from `models.<name>`, and names `run_in_background` (["Plugin text conventions"](#plugin-text-conventions)).
+4. **Docs.** In `docs/concepts/agents.md`: its row in the roles table, its name in the lists of `models` roles and of blocks with a step 0 when it has one, and the "Who starts whom" diagram. `pnpm docs:reference` lists it in the agents Reference and as a role in the settings Reference.
+
+`plugins/bdk/tests/agent-models.test.ts` fails on an agent that is not a role, a role that is no agent, and a call that does not pass `models.<name>`; `agent-run-mode.test.ts` on a call that does not name `run_in_background`.
+
 ## The `bdk` CLI
 
 The working rule for CLI code is `.claude/rules/bdk-cli.md`; the decisions behind it are [ADR-0009](docs/adr/0009-cli-vertical-slices.md) (slices) and [ADR-0010](docs/adr/0010-cli-output-contract.md) (output contract).
@@ -48,7 +82,9 @@ The working rule for CLI code is `.claude/rules/bdk-cli.md`; the decisions behin
 - **OpenSpec pin.** A bump of `@fission-ai/openspec` changes `plugins/bdk/package.json`, the version in `/bdk:setup` and the Guide's `install.md` together, and merges only with `plugins/bdk/tests/openspec-schema.test.ts` passing. Why the pin is exact: [ADR-0003](docs/adr/0003-v3-architecture-skills-first.md), "More Information".
 - **Pack rules.** A new rule under `plugins/bdk/rules/` names its measurement in `measured`, pointing at a report row; `plugins/bdk/tests/rule-pack.test.ts` fails otherwise ([ADR-0012](docs/adr/0012-rule-pack-admission-by-measurement.md)).
 
-Plugin text conventions, each held by a test:
+### Plugin text conventions
+
+Each is held by a test:
 
 | Convention | Why | Test |
 |---|---|---|
@@ -62,7 +98,15 @@ Plugin text conventions, each held by a test:
 
 A skill or agent runs every `bdk` and `lavish-axi` call as the whole Bash command, the quoted plugin path and every argument written out: no `cd`, `;`, `&&`, pipe, `echo` or shell variable, and no backtick, `$` or backslash in free text such as `--summary`. Files are read with Read, Grep and Glob, not through Bash. Write the rule into each block's own text; never widen a grant or add a hook to fit a command. A verifier whose command is denied returns the denial, not a verdict. Why: [ADR-0024](docs/adr/0024-commands-alone-under-narrow-grants.md). The eval cases of the review, triage and plan blocks hold the grader `no-denied-call`, and the eval grants stay as narrow as a real session's (`plugins/bdk/evals/README.md`).
 
-## Checks
+## Testing a change
+
+A change is tested in three layers, cheapest first:
+
+1. **Checks** run on every PR and locally with `pnpm check`: tests, lint, types, skill-check, the free load of every eval case, the docs checks. They hold the conventions of this guide.
+2. **Trying a change** by hand: the built plugin in a separate test project, the way a user runs it.
+3. **Evals** measure whether a skill changes the outcome. They run locally only and are paid, so a run needs a question nothing cheaper answers.
+
+### Checks
 
 Node >= 22.18 and pnpm (the version in `package.json` `packageManager`; `corepack enable` provides it).
 
@@ -75,7 +119,7 @@ pnpm exec claude plugin validate plugins/<name> --strict   # the `plugins` job, 
 pnpm --filter @bdk/docs docs:dev                          # docs site with live reload
 ```
 
-Commits follow Conventional Commits; the `commitlint` job checks every commit of a PR, and release-please builds versions and changelogs from them. PRs merge with merge commits, so each commit reaches `main` as written; commitlint checks the commits, not the PR title.
+Commits follow Conventional Commits; the `commitlint` job checks every commit of a PR, and release-please builds versions and changelogs from them. A PR holds one commit and merges by rebase, so the commit reaches `main` as written; commitlint checks the commit, not the PR title. An imported plugin repository is the exception: it merges with a merge commit to keep its history (["Importing a plugin repository"](#importing-a-plugin-repository)).
 
 PR CI runs on Linux and aims at 5 minutes or less. Every job is a required check:
 
@@ -91,20 +135,27 @@ Besides each plugin's own tests, `pnpm test` runs the repository tests in `tests
 
 `pnpm-lock.yaml` is the one generated file a PR may change, so a dependency change goes in a PR of its own.
 
-## Trying a change
+### Trying a change
 
-Build first, then run a plugin from this repository in a separate test project, never in this repository:
+Build first (`dist/` is never committed), then run the plugin from your checkout in a separate test project, never in this repository: a BDK skill run here reads and writes this repository's own files.
 
 ```bash
 pnpm build
-claude --plugin-dir ~/projects/bdk/plugins/<name>
+cd <test-project>
+claude --plugin-dir <path-to-this-checkout>/plugins/<name>
 ```
 
-## Releases
+A shared eval fixture (`plugins/bdk/evals/fixtures/<name>.sh`, run in an empty directory) builds a small project to try a `bdk` skill on. Try the change the way a user would: type the skill, follow what it asks, and read what it writes.
 
-Releases run from `main` only (`.github/workflows/release.yml`). release-please in manifest mode, release type `simple`, opens one release PR per plugin; an `extra-files` updater writes the version into `.claude-plugin/plugin.json`, and tags are `<plugin>--v<version>`. Release PRs and tags are created with a GitHub App token, so they trigger PR CI.
+### Evals
 
-When a release is created, one `publish` job (`scripts/publish-plugin.ts`) handles every released plugin in turn, never as a matrix, and the workflow's `concurrency: release` never cancels a running release. For each plugin it checks out the tag, builds it, copies the plugin without its development files (`src/`, `tests/`, `evals/`, `node_modules/`, `tsconfig*.json`) into a snapshot, checks that `plugin.json` names the tag's plugin and version, runs `claude plugin validate --strict` on it, compares `bin/<cli> --version` with the tag, and replaces only `plugins/<name>/` on the `release` branch in one fast-forward commit. A failed plugin leaves the branch unchanged. A ruleset on `release` lets only that App push and refuses deletion and non-fast-forward pushes.
+Skills are measured with `claude plugin eval`, locally only, because every run is paid. How to run the suite and write a case: [`plugins/bdk/evals/README.md`](plugins/bdk/evals/README.md). PR CI loads every case of every plugin's `evals/` for free, at a cost ceiling of zero, and runs each case's scaffold (`tests/eval-suites.test.ts`); a plugin that adds its first case lists the tools its eval README grants in that test.
+
+- **Admission of a `bdk` block.** A block stays only when its `block` cases, run with and without the plugin, score the with-arm above the without-arm (ADR-0003). The PR that adds or changes the block records the `WITH`, `W/OUT` and `Δ` of the measured run, and the eval README keeps the result next to the case.
+- **Admission of a plain-skill plugin's skill** (`bdk-craft`, `bdk-explain`): the threshold and the record in the plugin's `evals/RESULTS.md` are [ADR-0025](docs/adr/0025-plain-skills-ship-on-eval-evidence.md); `tests/admitted-skills.test.ts` checks the record against `skills/`.
+- **Stage and orchestrator cases.** Every case carries exactly one of the tags `block`, `orchestrator` or `sample`. A block case grades the result (`file_exists`, `regex` or `llm`) and the steps (`tool_used` or `tool_order`); an orchestrator case runs one arm and grades the order of its blocks with `tool_order` and the files it writes with `file_exists` (a `writes-nothing` case grades a trace `regex` instead). `plugins/bdk/tests/evals.test.ts` checks the tags and graders.
+- **No network in a run.** A run has its own `HOME` and no GitHub credential. A case that needs GitHub uses the offline `gh` stand-in `plugins/bdk/evals/fixtures/bin/gh`, which answers issues, pull requests, reviews and the repository from files under `.git/bdk-eval/` of the workspace, and a case that pushes gets a bare remote inside the workspace (`.git/bdk-eval/remote.git`). A new `gh` call a skill makes is added to the stand-in and its tests first.
+- **Paid runs.** An issue that pays for runs has a `Budget` section, and the PR that reports a paid measurement records the total cost and machine time of every paid run, probe, failed and repeated runs included, or names each run whose cost is unknown. The rest of the rules are the eval README's "Before a paid run".
 
 ## Docs site
 
@@ -139,16 +190,6 @@ The site sets one Mermaid layout for every diagram (`docs/.vitepress/theme/merma
 
 A diagram that does not fit is redrawn (top to bottom instead of a long chain, fewer nodes per row, shorter labels), never configured to fit.
 
-## Evals
-
-Skills are measured with `claude plugin eval`, locally only, because every run is paid. How to run the suite and write a case: [`plugins/bdk/evals/README.md`](plugins/bdk/evals/README.md). PR CI loads every case of every plugin's `evals/` for free, at a cost ceiling of zero, and runs each case's scaffold (`tests/eval-suites.test.ts`); a plugin that adds its first case lists the tools its eval README grants in that test.
-
-- **Admission of a `bdk` block.** A block stays only when its `block` cases, run with and without the plugin, score the with-arm above the without-arm (ADR-0003). The PR that adds or changes the block records the `WITH`, `W/OUT` and `Δ` of the measured run, and the eval README keeps the result next to the case.
-- **Admission of a plain-skill plugin's skill** (`bdk-craft`, `bdk-explain`): the threshold and the record in the plugin's `evals/RESULTS.md` are [ADR-0025](docs/adr/0025-plain-skills-ship-on-eval-evidence.md); `tests/admitted-skills.test.ts` checks the record against `skills/`.
-- **Stage and orchestrator cases.** Every case carries exactly one of the tags `block`, `orchestrator` or `sample`. A block case grades the result (`file_exists`, `regex` or `llm`) and the steps (`tool_used` or `tool_order`); an orchestrator case runs one arm and grades the order of its blocks with `tool_order` and the files it writes with `file_exists` (a `writes-nothing` case grades a trace `regex` instead). `plugins/bdk/tests/evals.test.ts` checks the tags and graders.
-- **No network in a run.** A run has its own `HOME` and no GitHub credential. A case that needs GitHub uses the offline `gh` stand-in `plugins/bdk/evals/fixtures/bin/gh`, which answers issues, pull requests, reviews and the repository from files under `.git/bdk-eval/` of the workspace, and a case that pushes gets a bare remote inside the workspace (`.git/bdk-eval/remote.git`). A new `gh` call a skill makes is added to the stand-in and its tests first.
-- **Paid runs.** An issue that pays for runs has a `Budget` section, and the PR that reports a paid measurement records the total cost and machine time of every paid run, probe, failed and repeated runs included, or names each run whose cost is unknown. The rest of the rules are the eval README's "Before a paid run".
-
 ## ADRs
 
 A decision is recorded as an ADR only when it meets all three conditions: it is hard to reverse, it is surprising without context, and it is the result of a real trade-off. Most work needs none. An ADR lives in `docs/adr/`, numbered on from the highest existing one (`NNNN-<slug>.md`, its H1 `# ADR-NNNN: <title>`), with MADR-style sections (Context and Problem Statement, Decision Drivers, Considered Options, Decision Outcome). Its frontmatter:
@@ -174,3 +215,9 @@ measured-by: # optional: the paid eval cases that measure it, plugins/<name>/eva
 - an `enforced-by` path that does not exist or is an eval case;
 - a `measured-by` entry that does not exist or is not an eval case directory;
 - a `{TBD}` placeholder left in any ADR.
+
+## Releases
+
+Releases run from `main` only (`.github/workflows/release.yml`). release-please in manifest mode, release type `simple`, opens one release PR per plugin; an `extra-files` updater writes the version into `.claude-plugin/plugin.json`, and tags are `<plugin>--v<version>`. Release PRs and tags are created with a GitHub App token, so they trigger PR CI.
+
+When a release is created, one `publish` job (`scripts/publish-plugin.ts`) handles every released plugin in turn, never as a matrix, and the workflow's `concurrency: release` never cancels a running release. For each plugin it checks out the tag, builds it, copies the plugin without its development files (`src/`, `tests/`, `evals/`, `node_modules/`, `tsconfig*.json`) into a snapshot, checks that `plugin.json` names the tag's plugin and version, runs `claude plugin validate --strict` on it, compares `bin/<cli> --version` with the tag, and replaces only `plugins/<name>/` on the `release` branch in one fast-forward commit. A failed plugin leaves the branch unchanged. A ruleset on `release` lets only that App push and refuses deletion and non-fast-forward pushes.

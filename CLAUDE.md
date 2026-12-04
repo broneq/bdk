@@ -15,13 +15,7 @@ The first attempt (`draft/v3-1`, milestone `v3.0-draft1`) built a TypeScript ker
 
 ## Building skills (v3)
 
-The v3 architecture is decided in [ADR-0003](docs/adr/0003-v3-architecture-skills-first.md) and the ADRs after it (`docs/adr/`); how the product works is in `docs/concepts/`.
-
-- Logic lives in skills. The `bdk` CLI only helps: it computes or saves a model turn, and it never decides the order of the work or blocks a skill.
-- Always build a skill with `/skill-creator`, new or rewritten. v2 skills (`main`) and draft skills (`draft/v3-1`) are input to read, not text to copy.
-- A new skill starts as a plain skill with an eval case. Add a CLI helper, hook or workflow only when an eval or a measurement shows a concrete problem, and record that problem.
-- One block, one job: an author block writes, a verifier block checks, an orchestrator only composes blocks. Each block runs alone and has its own eval cases.
-- The `bdk` CLI is built as vertical slices, one per command group: [ADR-0009](docs/adr/0009-cli-vertical-slices.md), rule `.claude/rules/bdk-cli.md`, enforced by ESLint (`plugins/bdk/eslint.architecture.ts`).
+The v3 architecture is decided in [ADR-0003](docs/adr/0003-v3-architecture-skills-first.md) and the ADRs after it (`docs/adr/`); how the product works is in `docs/concepts/`. How to add a skill, an agent or a `bdk` command, and the rules they follow (logic lives in skills, the CLI only helps, every skill is built with `/skill-creator` and starts as a plain skill with an eval case, one block one job), is `CONTRIBUTING.md` ("Adding a skill", "Adding an agent", "The `bdk` CLI").
 
 ## Target layout (v3)
 
@@ -33,19 +27,21 @@ plugins/<name>/                  - one plugin per directory: manifest, skills, a
 docs/                            - VitePress site, ADRs, archives
 ```
 
-- Directory name = plugin name = release-please component = tag prefix (`bdk--v3.0.0`).
-- Every plugin works alone; plugins never import from each other.
-- `plugin.json` `version` is the only version of a plugin; release-please bumps it.
-- A new plugin directory is added to `release-please-config.json` (`"plugins/<name>": {"component": "<name>"}`) and `.release-please-manifest.json` in the same PR; `tests/release-components.test.ts` fails otherwise.
-- Node only, no Python. `dist/` is never committed; the release job builds the released plugin and writes it to the `release` branch.
-- Hooks call `node "${CLAUDE_PLUGIN_ROOT}/dist/<cli>.mjs"`; everything else calls `bin/<cli>`.
+Its conventions (names and versions, the release entries of a new plugin, Node only, `dist/`, how hooks and skills call a CLI) are `CONTRIBUTING.md`, "Plugins".
 
 ## Current state
 
-The repository holds five plugins, plus the pnpm workspace and toolchain, PR CI (`.github/workflows/pr.yml`), the release flow (`release.yml`, `scripts/publish-plugin.ts`), `docs/` and `.claude-plugin/marketplace.json`. `plugins/git-identity/` and `plugins/bdk-skill-kit/` were imported from their archived repositories (tags `<name>--v<version>`); `plugins/bdk/` is the `bdk` plugin: manifest, `bin/bdk` and its CLI (#178), one slice per command group under `src/`: `config` (#179), `findings` (#187), `run` (#188), `git` (#186), `plan` (#185), `rules` (#184), `check` (#183), `hooks` (#182, called by `hooks/hooks.json`: `SessionStart` and the `PreToolUse` guard `hooks.subagent-git`), `openspec` (#181), `diagnostics` (#322), and the rule pack `plugins/bdk/rules/` (#184), the skills `skills/setup/` (`/bdk:setup`, #181) and `skills/propose/` (`/bdk:propose`, #197), and the review blocks `skills/review-group/`, `skills/review-integration/`, `skills/judge/` with their agents in `agents/` (#193), and the block `skills/e2e-check/` with its agent `agents/e2e-tester.md` (#194), and the tools `skills/commit/` and `skills/adr/` (#206), and the plan blocks `skills/plan-draft/` and `skills/verify-plan/` with the agent `agents/verifier.md` (#191), and the design blocks `skills/explore/`, `skills/design-draft/` and `skills/verify-design/` with the agent `agents/explorer.md` (#190), and the block `skills/spec-conformance/` on `agents/verifier.md` (#196), and the execute blocks `skills/implement-part/` and `skills/conform-part/` with the agents `agents/implementer.md` and `agents/conformer.md` (#192), and the block `skills/resolve-conflict/` on `agents/implementer.md` (#200), and the orchestrators `skills/design/` (`/bdk:design`, #198), `skills/plan/` (`/bdk:plan`, #199), `skills/execute/` (`/bdk:execute`, with the lead skill `skills/execute-waves/` on `agents/lead.md`, #200), `skills/close/` (`/bdk:close`, #202), `skills/pr-review/` (`/bdk:pr-review`, with the lead skill `skills/pr-review-round/` on `agents/lead.md`, #205; `--verify` and several pull requests per call, #256; `--verify` reviews the commits since the previous review, #280) and `skills/auto-review/` (`/bdk:auto-review`, with the lead skill `skills/review-round/` on `agents/lead.md` and the block `skills/plan-fixes/`, #201), and the autopilot `skills/run/` (`/bdk:run`, #203), and the orchestrator `skills/debug/` (`/bdk:debug`, with the block `skills/diagnose-bug/`, #204), and the block `skills/triage/` (#195), and the block `skills/diagnose-run/` (`/bdk:diagnose-run`) on `agents/analyst.md` (#322), and the block `skills/recon/` on `agents/explorer.md`, which `/bdk:propose` runs on conditional acceptance criteria (#422); `plugins/bdk-craft/` holds craft skills only, each admitted by a with/without eval recorded in its `evals/RESULTS.md` (#207). `plugins/bdk-explain/` holds one skill, `/bdk-explain:explain`, which explains code as an interactive HTML page under `.bdk/tmp/explain/`, admitted the same way and checked by the same test, `tests/admitted-skills.test.ts` (#383). `docs/` holds the user documentation (#268): a Guide (`docs/guide/`), Concepts with the flow diagrams (`docs/concepts/`) and a Reference (`docs/reference/`) generated from the plugin sources by `pnpm docs:reference`, next to the ADRs, styled by the Broniszewski design system (an unchanged copy of its tokens in `docs/.vitepress/theme/design-system/`, see its README). v2 is gone from this line; its source stays in git history and on `main` (tag `v2.7.0`).
+The repository holds five plugins, plus the pnpm workspace and toolchain, PR CI (`.github/workflows/pr.yml`), the release flow (`release.yml`, `scripts/publish-plugin.ts`), `docs/` and `.claude-plugin/marketplace.json`:
+
+- `plugins/bdk/`: the BDK workflow - the `bdk` CLI (`bin/bdk`, one slice per command group under `src/`), the hooks, the rule pack `rules/`, the skills (blocks, orchestrators, the autopilot `/bdk:run` and the tools) and the agents they start.
+- `plugins/bdk-craft/` and `plugins/bdk-explain/`: plain skills, each admitted by a with/without eval recorded in its `evals/RESULTS.md`.
+- `plugins/bdk-skill-kit/` and `plugins/git-identity/`: imported from their archived repositories with their history (tags `<name>--v<version>`).
+- `docs/`: the user documentation (a Guide, Concepts with the flow diagrams, and a Reference generated by `pnpm docs:reference`), next to the ADRs. The Reference lists every skill, agent, hook, command and settings key a plugin ships.
+
+v2 is gone from this line; its source stays in git history and on `main` (tag `v2.7.0`).
 
 - The `bdk` marketplace entry installs `plugins/bdk` from the `release` branch; until the first `bdk--v*` release is published from `main` (#213), installing it fails, and `v2.7.0` stays installable by its tag.
-- v2 tools come back one by one in their own tasks, rebuilt as v3 skills (see "Building skills (v3)").
+- v2 tools come back one by one in their own tasks, rebuilt as v3 skills (`CONTRIBUTING.md`, "Adding a skill").
 
 ## Language
 
