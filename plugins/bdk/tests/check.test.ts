@@ -50,7 +50,14 @@ async function bdk(
     version: "0.0.0",
     nodeVersion: process.versions.node,
     groups: [
-      checkGroup({ files, cwd, home: project, env, git: (at, gitArgs) => git(at, gitArgs) }),
+      checkGroup({
+        files,
+        cwd,
+        home: project,
+        env,
+        pluginRoot: "/plugin",
+        git: (at, gitArgs) => git(at, gitArgs),
+      }),
     ],
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
@@ -177,6 +184,23 @@ describe("bdk check plan and record", () => {
         message: expect.stringContaining("no-such-branch") as unknown,
       },
     });
+  });
+
+  it("plans the built-in ADR check when the ADR directory exists on disk", async () => {
+    settings("tools:\n  lint:\n    - id: eslint\n      command: eslint .\n");
+    const before = await bdk(["check", "plan", RUN, "01", "--json"]);
+    expect(checkPlan.parse(JSON.parse(before.stdout)).checks).toEqual([
+      expect.objectContaining({ tool: "eslint" }),
+    ]);
+    mkdirSync(join(project, "docs", "adr", "global"), { recursive: true });
+    const after = await bdk(["check", "plan", RUN, "02", "--json"]);
+    expect(after).toMatchObject({ code: 0, stderr: "" });
+    expect(
+      checkPlan.parse(JSON.parse(after.stdout)).checks.map((check) => [check.tool, check.command]),
+    ).toEqual([
+      ["eslint", "eslint ."],
+      ["bdk-adr", "/plugin/bin/bdk adr check"],
+    ]);
   });
 
   it("prints the lines to run with the capped Bash timeout and its note", async () => {

@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
 # A project with seven decision records in doc/decisions/, in the adr-tools (Nygard) format;
-# record 4 accepted polling for notifications.
+# record 4 accepted polling for notifications. Configured for BDK with docs.adr.dir doc/decisions
+# and the flat layout; the records have no frontmatter yet.
 set -euo pipefail
-bash "$(dirname "$0")/../fixtures/tiny-ledger.sh"
+bash "$(dirname "$0")/../fixtures/tiny-ledger-bdk.sh"
+cat >> .bdk/settings.yaml <<'YAML'
+docs:
+  adr:
+    dir: doc/decisions
+    layout: flat
+YAML
 mkdir -p doc/decisions
 
 record() {

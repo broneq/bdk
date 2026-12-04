@@ -10,6 +10,7 @@ The CLI computes and saves turns; it never decides the order of the work. Each c
 
 ```mermaid
 flowchart LR
+  adr --> config
   check --> config
   check --> findings
   hooks --> config
@@ -21,17 +22,20 @@ flowchart LR
   openspec
 ```
 
-Which skill calls which command. Every skill that reads the configuration also runs `bdk config show` in its `!` block; `/bdk:commit` and `/bdk:adr` read none. What each command does and its options are in the [CLI reference](/bdk/reference/cli). The main session reaches the read commands through `/bdk:cli`, a thin skill that maps a question to the command and sends work to the stage skill; a test (`scripts/cli-skill.test.ts`) fails when a command is added, renamed or removed without the skill following.
+Which skill calls which command. Every skill that reads the configuration also runs `bdk config show` in its `!` block; `/bdk:commit` reads none. What each command does and its options are in the [CLI reference](/bdk/reference/cli). The main session reaches the read commands through `/bdk:cli`, a thin skill that maps a question to the command and sends work to the stage skill; a test (`scripts/cli-skill.test.ts`) fails when a command is added, renamed or removed without the skill following.
 
 | Command | Called by |
 |---|---|
-| `bdk config show` | every skill but `/bdk:commit` and `/bdk:adr` |
+| `bdk config show` | every skill but `/bdk:commit` |
 | `bdk config check`, `bdk config set` | `/bdk:setup` |
 | `bdk openspec install` | `/bdk:setup` |
 | `bdk run status` | `/bdk:run`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close` |
 | `bdk plan check` | `/bdk:plan`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:plan-fixes`, `/bdk:diagnose-bug`, `/bdk:execute-waves`, `/bdk:repair-wave` |
 | `bdk rules for` | `/bdk:design-draft`, `/bdk:verify-design` (stage `design`); `/bdk:plan-draft`, `/bdk:verify-plan` (stage `plan`); `/bdk:implement-part`, `/bdk:conform-part` (stage `execute`); `/bdk:review-group`, `/bdk:comment-audit`, `/bdk:judge` (stage `review`) |
 | `bdk check plan`, `bdk check record` | `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:execute-waves` (the wave check), `/bdk:review-round`; between the two, the agent runs each printed command line itself |
+| `bdk adr index` | `/bdk:adr`, after it writes or supersedes a record |
+| `bdk adr check` | `bdk check plan`, as the built-in lint item `bdk-adr` when `docs.adr.dir` exists |
+| `bdk adr status`, `bdk adr for` | no skill yet: the stages call them once they keep the ADRs current (#466) |
 | `bdk git groups` | `/bdk:review-round`, `/bdk:pr-review-round`; `/bdk:review-group` and `/bdk:review-integration` for a manual round |
 | `bdk git comments` | `/bdk:comment-audit` |
 | `bdk git scope` | no skill (`bdk git groups` uses the same range logic) |

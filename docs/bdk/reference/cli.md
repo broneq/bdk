@@ -10,6 +10,7 @@ The plugin ships the `bdk` command line; its skills run it. Each block is what t
 Usage: bdk <group> [<verb>] [arguments] [flags]
 
 Command groups:
+  adr          Index, check and update the status of the project's ADRs
   check        Plan the project's test, lint and build commands and record their result
   config       Show, check and set the BDK configuration
   diagnostics  Count a run from the host transcripts: time, tokens, cost share and waste
@@ -28,6 +29,112 @@ Flags:
   --json      Print the result as one JSON document
 
 Run bdk <group> --help for the commands of a group.
+```
+
+## `bdk adr` {#adr}
+
+```text
+Usage: bdk adr <verb> [arguments] [flags]
+
+Index, check and update the status of the project's ADRs
+
+Commands:
+  index   Write the ADR index (docs.adr.index) from the frontmatter of the records
+  check   Check the ADRs: frontmatter, layout, numbering, a stale index, supersession, implemented-by and module directories
+  status  Add a pull request to an accepted ADR's implemented-by, derive its status from the states of its issues and rewrite the index
+  for     Print the ADRs in force that bind a set of paths: those whose governs matches, and those without governs
+
+Flags:
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
+
+Run bdk adr <verb> --help for the arguments and flags of a command.
+```
+
+### `bdk adr index` {#adr-index}
+
+```text
+Usage: bdk adr index [flags]
+
+Write the ADR index (docs.adr.index) from the frontmatter of the records
+
+Flags:
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
+
+Exit codes:
+  0  success
+  1  a record is unreadable and left out of the index; the result names it
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk adr check` {#adr-check}
+
+```text
+Usage: bdk adr check [flags]
+
+Check the ADRs: frontmatter, layout, numbering, a stale index, supersession, implemented-by and module directories
+
+Flags:
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
+
+Exit codes:
+  0  success
+  1  the ADRs have a problem; the result names each
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk adr status` {#adr-status}
+
+```text
+Usage: bdk adr status <adr> [flags]
+
+Add a pull request to an accepted ADR's implemented-by, derive its status from the states of its issues and rewrite the index
+
+Arguments:
+  <adr>  The record: ADR-0007, 0007 or 7
+
+Flags:
+  --pr <value>      The pull request to add to implemented-by
+  --closed <value>  An issue of the record that is closed in the tracker: 12, #12, owner/repo#12 or its URL (repeatable)
+  --open <value>    An issue of the record that is still open in the tracker (repeatable)
+  --help, -h        Show help
+  --version         Print the bdk version
+  --json            Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk adr for` {#adr-for}
+
+```text
+Usage: bdk adr for [flags]
+
+Print the ADRs in force that bind a set of paths: those whose governs matches, and those without governs
+
+Flags:
+  --files <value>  A path the task works on; without any, every ADR in force (repeatable)
+  --help, -h       Show help
+  --version        Print the bdk version
+  --json           Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
 ```
 
 ## `bdk check` {#check}

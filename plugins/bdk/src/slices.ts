@@ -8,6 +8,10 @@ export type Admission = "os-boundary" | "frame" | "three-slices";
 export const SLICES: Readonly<
   Record<string, { readonly imports: readonly string[]; readonly why: string }>
 > = {
+  adr: {
+    imports: ["config"],
+    why: "bdk adr reads docs.adr.* through loadConfig; the module map comes injected from main.ts",
+  },
   check: {
     imports: ["config", "findings"],
     why: "bdk check plan reads tools.* through loadConfig and bdk check record appends red checks through addFinding",

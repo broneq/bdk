@@ -59,7 +59,7 @@ function project(
     [`${ROOT}/${RUN}/state.json`]: "{}",
   });
   const git = fakeGit(answers);
-  const deps = { files, git, cwd: ROOT, home: "/home/me", env };
+  const deps = { files, git, cwd: ROOT, home: "/home/me", env, pluginRoot: "/plugin" };
   return { files, git, deps };
 }
 
@@ -214,6 +214,21 @@ describe("planCheckRun", () => {
     const result = plan(deps, { at: "part", changed: "HEAD" });
     expect(result.checks.map((check) => check.command)).toEqual(["eslint ."]);
     expect(result.skipped).toEqual([{ kind: "test", tool: "unit", reason: "no-files" }]);
+  });
+
+  it("plans the built-in ADR check after the project's lint items when the ADR directory exists", () => {
+    const { deps } = project();
+    deps.files.writeText(`${ROOT}/docs/adr/global/0001-x.md`, "");
+    const result = plan(deps, { kinds: ["lint"] });
+    expect(result.checks.map((check) => [check.tool, check.command])).toEqual([
+      ["eslint", "eslint ."],
+      ["bdk-adr", "/plugin/bin/bdk adr check"],
+    ]);
+  });
+
+  it("plans no built-in ADR check without the ADR directory", () => {
+    const { deps } = project();
+    expect(plan(deps).checks.map((check) => check.tool)).not.toContain("bdk-adr");
   });
 
   it("plans only the kinds asked for", () => {

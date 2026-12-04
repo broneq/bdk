@@ -243,6 +243,8 @@ tracker:
   address: acme/ledger
 ```
 
+With `docs.adr.layout: modules` (the default) system-wide ADRs go into `<docs.adr.dir>/global/` and the ADRs of one module into `<docs.adr.dir>/<module>/`, each directory created with its first record; numbers run across all of them. Every ADR starts with a frontmatter block: `status` (`proposed`, `accepted`, `partially-implemented`, `implemented`, `superseded` or `deprecated`), `date`, and when they apply `supersedes` and `superseded_by` (each naming the other), `governs` (the path globs the decision binds; without it, the whole system), `issues` and `implemented-by`. `bdk adr index` writes the index (`docs.adr.index`) from that frontmatter, so never edit it by hand, and `bdk check plan` adds `bdk adr check` to your lint checks, which fails on a stale index, a supersession that does not name both records, or an `implemented-by` that contradicts the status. `/bdk:adr` writes a record in this shape and runs `bdk adr index` for you.
+
 A Jira or other tracker needs `address` and `instructions`: how an agent reads, creates and edits an issue, comments, sets the status and creates sub-issues, with the tools your project has (a tracker MCP server, a CLI). To switch with `bdk config set`, set `tracker.instructions` and `tracker.address` first, then `tracker.kind`.
 
 ### Run without stopping for decisions
