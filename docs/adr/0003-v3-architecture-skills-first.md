@@ -71,8 +71,8 @@ It is the only combination that keeps the process in text a team can read and ch
 
 ### Implementation Requirements
 
-- [ ] Initialise OpenSpec in this repository and write the BDK schema. (For this repository, [ADR-0005](0005-repository-process-without-openspec.md) replaced this step: the repository process runs without OpenSpec. The product keeps the BDK schema.)
-- [ ] `bdk config` with three layers and `/bdk:setup` (stack detection including `tools.e2e`, permission allow rules, OpenSpec init).
+- [ ] Initialise OpenSpec in this repository and write the BDK schema. (For this repository, [ADR-0005](0005-repository-process-without-openspec.md) replaced this step: the repository process runs without OpenSpec. [ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md) later removed the schema from the product as well.)
+- [ ] `bdk config` with three layers and `/bdk:setup` (stack detection including `tools.e2e`, permission allow rules, OpenSpec init). ([ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md) dropped the OpenSpec init: `/bdk:setup` writes the doc paths and the tracker instead.)
 - [ ] `bdk check run`, `bdk git groups`, `bdk rules for`, `bdk plan check`, `bdk findings`, `bdk run status`.
 - [ ] Each block as a plain skill with its eval cases, then the orchestrators.
 - [ ] Host probes: `!` in skills preloaded with `skills:`, `AskUserQuestion` in a subagent, a background lead in `claude -p`, concurrency of subagents.
@@ -133,4 +133,4 @@ The BDK schema depends on project schemas, an experimental OpenSpec feature (D2-
 - **An exact pin, gated by a test.** `@fission-ai/openspec` is pinned to one version (1.13.2): an exact dev dependency of `plugins/bdk`, the version `/bdk:setup` uses in a user project, and the version the Guide names. `plugins/bdk/tests/openspec-schema.test.ts` runs that version from the workspace dependencies against the shipped schema (schema validation, a new Change, its status, strict validation, archive), so a bump merges only with that test passing. A floating range lost: an OpenSpec release that changes project schemas would break user projects on install.
 - **Plan parts are files, progress is not in the Change.** Skills and the CLI read `plan/parts/NN.md` (frontmatter `id`, `depends-on`, `isolation`, `files`) as plain files, never through OpenSpec, and the schema has no `apply` section: progress is run state in `.bdk/runs/`. So if project schemas break beyond repair, the fallback (the stock `spec-driven` schema and plain part files at the same path) changes only the install and the proposal-to-design instructions, not the plan format or anything downstream.
 
-How a Change is laid out today is in [OpenSpec Changes](../bdk/concepts/openspec-changes.md).
+[ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md) removed OpenSpec and its pin from the product; the rule that plan parts are plain files under `.bdk/runs/` stays. How a Change is laid out today is in [Tracker specs](../bdk/concepts/tracker-specs.md).

@@ -11,7 +11,7 @@ Each stage is a command of its own, and each one ends its turn with a report tha
 ```mermaid
 flowchart TB
   SETUP["/bdk:setup<br/>once per project"] --> PROP["/bdk:propose<br/>R/issue.md: Proposal"]
-  PROP --> DES["/bdk:design<br/>R/issue.md: scenarios,<br/>key decisions"]
+  PROP --> DES["/bdk:design<br/>R/issue.md: scenarios,<br/>key decisions, proposed ADRs"]
   DES --> DG(["design gate<br/>policy.gates.design"])
   DG -.->|"request changes"| DES
   DG -->|"approve: the issue<br/>synced to the tracker"| PLAN["/bdk:plan<br/>R/plan/parts/NN.md"]
@@ -19,11 +19,11 @@ flowchart TB
   EXE --> AR["/bdk:auto-review<br/>rounds and fix passes"]
   AR --> TG(["/bdk:triage per round<br/>policy.gates.review"])
   TG -.->|"fix decisions:<br/>fix pass, next round"| AR
-  TG -->|"no fix left"| CLOSE["/bdk:close<br/>push, PR,<br/>close the issue"]
+  TG -->|"no fix left"| CLOSE["/bdk:close<br/>push, PR, ADR statuses,<br/>close the issue"]
   CLOSE --> PR(["pull request<br/>the user reviews and merges"])
 ```
 
-The spec of a Change is its issue ([tracker specs](./tracker-specs.md)): propose, design and plan work on its local copy and the run files under the git-ignored `.bdk/runs/<change>/`, and write to the tracker only at the design gate and at close, so nothing of the spec is committed. At the design gate a change too large for one pull request can be split into sub-issues, each its own Change with its own pull request. Three more entry points reuse these stages:
+The spec of a Change is its issue ([tracker specs](./tracker-specs.md)): propose, design and plan work on its local copy and the run files under the git-ignored `.bdk/runs/<change>/`, and write to the tracker only at the design gate and at close, so nothing of the spec is committed. What the Change does to the project's ADRs, glossary and module map is proposed at design, accepted at the gate and checked again at close ([living documentation](./living-docs.md)). At the design gate a change too large for one pull request can be split into sub-issues, each its own Change with its own pull request. Three more entry points reuse these stages:
 
 ```mermaid
 flowchart TB

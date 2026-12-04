@@ -11,7 +11,7 @@ Every orchestrator runs in the main thread, starts with a `!` block that runs `b
 ```mermaid
 flowchart TB
   S1["read the state: bdk config show"] --> SX["/bdk:explore-project<br/>Agent bdk:explorer, sonnet"]
-  SX -->|".bdk/runs/setup/project-map.md"| S2["detect the stack, wrappers and the E2E entry<br/>from the map, manifests and scripts"]
+  SX -->|".bdk/runs/setup/project-map.md"| S2["detect the stack, wrappers, the E2E entry,<br/>doc paths and the tracker<br/>from the map, files and git remote"]
   S2 --> S3(["ask only open questions<br/>AskUserQuestion, at most 4"])
   S3 --> S4["write .bdk/settings.yaml"]
   S4 --> S5["bdk config check until exit 0"]
