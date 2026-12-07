@@ -88,11 +88,11 @@ Fixes a reported bug end to end - diagnose-bug reproduces it on the product and 
 
 ## `/bdk:design` {#design}
 
-`/bdk:design [change-name]`
+`/bdk:design [change-name] [revision request]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
+Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
 
 ## `/bdk:design-draft` {#design-draft}
 

@@ -24,7 +24,15 @@ Read `issue.md`. If it is wrong, say what to change, or edit it yourself.
 
 Three blocks run in turn: `/bdk:explore` maps the code the Change touches, `/bdk:design-draft` writes the `## Acceptance scenarios` and `## Key decisions` of `issue.md` (it asks you about decisions the code and the proposal do not settle), and `/bdk:verify-design` checks them against the proposal and the code on the `bdk:verifier` agent. A failing check sends the draft back, at most `policy.budgets.verifier` times (3).
 
-Then the **design gate**: BDK asks you to approve the design, naming the files to read. Approve, or ask for changes and the draft runs again with your request. With `policy.gates.design: auto` the gate approves by itself, unless the scope changed. When a criterion or the intent changed since propose, BDK first opens the **intent page** `.bdk/runs/<change>/design/intent.html` in your browser: the intent with every changed word struck, a card per change with why and the options weighed, every criterion before and after, and the flow before and after. It asks you to approve, under `manual` and `auto` alike. This is the one gate before the build: the plan has no gate of its own, its verifier checks it. On approval BDK writes the approved spec to the issue, with a comment summing up the gate. A change too large for one pull request may come with a proposal to split it into sub-issues; approve it, and each sub-issue becomes a Change of its own, `<change>-<key>`, that starts at the plan (`/bdk:plan add-csv-export-<key>`) and gets its own pull request ([sub-issues](/bdk/concepts/tracker-specs#sub-issues)).
+To shape a draft before it is checked, add what you want changed:
+
+```text
+/bdk:design add-csv-export quote every label, not only those with a comma
+```
+
+A call with such a revision request runs only `/bdk:design-draft` and tells you what it changed; no check runs, so revising costs no verifier pass. Revise as often as you like, then run `/bdk:design add-csv-export` alone: that call checks the revised design once and asks for the gate.
+
+Then the **design gate**: BDK asks you to approve the design, naming the files to read. Approve, or ask for changes: the draft runs again with your request, and BDK asks whether to revise more or to ask for the gate; only then the check runs again, once for all the revisions. With `policy.gates.design: auto` the gate approves by itself, unless the scope changed. When a criterion or the intent changed since propose, BDK first opens the **intent page** `.bdk/runs/<change>/design/intent.html` in your browser: the intent with every changed word struck, a card per change with why and the options weighed, every criterion before and after, and the flow before and after. It asks you to approve, under `manual` and `auto` alike. This is the one gate before the build: the plan has no gate of its own, its verifier checks it. On approval BDK writes the approved spec to the issue, with a comment summing up the gate. A change too large for one pull request may come with a proposal to split it into sub-issues; approve it, and each sub-issue becomes a Change of its own, `<change>-<key>`, that starts at the plan (`/bdk:plan add-csv-export-<key>`) and gets its own pull request ([sub-issues](/bdk/concepts/tracker-specs#sub-issues)).
 
 ## Plan
 

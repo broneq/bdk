@@ -1,7 +1,7 @@
 ---
 name: design
-description: 'Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.'
-argument-hint: "[change-name]"
+description: 'Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.'
+argument-hint: "[change-name] [revision request]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Read Glob Grep Write Edit Agent SendMessage ToolSearch AskUserQuestion
 ---
 
@@ -37,9 +37,9 @@ Before each block, tell the user in one line which block runs and which file it 
 
 When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: run no block, write nothing, and reply with that line. Otherwise note `policy.gates.design` (`manual` when absent), `policy.questions` (`stop` when absent), `policy.budgets.verifier` (3 when absent), `tracker.kind` and `tracker.instructions`.
 
-The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to design, and stop. When `.bdk/runs/<change>/issue.md` is missing or has no `## Proposal` heading, stop: run no block and name `/bdk:propose` as the stage to run first.
+The first word of the arguments names the Change when `.bdk/runs/<word>/` exists; the rest, when there is any, is a **revision request**: what the user wants changed in the design. Without a Change name, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to design, and stop. When `.bdk/runs/<change>/issue.md` is missing or has no `## Proposal` heading, stop: run no block and name `/bdk:propose` as the stage to run first.
 
-Done when you hold the Change name, the gate setting and the budget.
+Done when you hold the Change name, the revision request if any, the gate setting and the budget.
 
 ## 2. Find where to start
 
@@ -61,7 +61,9 @@ A step whose current file exists never runs again; a stale one runs again.
 - Each AC change it marks `not logged` was made outside BDK, a grilling session for one, and is never taken silently. When the user's message already says to keep that edit, that is the answer: record it as Keep below, and ask nothing. Otherwise, with `AskUserQuestion` available and `policy.questions` not `decide-and-record`, ask once: one call, header `AC changed`, one question per AC (at most four per call), naming its id, the text before and after, and that only the user changes an AC. Options: `Keep the edit` and `Restore the synced text`. Keep: append an entry to `.bdk/runs/<change>/scope-log.md` with Edit, the next `SL-<n>`, as design-draft writes one (`- Stage: design`, `- Date:`, `- AC:`, `- Before:`, `- After:`, `- Why: edited in issue.md outside BDK`, `- Options: keep the edit; restore the synced text`, then `- Answers: SL-<m>` when an open entry names that AC, and `- By: user`). Restore: put the `before` line back in `issue.md` with Edit, then run `bdk run status --change <change>` again and take the row again. Otherwise (`decide-and-record`, or no `AskUserQuestion`): append the same entry with `- By: needs-user` and the edit under `After:`, unless an open entry (`By: needs-user` with no later `Answers: SL-<n>`) names that AC already; then stop as `Needs user` in step 3 says.
 - Format problems: with a draft (`## Key decisions`), run **design-draft** with `<change> Fix the format of issue.md: <each problem, as printed>` and run the check again; without one, design-draft writes the sections next. When problems stay, stop: run no verifier, write no gate file, and quote them.
 
-Done when you know the row and the check passes, or you stopped.
+**A revision request** skips the table: the user is still shaping the design, and a verifier pass per revision is paid for nothing (ADR-0032). Without a draft, run step 3 with the request as design-draft's arguments (`<change> <revision request>`); with one, run **design-draft** with `<change> <revision request>` and answer its rounds as step 3 says. Then go to step 7: run no verifier and write no gate file, even when the last report passed. The design is verified once, when a call without a revision asks for the gate: that call finds the edited `issue.md` and the stale report, so row 4 verifies it.
+
+Done when you know the row and the check passes, or you revised, or you stopped.
 
 ## 3. Map and draft
 
@@ -100,7 +102,7 @@ Without a scope change to show:
 - `policy.gates.design: auto`: approve without asking.
 - `manual`: end your turn on exactly one question: one `AskUserQuestion` call, header `Design gate`, and no reply text after it. Put everything the user needs into the question text, not into a reply before it: approve the design of `<change>`? Name `issue.md` with its scenarios and key decisions, the passing report, the decisions taken without the user, the scope changes (and the intent page when there is one to show), each deviation, the living-documentation changes (each proposed ADR with its file, each module-map and glossary change), that approving writes the issue to the tracker and accepts the proposed ADRs, and, when `design/split.json` exists, the sub-issues it creates (key and title each). Options: `Approve` (recommended) and `Request changes` (the user says what to change in a note or in "Other").
   - Approve: approved.
-  - Request changes (also "keep it one change" against a split, or "drop ADR-0012" against a proposed ADR, which design-draft deletes with `bdk adr reject`): run **design-draft** with `<change> <the requested change>`, then go back to step 4, verify step, within the same budget; after a pass, ask again.
+  - Request changes (also "keep it one change" against a split, or "drop ADR-0012" against a proposed ADR, which design-draft deletes with `bdk adr reject`): run **design-draft** with `<change> <the requested change>`. Then ask one `AskUserQuestion`, header `Design revised`, naming the scenarios and decisions the revision changed, with the options `Ask for the gate` (recommended: go back to step 4, verify step, within the same budget, and after a pass ask the gate again) and `Request more changes` (the user says what; revise again the same way). Each revision runs no verifier; the one pass runs when the user asks for the gate.
   - When `AskUserQuestion` is not available: name the same files, decisions, scope changes, page and deviations in your reply, say that the gate file is written once the user approves, then end the reply with exactly one line, `Approve the design of <change>? Reply "approve", or say what to change.`, with nothing after it, and end your turn without writing the gate file. When the user approves in the conversation, go on with step 6 then.
 
 Done when the design is approved, or you asked for approval and ended your turn.
@@ -130,7 +132,7 @@ The file is this frontmatter and nothing else; `bdk run status` reads it and sto
 
 ## 7. Report
 
-Reply in a few lines:
+Reply in a few lines. After a revision request, only: the scenarios and key decisions it changed (by heading), each scope-log entry and question round, and that `/bdk:design <change>` with another request revises again, while `/bdk:design <change>` alone verifies the design and asks for the gate. Otherwise:
 
 - the files written in this run (`explore/design.md`, `issue.md`, each `verify-N.md`, `intent.html`, `gate.md`);
 - the last verdict and the verifier passes used of the budget;
