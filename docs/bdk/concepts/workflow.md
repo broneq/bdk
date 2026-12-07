@@ -73,9 +73,9 @@ flowchart TB
   UNF -->|"no"| BUILD["build the queue<br/>bdk tracker,<br/>blocked-by<br/>write run.json"]
   BUILD --> NEXT
   NEXT{{"next Change<br/>not done?"}}
-  NEXT -->|"none left"| FINAL["final report:<br/>PRs, decisions,<br/>needs-user Changes"]
+  NEXT -->|"none left"| FINAL["final report:<br/>PRs, decisions,<br/>needs-user<br/>Changes"]
   NEXT -->|"its branch<br/>exists"| CLEAN
-  NEXT -->|"no branch"| BLK{{"blockers in<br/>the queue merged?"}}
+  NEXT -->|"no branch"| BLK{{"queue blockers<br/>merged?"}}
   BLK -->|"no"| WAIT["the Change waits"] --> NEXT
   BLK -->|"yes"| CLEAN{{"on its branch,<br/>or a clean tree?"}}
   CLEAN -->|"no"| STOP3["stop: name the<br/>uncommitted files"]

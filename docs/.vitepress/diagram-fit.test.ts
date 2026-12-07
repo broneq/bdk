@@ -17,6 +17,8 @@ function diagram(changes: Partial<DrawnDiagram> = {}): DrawnDiagram {
     overflow: 0,
     labels: [],
     blockTexts: [],
+    endSteps: [],
+    coveredEdges: [],
     ...changes,
   };
 }
@@ -149,6 +151,27 @@ describe("blockLabelLines", () => {
       "[blocked,",
       "questions: stop]",
       "[batches of execution.max-parallel]",
+    ]);
+  });
+});
+
+describe("diagramProblems: edges", () => {
+  it("passes an elbow into a node off to the side", () => {
+    const endSteps = [{ edge: "L_A_B_0", step: 175 }];
+    expect(diagramProblems(page, [flowchart], [diagram({ endSteps })])).toEqual([]);
+  });
+
+  it("names an edge that jogs just before its arrowhead", () => {
+    const endSteps = [{ edge: "blocked", step: 27.6 }];
+    expect(diagramProblems(page, [flowchart], [diagram({ endSteps })])).toEqual([
+      'docs/bdk/concepts/x.md:3: edge "blocked" steps 28 px sideways just before its arrowhead',
+    ]);
+  });
+
+  it("names a label drawn over a different edge", () => {
+    const coveredEdges = [{ label: "fix decisions: fix pass, next round", edge: "L_AR_TG_0" }];
+    expect(diagramProblems(page, [flowchart], [diagram({ coveredEdges })])).toEqual([
+      'docs/bdk/concepts/x.md:3: label "fix decisions: fix pass, next round" covers the edge "L_AR_TG_0"',
     ]);
   });
 });

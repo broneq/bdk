@@ -1,5 +1,6 @@
 import { useData } from "vitepress";
 import { defineComponent, h, nextTick, onMounted, ref, useId, watch } from "vue";
+import { straightenEdgeEnds } from "./edge-ends.ts";
 import { backSequenceLabels } from "./label-backing.ts";
 
 // A diagram shrinks to the page width, but not below this share of its own width: text stays
@@ -96,6 +97,12 @@ export default defineComponent({
           // mermaid blocks test keeps those lines short and the width the same for every page.
           // Edge labels ignore this width; `brand.css` lifts their 200 px cap.
           flowchart: { wrappingWidth: 10000 },
+          // Mermaid lays flowcharts out with ELK. Its default node placement (Brandes-Koepf,
+          // balanced) puts a node and the label of the edge into it off each other's line, so
+          // edges jog before their arrowheads, and a label of one edge of a two-way pair lands
+          // on the other edge. Unaligned placement draws those edges straight; measured on
+          // every flowchart of the site in #497, it keeps every diagram within the column.
+          elk: { nodePlacementAlignment: "NONE" },
           // Sequence wrapping cuts a word wider than its box into pieces with a hyphen of its
           // own (`/bdk:pr-rev-` / `iew`); off, a text breaks only at <br/>. The tighter layout
           // (Mermaid's defaults: 150 px boxes, 50 px gaps and side margins) lets a diagram of
@@ -128,6 +135,11 @@ export default defineComponent({
             // would run through them; measured in the DOM, so only once the SVG is in it.
             if (drawing.getAttribute("aria-roledescription") === "sequence") {
               backSequenceLabels(drawing);
+            }
+            // ELK spreads the edges into one node over its side and bends each to its spot
+            // just before the arrowhead; measured too, so also only once the SVG is in the DOM.
+            if (drawing.getAttribute("aria-roledescription") === "flowchart-v2") {
+              straightenEdgeEnds(drawing);
             }
           }
         }

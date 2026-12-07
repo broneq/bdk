@@ -16,6 +16,12 @@ export const DESKTOP_WIDTH = 1280;
 /** A diagram drawn smaller than this share of its own size shows 14 px labels below 11 px. */
 export const MIN_SCALE = 0.8;
 
+/**
+ * A flowchart edge that bends sideways less than this, within its last 30 px, jogs before its
+ * arrowhead; a wider bend there is an elbow from a node off to the side.
+ */
+export const MAX_END_STEP = 40;
+
 /** How long a page's diagrams may take to draw before the check measures them as they are. */
 const DRAW_TIMEOUT = 30_000;
 
@@ -38,6 +44,21 @@ export interface DrawnBlockText {
   readonly overflow: number;
 }
 
+/** A flowchart edge that steps sideways just before its arrowhead. */
+export interface DrawnEndStep {
+  /** The edge: its label, or Mermaid's id (`L_<from>_<to>_<n>`) when it has none. */
+  readonly edge: string;
+  /** How far it steps, in the diagram's own pixels. */
+  readonly step: number;
+}
+
+/** A flowchart edge label drawn over a different edge. */
+export interface DrawnCoveredEdge {
+  readonly label: string;
+  /** The edge it covers, named like `DrawnEndStep.edge`. */
+  readonly edge: string;
+}
+
 /** One diagram frame as the browser shows it. */
 export interface DrawnDiagram {
   /** Width of the diagram's own coordinate system (the SVG viewBox); 0 when it is not drawn. */
@@ -50,6 +71,10 @@ export interface DrawnDiagram {
   readonly labels: readonly DrawnLabel[];
   /** Each drawn line of each sequence block label. */
   readonly blockTexts: readonly DrawnBlockText[];
+  /** Each flowchart edge that steps sideways just before its arrowhead. */
+  readonly endSteps: readonly DrawnEndStep[];
+  /** Each flowchart edge label drawn over a different edge. */
+  readonly coveredEdges: readonly DrawnCoveredEdge[];
   /** The Mermaid error the frame shows instead of a diagram. */
   readonly error?: string;
 }
@@ -104,7 +129,11 @@ export function diagramProblems(
     if (!(Number.isFinite(diagram.naturalWidth) && diagram.naturalWidth > 0)) {
       return [`${at}: not laid out, so its fit cannot be measured`];
     }
-    return [...fitProblems(at, diagram), ...labelProblems(at, block.code, diagram)];
+    return [
+      ...fitProblems(at, diagram),
+      ...labelProblems(at, block.code, diagram),
+      ...edgeProblems(at, diagram),
+    ];
   });
 }
 
@@ -159,6 +188,21 @@ function labelProblems(at: string, code: string, diagram: DrawnDiagram): string[
     );
   }
   return found;
+}
+
+/** Flowchart edges that jog before their arrowheads, and labels that hide another edge. */
+function edgeProblems(at: string, diagram: DrawnDiagram): string[] {
+  return [
+    ...diagram.endSteps
+      .filter(({ step }) => step < MAX_END_STEP)
+      .map(
+        ({ edge, step }) =>
+          `${at}: edge "${edge}" steps ${String(Math.round(step))} px sideways just before its arrowhead`,
+      ),
+    ...diagram.coveredEdges.map(
+      ({ label, edge }) => `${at}: label "${label}" covers the edge "${edge}"`,
+    ),
+  ];
 }
 
 /** The source block label, in brackets, that a line Mermaid broke out of it is part of. */
@@ -279,6 +323,95 @@ function measureDiagrams(frames: Element[]): DrawnDiagram[] {
     });
   }
 
+  /**
+   * The corners of an edge path of lines and rounded corners (`M`, `L`, a `Q` per corner), or
+   * none for any other path.
+   */
+  function corners(d: string): DOMPoint[] {
+    const points: DOMPoint[] = [];
+    for (const command of d.match(/[A-Za-z][^A-Za-z]*/g) ?? []) {
+      const numbers = (command.slice(1).match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number);
+      const [x, y] = numbers;
+      if (!"MLQ".includes(command[0] ?? "") || x === undefined || y === undefined) return [];
+      points.push(new DOMPoint(x, y));
+    }
+    const distinct = points.filter((point, index) => {
+      const before = points[index - 1];
+      return !before || Math.hypot(point.x - before.x, point.y - before.y) > 0.5;
+    });
+    return distinct.filter((point, index) => {
+      const a = distinct[index - 1];
+      const b = distinct[index + 1];
+      return (
+        !a ||
+        !b ||
+        Math.abs((point.x - a.x) * (b.y - point.y) - (point.y - a.y) * (b.x - point.x)) > 1
+      );
+    });
+  }
+
+  /** An element's text on one line, a space where its author broke it. */
+  function oneLine(element: Element): string {
+    const copy = element.cloneNode(true) as Element;
+    for (const lineBreak of copy.querySelectorAll("br")) {
+      lineBreak.replaceWith(" ");
+    }
+    return copy.textContent.replace(/\s+/g, " ").trim();
+  }
+
+  /** An edge's name in a finding: its label, or Mermaid's id. */
+  function edgeName(svg: SVGSVGElement, id: string): string {
+    const label = svg.querySelector(`g.edgeLabel [data-id="${CSS.escape(id)}"]`);
+    const text = label ? oneLine(label) : "";
+    return text === "" ? id : text;
+  }
+
+  /** Each edge whose last run, 30 px or shorter, follows a sideways step: a Z, not a U-turn. */
+  function endSteps(svg: SVGSVGElement): DrawnEndStep[] {
+    return [...svg.querySelectorAll<SVGPathElement>("path.flowchart-link")].flatMap((edge) => {
+      const [a, b, c, end] = corners(edge.getAttribute("d") ?? "").slice(-4);
+      if (!a || !b || !c || !end) return [];
+      const vertical = Math.abs(end.x - c.x) <= 0.5 && Math.abs(b.x - a.x) <= 0.5;
+      const horizontal = Math.abs(end.y - c.y) <= 0.5 && Math.abs(b.y - a.y) <= 0.5;
+      const lastRun = Math.hypot(end.x - c.x, end.y - c.y);
+      const sameWay = vertical
+        ? Math.sign(b.y - a.y) === Math.sign(end.y - c.y)
+        : Math.sign(b.x - a.x) === Math.sign(end.x - c.x);
+      const step = vertical ? Math.abs(c.x - b.x) : Math.abs(c.y - b.y);
+      if (!(vertical || horizontal) || !sameWay || lastRun > 30 || step <= 0.5) return [];
+      return [{ edge: edgeName(svg, edge.dataset.id ?? edge.id), step }];
+    });
+  }
+
+  /** Each edge label whose box a different edge runs through, sampled every 2 px. */
+  function coveredEdges(svg: SVGSVGElement): DrawnCoveredEdge[] {
+    const edges = [...svg.querySelectorAll<SVGPathElement>("path.flowchart-link")];
+    return [...svg.querySelectorAll("g.edgeLabel")].flatMap((label) => {
+      const text = oneLine(label);
+      const own = label.querySelector<HTMLElement>("[data-id]")?.dataset.id;
+      const box = label.getBoundingClientRect();
+      if (!text || box.width === 0) return [];
+      return edges
+        .filter((edge) => (edge.dataset.id ?? "") !== own)
+        .filter((edge) => {
+          const matrix = edge.getScreenCTM();
+          if (!matrix) return false;
+          let inside = 0;
+          for (let at = 0; at < edge.getTotalLength(); at += 2) {
+            const point = edge.getPointAtLength(at).matrixTransform(matrix);
+            const within =
+              point.x > box.left + 1 &&
+              point.x < box.right - 1 &&
+              point.y > box.top + 1 &&
+              point.y < box.bottom - 1;
+            if (within) inside += 1;
+          }
+          return inside > 2;
+        })
+        .map((edge) => ({ label: text, edge: edgeName(svg, edge.dataset.id ?? edge.id) }));
+    });
+  }
+
   return frames.map((frame) => {
     const error = frame
       .querySelector(".mermaid-error")
@@ -294,6 +427,8 @@ function measureDiagrams(frames: Element[]): DrawnDiagram[] {
         overflow: 0,
         labels: [],
         blockTexts: [],
+        endSteps: [],
+        coveredEdges: [],
         ...(error === undefined ? {} : { error }),
       };
     }
@@ -307,6 +442,8 @@ function measureDiagrams(frames: Element[]): DrawnDiagram[] {
         .filter((label) => label.textContent.trim())
         .map((label) => ({ text: labelText(label), lines: lineCount(label) })),
       blockTexts: naturalWidth > 0 ? blockTexts(svg, drawnWidth / naturalWidth) : [],
+      endSteps: endSteps(svg),
+      coveredEdges: coveredEdges(svg),
     };
   });
 }
