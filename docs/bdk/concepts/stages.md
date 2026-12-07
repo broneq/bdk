@@ -29,6 +29,8 @@ The design is where the product's shape and the architecture are settled: where 
 
 The scenarios it writes describe behaviour only, in WHEN / THEN form that can run against the product. They become the acceptance criteria of everything after. A Change with no behaviour to test (a refactor, tooling, docs) says `None.` under `## Acceptance scenarios` and names, in a `### Acceptance` section that ends `## Key decisions`, the decision that meets each AC. At the gate the issue body goes back to the tracker; a change too large for one pull request can be split there into sub-issues, each with its own scenarios and pull request ([sub-issues](./tracker-specs.md#sub-issues)).
 
+Before the first verifier pass, `bdk tracker check` reads `issue.md` without a model: a broken body format goes back to the designer, and an AC edited outside BDK since the last sync is put to you once, keep or restore, never taken silently ([checking the body](./tracker-specs.md#checking-the-body)).
+
 A design fails verification for: an AC dropped, narrowed or reinterpreted without a scope-log entry `By: user` (a `Decided without the user:` line does not excuse it; an AC kept for one option only, such as a rule that holds under the default format and not under one the design adds, counts as narrowed), a false claim about the code, an AC with no scenario or decision that answers it, or one the design contradicts, a scenario that cannot run, an ignored failure path, a decision against the proposal, a broken design rule you did not agree to depart from.
 
 ## Plan

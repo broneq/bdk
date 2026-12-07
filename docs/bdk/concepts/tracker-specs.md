@@ -69,6 +69,15 @@ Plan parts and exploration notes stay in `.bdk/runs/<id>/`, never in the issue.
 
 With another tracker, the agent keeps the body in `issue.md` the same way and writes no `issue.json`.
 
+## Checking the body
+
+`issue.md` is a plain file: you, an editor or another tool (a grilling session, for one) can change it between two stages. Before the design stage starts a verifier, `bdk tracker check --run <id>` reads it without a model or a tracker call ([ADR-0031](../../adr/0031-stages-check-input-contracts-and-stale-by-input-hash.md)) and answers no (exit 1) for:
+
+- **A broken format**: no `## Proposal`, a level-2 heading twice or out of order, a bullet of `### Acceptance` without its `AC-<n>` id or an id twice, `## Acceptance scenarios` with no `###` scenario that does not say `None.` or `Split into sub-issues.`, a scenario named twice, one without a `WHEN` or a `THEN`, or with its `THEN` before its `WHEN`. The design fixes it before the paid check.
+- **An AC changed outside BDK**: an `AC-<n>` whose text differs from the body of `issue.json`, the body last synced to the tracker, with no scope-log entry `By: user` after the one the last gate approved (`scope_log` of `design/gate.md`). Only you change an AC, so the design stage asks you once whether to keep the edit or restore the synced text, and records a kept edit as a scope-log entry `By: user`. When it cannot ask (`policy.questions: decide-and-record`, or no way to ask), it records the entry `By: needs-user` and stops, as for any AC question.
+
+With another tracker there is no `issue.json`, and the check covers the format only.
+
 ## Calls a run makes
 
 ```mermaid

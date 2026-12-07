@@ -3,6 +3,7 @@
 // Other trackers are used as `tracker.instructions` say, without this group (ADR-0028).
 
 import type { Group } from "../shared/cli/index.ts";
+import { checkCommand } from "./commands/check.ts";
 import { createCommand } from "./commands/create.ts";
 import { fetchCommand } from "./commands/fetch.ts";
 import { splitCommand } from "./commands/split.ts";
@@ -23,6 +24,7 @@ export function trackerGroup(deps: TrackerDeps): Group {
       syncCommand(deps),
       splitCommand(deps),
       statesCommand(deps),
+      checkCommand(deps),
     ],
   };
 }

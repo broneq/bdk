@@ -9,6 +9,7 @@ import { files } from "../src/shared/fs/index.ts";
 import { gh } from "../src/shared/gh/index.ts";
 import { git } from "../src/shared/git/index.ts";
 import { trackerGroup } from "../src/tracker/index.ts";
+import { checkResult } from "../src/tracker/schema/check.ts";
 import { fetchResult } from "../src/tracker/schema/fetch.ts";
 import { splitResult } from "../src/tracker/schema/split.ts";
 import { statesResult } from "../src/tracker/schema/states.ts";
@@ -506,6 +507,98 @@ describe("bdk tracker states", () => {
     expect(await fails(["tracker", "states", "--issue", "acme"])).toEqual({
       code: 2,
       error: "usage/invalid-argument: acme is not an issue reference",
+    });
+  });
+});
+
+describe("bdk tracker check", () => {
+  const SPEC = [
+    "## Proposal",
+    "Export the ledger as CSV.",
+    "",
+    "### Acceptance",
+    "- AC-1 The export holds every entry.",
+    "",
+    "## Acceptance scenarios",
+    "None.",
+    "",
+  ].join("\n");
+  const changed = SPEC.replace("every entry", "every entry and its currency");
+
+  function synced(body: string): void {
+    write(
+      `${RUN}/issue.json`,
+      JSON.stringify({
+        version: 1,
+        tracker: "github",
+        id: "I_7",
+        ref: `${REPO}#7`,
+        url: `https://github.com/${REPO}/issues/7`,
+        title: "Export",
+        state: "open",
+        body,
+        parent: null,
+        subIssues: [],
+        blockedBy: [],
+        comments: [],
+      }),
+    );
+  }
+
+  it("passes a body in the format with no AC changed", async () => {
+    write(`${RUN}/issue.md`, SPEC);
+    synced(SPEC);
+    expect(checkResult.parse(await ok(["tracker", "check", "--run", "v3-7-export"]))).toEqual({
+      file: `${RUN}/issue.md`,
+      ok: true,
+      problems: [],
+      acChanges: [],
+    });
+  });
+
+  it("answers no for an AC changed without a scope-log entry after the last gate", async () => {
+    write(`${RUN}/issue.md`, changed);
+    synced(SPEC);
+    write(
+      `${RUN}/scope-log.md`,
+      "# Scope log\n\n## SL-1\n- AC: AC-1\n- By: user\n\n## SL-2\n- AC: AC-1\n- By: needs-user\n",
+    );
+    write(`${RUN}/design/gate.md`, "---\nscope_log: SL-1\n---\n");
+    const result = await bdk(["tracker", "check", "--run", "v3-7-export"]);
+    expect(result.code).toBe(1);
+    expect(checkResult.parse(result.json).acChanges).toEqual([
+      {
+        id: "AC-1",
+        before: "AC-1 The export holds every entry.",
+        after: "AC-1 The export holds every entry and its currency.",
+        logged: false,
+      },
+    ]);
+  });
+
+  it("passes the change once a later scope-log entry names the AC", async () => {
+    write(`${RUN}/issue.md`, changed);
+    synced(SPEC);
+    write(`${RUN}/scope-log.md`, "## SL-1\n- AC: AC-1\n\n## SL-2\n- AC: AC-1\n- By: user\n");
+    write(`${RUN}/design/gate.md`, "---\nscope_log: SL-1\n---\n");
+    const result = checkResult.parse(await ok(["tracker", "check", "--run", "v3-7-export"]));
+    expect(result.ok).toBe(true);
+    expect(result.acChanges.map((change) => change.logged)).toEqual([true]);
+  });
+
+  it("checks the format alone without issue.json, and answers no on a problem", async () => {
+    write(`${RUN}/issue.md`, "## Idea\nLater.\n");
+    const result = await bdk(["tracker", "check", "--run", "v3-7-export"]);
+    expect(result.code).toBe(1);
+    expect(checkResult.parse(result.json).problems).toEqual([
+      { where: "issue.md", message: "no ## Proposal heading" },
+    ]);
+  });
+
+  it("needs the local copy", async () => {
+    expect(await fails(["tracker", "check", "--run", "v3-7-export"])).toEqual({
+      code: 3,
+      error: `env/no-local-copy: no local copy of the issue: ${RUN}/issue.md is missing`,
     });
   });
 });
