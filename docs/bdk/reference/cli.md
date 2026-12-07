@@ -917,6 +917,7 @@ Commands:
   sync    Write a stage boundary to the change's issue: the edited body, a comment and the state, in one read and one write
   split   Create the sub-issues of the change's issue with their blocked-by relations, in one read and at most two writes
   states  The state of several issues, in one call
+  check   Check the local copy issue.md: its headings, AC ids and scenario form, and each AC changed since the last sync without a scope-log entry
 
 Flags:
   --help, -h  Show help
@@ -1029,6 +1030,27 @@ Flags:
 
 Exit codes:
   0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk tracker check` {#tracker-check}
+
+```text
+Usage: bdk tracker check [flags]
+
+Check the local copy issue.md: its headings, AC ids and scenario form, and each AC changed since the last sync without a scope-log entry
+
+Flags:
+  --run <value>  The run's directory name under .bdk/runs/, where the local copy of the issue lives
+  --help, -h     Show help
+  --version      Print the bdk version
+  --json         Print the result as one JSON document
+
+Exit codes:
+  0  success
+  1  issue.md breaks the body format, or an AC changed since the last sync has no scope-log entry after the last gate
   2  usage error
   3  environment error
   4  internal error

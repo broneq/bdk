@@ -19,6 +19,7 @@ Questions you answer with a read command:
 - What a branch changes and how reviewers split it: `bdk git scope <base>` and `bdk git groups <base>`; the comments a range adds: `bdk git comments <from>..<to>`.
 - How long a finished run took, what it cost per stage and agent, and what the detectors flag in its transcripts: `bdk diagnostics report [<change>]`. For the analysed report, with the run files and fixes, use `/bdk:diagnose-run`.
 - Whether issues on GitHub are open or closed: `bdk tracker states --issue <ref>`, one `--issue` per issue.
+- Whether a Change's `issue.md` keeps the body format and every changed AC has a scope-log entry: `bdk tracker check --run <change>`.
 
 Commands that write belong to a stage skill; call one yourself only when the user asks for exactly that: `bdk config set` (user's request), `bdk findings add`, `bdk findings level` and `bdk findings decide` (review, judge, triage), `bdk findings report` (rewrites review.md), `bdk arch render` (rewrites the diagrams of the architecture doc after its module map changed), `bdk check record` (execute, review; `bdk check prepare` only writes a plan, the lines it prints are the check), `bdk adr index` (`/bdk:adr`), `bdk adr accept` (the design gate), `bdk adr reject` (design-draft) and `bdk adr status` (close), `bdk tracker create`, `bdk tracker fetch`, `bdk tracker sync` and `bdk tracker split` (the stages that read and write the change's issue). The host runs `bdk hooks session-start` and `bdk hooks pre-tool-use`; never call them.
 

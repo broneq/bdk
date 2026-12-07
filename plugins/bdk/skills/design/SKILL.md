@@ -2,7 +2,7 @@
 name: design
 description: 'Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.'
 argument-hint: "[change-name]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Read Glob Grep Write Agent SendMessage ToolSearch AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Read Glob Grep Write Edit Agent SendMessage ToolSearch AskUserQuestion
 ---
 
 Current BDK configuration of this project:
@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Design
 
-You compose three blocks, apply the gate and write the issue to the tracker; you never do a block's work. Do not map the code, write or fix the scenarios, the key decisions or the proposal in `issue.md`, or check the design yourself: the blocks do that. The only files you write are the gate files `.bdk/runs/<change>/design/gate.md` and `gate-comment.md`, the `design/gate.md` of each sub-issue, the index `.bdk/runs/<change>/explore/index.md`, and the merge of a tracker conflict (step 6); `bdk adr accept` sets the status of the proposed ADRs (step 6), never you. Never commit, create a branch or start the plan stage. Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish poll too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
+You compose three blocks, apply the gate and write the issue to the tracker; you never do a block's work. Do not map the code, write or fix the scenarios, the key decisions or the proposal in `issue.md`, or check the design yourself: the blocks do that. The only files you write are the entries of an AC changed outside BDK in `scope-log.md` and its restored line in `issue.md` (step 2), the gate files `.bdk/runs/<change>/design/gate.md` and `gate-comment.md`, the `design/gate.md` of each sub-issue, the index `.bdk/runs/<change>/explore/index.md`, and the merge of a tracker conflict (step 6); `bdk adr accept` sets the status of the proposed ADRs (step 6), never you. Never commit, create a branch or start the plan stage. Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish poll too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
 
 The blocks:
 
@@ -35,7 +35,7 @@ Before each block, tell the user in one line which block runs and which file it 
 
 ## 1. Check the configuration and the Change
 
-When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: run no block, write nothing, and reply with that line. Otherwise note `policy.gates.design` (`manual` when absent), `policy.budgets.verifier` (3 when absent), `tracker.kind` and `tracker.instructions`.
+When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: run no block, write nothing, and reply with that line. Otherwise note `policy.gates.design` (`manual` when absent), `policy.questions` (`stop` when absent), `policy.budgets.verifier` (3 when absent), `tracker.kind` and `tracker.instructions`.
 
 The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to design, and stop. When `.bdk/runs/<change>/issue.md` is missing or has no `## Proposal` heading, stop: run no block and name `/bdk:propose` as the stage to run first.
 
@@ -54,7 +54,14 @@ List `.bdk/runs/<change>/design/` and `.bdk/runs/<change>/explore/`, and check w
 | 5 | the last report says `verdict: fail` | step 4, starting with the fix |
 | 6 | the last report says `verdict: pass` | step 5 |
 
-A step whose current file exists never runs again; a stale one runs again. Done when you know the row.
+A step whose current file exists never runs again; a stale one runs again.
+
+**Check the issue body.** Unless row 1 matches, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker check --run <change>` before any block: it checks the format of `issue.md` (headings, `AC-<n>` ids, scenario WHEN / THEN form) and names each AC that differs from the body last synced to the tracker (`issue.json`) with no scope-log entry `By: user` after the last gate. Exit 0: go on. Exit 1:
+
+- Each AC change it marks `not logged` was made outside BDK, a grilling session for one, and is never taken silently. When the user's message already says to keep that edit, that is the answer: record it as Keep below, and ask nothing. Otherwise, with `AskUserQuestion` available and `policy.questions` not `decide-and-record`, ask once: one call, header `AC changed`, one question per AC (at most four per call), naming its id, the text before and after, and that only the user changes an AC. Options: `Keep the edit` and `Restore the synced text`. Keep: append an entry to `.bdk/runs/<change>/scope-log.md` with Edit, the next `SL-<n>`, as design-draft writes one (`- Stage: design`, `- Date:`, `- AC:`, `- Before:`, `- After:`, `- Why: edited in issue.md outside BDK`, `- Options: keep the edit; restore the synced text`, then `- Answers: SL-<m>` when an open entry names that AC, and `- By: user`). Restore: put the `before` line back in `issue.md` with Edit, then run `bdk run status --change <change>` again and take the row again. Otherwise (`decide-and-record`, or no `AskUserQuestion`): append the same entry with `- By: needs-user` and the edit under `After:`, unless an open entry (`By: needs-user` with no later `Answers: SL-<n>`) names that AC already; then stop as `Needs user` in step 3 says.
+- Format problems: with a draft (`## Key decisions`), run **design-draft** with `<change> Fix the format of issue.md: <each problem, as printed>` and run the check again; without one, design-draft writes the sections next. When problems stay, stop: run no verifier, write no gate file, and quote them.
+
+Done when you know the row and the check passes, or you stopped.
 
 ## 3. Map and draft
 
