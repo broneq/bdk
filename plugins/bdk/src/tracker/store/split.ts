@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { CliError } from "../../shared/cli/index.ts";
 import type { Files } from "../../shared/fs/index.ts";
+import { SUB_DESIGNS } from "../domain/split.ts";
 import type { PlannedSub } from "../domain/split.ts";
 
 const entry = z
@@ -15,6 +16,7 @@ const entry = z
     body: z.string().optional(),
     "body-file": z.string().min(1).optional(),
     "blocked-by": z.array(z.string()).default([]),
+    design: z.enum(SUB_DESIGNS).default("light"),
   })
   .refine((sub) => (sub.body === undefined) !== (sub["body-file"] === undefined), {
     message: "needs exactly one of body and body-file",
@@ -26,7 +28,7 @@ function invalid(file: string, message: string): CliError {
   return new CliError(
     "usage/invalid-split",
     `${file}: ${message}`,
-    'Fix the split file: {"sub-issues": [{"key", "title", "body" or "body-file", "blocked-by"}]}.',
+    'Fix the split file: {"sub-issues": [{"key", "title", "body" or "body-file", "blocked-by", "design"}]}.',
   );
 }
 
@@ -69,6 +71,7 @@ export function readSplit(files: Files, cwd: string, file: string): PlannedSub[]
       title: sub.title.trim(),
       body: body ?? "",
       blockedBy: sub["blocked-by"],
+      design: sub.design,
     };
   });
 }

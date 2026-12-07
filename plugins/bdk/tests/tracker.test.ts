@@ -11,6 +11,7 @@ import { git } from "../src/shared/git/index.ts";
 import { trackerGroup } from "../src/tracker/index.ts";
 import { checkResult } from "../src/tracker/schema/check.ts";
 import { fetchResult } from "../src/tracker/schema/fetch.ts";
+import { renderSplit } from "../src/tracker/render/split.ts";
 import { splitResult } from "../src/tracker/schema/split.ts";
 import { statesResult } from "../src/tracker/schema/states.ts";
 import { syncResult } from "../src/tracker/schema/sync.ts";
@@ -349,7 +350,13 @@ describe("bdk tracker split", () => {
   const SPLIT = {
     "sub-issues": [
       { key: "schema", title: "Ledger schema", body: "schema scenarios" },
-      { key: "export", title: "CSV export", "body-file": "export.md", "blocked-by": ["schema"] },
+      {
+        key: "export",
+        title: "CSV export",
+        "body-file": "export.md",
+        "blocked-by": ["schema"],
+        design: "full",
+      },
       { key: "docs", title: "Docs", body: "docs", "blocked-by": ["schema", "export"] },
     ],
   };
@@ -375,18 +382,21 @@ describe("bdk tracker split", () => {
         ref: `${REPO}#8`,
         url: `https://github.com/${REPO}/issues/8`,
         created: true,
+        design: "light",
       },
       {
         key: "export",
         ref: `${REPO}#9`,
         url: `https://github.com/${REPO}/issues/9`,
         created: true,
+        design: "full",
       },
       {
         key: "docs",
         ref: `${REPO}#10`,
         url: `https://github.com/${REPO}/issues/10`,
         created: true,
+        design: "light",
       },
     ]);
     expect(result.relationsAdded).toEqual([
@@ -443,6 +453,34 @@ describe("bdk tracker split", () => {
       error: `usage/invalid-split: ${RUN}/split/split.json: blocked-by forms a cycle: a -> b -> a`,
     });
     expect(existsSync(join(project, ".git/bdk-eval/issues/8.json"))).toBe(false);
+  });
+
+  it("prints the design of each sub-issue, light when the entry names none", async () => {
+    write(`${RUN}/split/split.json`, JSON.stringify(SPLIT));
+    const text = renderSplit(
+      splitResult.parse(
+        await ok(["tracker", "split", "--run", "v3-7-export", "--file", `${RUN}/split/split.json`]),
+      ),
+    );
+    expect(text).toContain(`schema: ${REPO}#8 created, design: light`);
+    expect(text).toContain(`export: ${REPO}#9 created, design: full`);
+  });
+
+  it("refuses a design other than light or full", async () => {
+    write(
+      `${RUN}/split/split.json`,
+      JSON.stringify({ "sub-issues": [{ key: "a", title: "A", body: "a", design: "lite" }] }),
+    );
+    expect(
+      await fails([
+        "tracker",
+        "split",
+        "--run",
+        "v3-7-export",
+        "--file",
+        `${RUN}/split/split.json`,
+      ]),
+    ).toMatchObject({ code: 2 });
   });
 
   it("refuses an entry with both body and body-file", async () => {

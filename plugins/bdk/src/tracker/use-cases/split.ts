@@ -84,6 +84,7 @@ export function split(deps: TrackerDeps, input: { run: string; file: string }): 
       ref: subOf(sub.key).ref,
       url: subOf(sub.key).url,
       created: made.has(sub.key),
+      design: sub.design,
     })),
     relationsAdded: relations.map(({ blocked, blocker }) => ({
       blocked: subOf(blocked).ref,

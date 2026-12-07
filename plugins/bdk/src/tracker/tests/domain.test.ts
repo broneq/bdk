@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { batch, statesQuery } from "../domain/github.ts";
 import { formatRef, parseRef, repoOfRemote } from "../domain/ref.ts";
 import { missingRelations, splitProblems } from "../domain/split.ts";
+import type { PlannedSub } from "../domain/split.ts";
 
 // The pure rules of the tracker slice: issue references, the batched GraphQL documents and the
 // split rules (`docs/bdk/concepts/tracker-specs.md`).
@@ -77,11 +78,12 @@ describe("statesQuery", () => {
 });
 
 describe("splitProblems", () => {
-  const sub = (key: string, blockedBy: string[] = [], title = key.toUpperCase()) => ({
+  const sub = (key: string, blockedBy: string[] = [], title = key.toUpperCase()): PlannedSub => ({
     key,
     title,
     body: "",
     blockedBy,
+    design: "light",
   });
 
   it("accepts a sound split", () => {
@@ -114,9 +116,9 @@ describe("splitProblems", () => {
 describe("missingRelations", () => {
   it("leaves out the relations GitHub holds", () => {
     const subs = [
-      { key: "a", title: "A", body: "", blockedBy: [] },
-      { key: "b", title: "B", body: "", blockedBy: ["a"] },
-      { key: "c", title: "C", body: "", blockedBy: ["a", "b"] },
+      { key: "a", title: "A", body: "", blockedBy: [], design: "light" as const },
+      { key: "b", title: "B", body: "", blockedBy: ["a"], design: "light" as const },
+      { key: "c", title: "C", body: "", blockedBy: ["a", "b"], design: "light" as const },
     ];
     const refs = new Map([
       ["a", "o/r#1"],

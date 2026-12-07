@@ -42,6 +42,8 @@ Note `policy.questions` from the configuration above (`stop` when absent). Text 
 
 Read `issue.md` (the `### Intent` and `### Acceptance` of its `## Proposal` are the reference: every AC is answered, and only the user changes one), `scope-log.md`, `source/issue.md` when present, and `explore/index.md` when present, then the `explore/` files whose question you need (the map `explore/design.md`, the recon `explore/propose-recon.md`; without an index, every file of `explore/`), and the project's rules: `CLAUDE.md` at the root and `.claude/rules/*.md`, each when present. Read, when they exist, the ADR index at `docs.adr.index` of the configuration above and the ADRs that bind the paths the change touches (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <path> --files <path> ...` prints them), the glossary at `docs.glossary` and the module map of the architecture doc at `docs.architecture` (its `yaml bdk-architecture` block). Every recommendation follows them, and step 4 checks the user's answers against them. Without the map, read the code the proposal touches yourself (its nouns, their callers one level out, their tests) before anything else. Every claim you later make about the code comes from a file and line you read; the verifier checks each one.
 
+When `design/light.md` names a `parent:`, this Change is a sub-issue with a design of its own (ADR-0032): read `## Key decisions` of `.bdk/runs/<parent>/issue.md` (the parent's number is in its `issue.json`). They bind this design as the rules below do: a decision of yours that contradicts one is wrong, and a departure from one is an open decision for the user (step 3). Start `## Key decisions` with `The parent's, #<parent>, bind this one.`, and number your own decisions on from the parent's last one (after its D3, your first is D4), so `D<n>` names one decision across both issues.
+
 Then run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage design`, without files: it prints the design rules of the BDK pack and of the project, each under its id. Each rule is a constraint on the design. When a rule and the proposal pull apart, the departure is an open decision (step 3).
 
 Done when you know what exists, which patterns the project uses, what is missing, and which rules hold.
@@ -126,12 +128,14 @@ The ADRs are written now, as `proposed`; the map and glossary changes are only p
 
 ```json
 { "sub-issues": [
-  { "key": "schema", "title": "Void entries in the ledger", "body-file": "sub-schema.md" },
-  { "key": "export", "title": "CSV export", "body-file": "sub-export.md", "blocked-by": ["schema"] }
+  { "key": "schema", "title": "Void entries in the ledger", "body-file": "sub-schema.md", "design": "light" },
+  { "key": "export", "title": "CSV export", "body-file": "sub-export.md", "blocked-by": ["schema"], "design": "full" }
 ] }
 ```
 
-and one body file per piece in `design/`: `## Proposal` (`Part of #<parent>.`, the parent's number from `issue.json`, what this piece delivers and its AC ids), `## Acceptance scenarios` (its own, as step 5 says), `## Key decisions` (`The parent's, #<parent>.` and any of its own).
+Give each piece its `design` by the light design rule of `/bdk:propose` (ADR-0032): `light` when your design settles everything the piece needs (no product or architecture decision left open for it, no data model change and no public interface of its own that this design does not decide), so its scenarios come from you and it starts at the plan; `full` when the piece still holds decisions of its own, such as a refactor designed one module at a time, so it runs a design stage of its own after the gate, bound by your key decisions. Name the design of each piece in the split decision.
+
+Then write one body file per piece in `design/`: `## Proposal` (`Part of #<parent>.`, the parent's number from `issue.json`, what this piece delivers and its AC ids), for a `light` piece `## Acceptance scenarios` (its own, as step 5 says), and `## Key decisions` (`The parent's, #<parent>.` and any of its own; for a `full` piece, the questions its own design must answer). A `full` piece holds no `## Acceptance scenarios`: its design writes them.
 
 Done when `issue.md` holds both sections, and a proposed split has its files.
 
