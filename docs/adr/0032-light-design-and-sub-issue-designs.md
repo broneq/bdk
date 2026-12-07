@@ -1,8 +1,16 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-07
 decision-makers: broneq
-enforced-by: none
+enforced-by:
+  - plugins/bdk/src/run/tests/light.test.ts
+  - plugins/bdk/tests/tracker.test.ts
+measured-by:
+  - plugins/bdk/evals/scenarios-draft-light
+  - plugins/bdk/evals/propose-light
+  - plugins/bdk/evals/run-light-design
+  - plugins/bdk/evals/design-revisions
+  - plugins/bdk/evals/design-split-sub-design
 ---
 
 # ADR-0032: A Change with nothing open gets a light design; a sub-issue may get a design of its own
@@ -42,7 +50,7 @@ How much design does a Change need, and who decides?
 - **What runs.** One block writes the `## Acceptance scenarios` of the issue and `None.` under `## Key decisions`. `/bdk:diagnose-bug` uses the same block, with the reproduction as its input in place of the acceptance criteria, which amends ADR-0016. No `explore` and no `verify-design` run.
 - **Who checks.** `verify-plan` checks the scenarios against the acceptance criteria, the source and the scope log, as `verify-design` does today, so the author of the scenarios never checks them.
 - **The gate after the plan.** The user approves the scenarios and the plan in one gate; the issue is written to the tracker there.
-- **Sub-issue designs.** The parent's design marks each sub-issue in `design/split.json` with `design: full` or `design: lite`, by the same rule, and the user approves it with the split. A sub-issue with a design of its own runs that stage before its plan, bound by the parent's key decisions. This amends ADR-0028, under which every sub-issue starts at the plan.
+- **Sub-issue designs.** The parent's design marks each sub-issue in `design/split.json` with `design: full` or `design: light`, by the same rule, and the user approves it with the split. A `light` sub-issue gets its scenarios from the parent's design and starts at the plan; a `full` one runs a design stage of its own before its plan, bound by the parent's key decisions, and its verifier fails a decision that contradicts one. This amends ADR-0028, under which every sub-issue starts at the plan.
 - **Revisions before the gate.** Before the gate, the user may ask `/bdk:design <change>` for revisions any number of times; each runs `design-draft` only. `verify-design` runs once the user asks for the gate, and the gate still needs a passing report, current by ADR-0031.
 
 Option 2 makes the planner define what "done" means and then plan to it, so the author checks its own work. Option 3 leaves the plan, the review and close without a criterion they can run. Option 4 is the size rule ADR-0005 rejected. Option 5 keeps the cost this ADR removes.

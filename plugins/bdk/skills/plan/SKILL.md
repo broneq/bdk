@@ -37,7 +37,7 @@ The plan needs a finished design. Stop, run no block, and name `/bdk:design <cha
 - the last design report `.bdk/runs/<change>/design/verify-N.md` (highest N) exists and its frontmatter does not say `verdict: pass`;
 - the status names a file under `design/` (or `debug/gate.md`) as stale: the design changed after it was verified or approved.
 
-A design without any design report was written by hand, is a sub-issue's (its `design/gate.md` names a `parent`), or is a **light design** (`design/light.md` says `design: light`, ADR-0032): plan it. A light design has no gate yet: `verify-plan` checks its scenarios, and its one gate comes after this plan. When `design/split.json` exists, the Change was split into sub-issues: run no block, and name `/bdk:plan <change>-<key>` for each key of that file.
+A design without any design report was written by hand, is a sub-issue's (its `design/gate.md` names a `parent`), or is a **light design** (`design/light.md` says `design: light`, ADR-0032): plan it. A light design has no gate yet: `verify-plan` checks its scenarios, and its one gate comes after this plan. When `design/split.json` exists, the Change was split into sub-issues: run no block, and name for each key of that file `/bdk:plan <change>-<key>` (`design: light`) or `/bdk:design <change>-<key>` (`design: full`, a sub-issue with a design of its own).
 
 Done when you hold the Change name and the budget, and the design is finished.
 

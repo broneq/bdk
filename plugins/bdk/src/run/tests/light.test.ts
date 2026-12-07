@@ -103,6 +103,15 @@ describe("bdk run status: a light design", () => {
     expect(where(change)).toBe("design: no design/verify-N.md");
   });
 
+  it("a sub-issue with a design of its own starts at design, without scenarios", async () => {
+    const change = await changeOf({
+      [`${DIR}/issue.md`]: `${PROPOSAL}\n## Key decisions\n\nThe parent's, #7, bind this one.\n`,
+      [`${DIR}/design/light.md`]:
+        "---\ndesign: full\nby: split of v3-7-export\nparent: v3-7-export\n---\n",
+    });
+    expect(where(change)).toBe("design: issue.md has no ## Acceptance scenarios");
+  });
+
   it("refuses a light.md with another key", async () => {
     let stdout = "";
     const code = await run({

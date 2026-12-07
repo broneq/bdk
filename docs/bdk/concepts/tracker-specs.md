@@ -107,19 +107,29 @@ A large change splits into sub-issues at the design gate ([ADR-0028](../../adr/0
 ```json
 {
   "sub-issues": [
-    { "key": "schema", "title": "Void entries in the ledger", "body-file": "schema.md" },
-    { "key": "export", "title": "CSV export", "body-file": "export.md", "blocked-by": ["schema"] }
+    { "key": "schema", "title": "Void entries in the ledger", "body-file": "schema.md", "design": "light" },
+    {
+      "key": "export",
+      "title": "CSV export",
+      "body-file": "export.md",
+      "blocked-by": ["schema"],
+      "design": "full"
+    }
   ]
 }
 ```
 
 - `key` names the entry for `blocked-by`; `body` holds the body, or `body-file` names a file relative to the split file.
+- `design` is `light` (the default) or `full` ([ADR-0032](../../adr/0032-light-design-and-sub-issue-designs.md)): a `light` sub-issue gets its scenarios from the parent's design, a `full` one runs a design of its own. The command prints it per sub-issue (`design: full`) and refuses any other value.
 - The command refuses a split with a repeated key or title, an unknown or self `blocked-by`, or a cycle, before any call.
 - A sub-issue that already exists under the parent with the same title is not created again, and a relation GitHub holds is not added again: after a partial failure the same command creates only what is missing.
 
 Closing a sub-issue with `bdk tracker sync --state closed` closes the parent in the same write when every other sub-issue is closed.
 
-The designer (`/bdk:design-draft`) writes the split file as `.bdk/runs/<change>/design/split.json` when it proposes a split; when you approve it at the gate, `/bdk:design` runs the command and gives each sub-issue its own Change: the run directory `.bdk/runs/<change>-<key>/` with the sub-issue fetched and a `design/gate.md` naming the parent (`parent: <change>`), so its stages start at the plan and read the parent's key decisions. `/bdk:run` queues those Changes after the parent, in the order of their `blocked-by`, and counts the parent as done.
+The designer (`/bdk:design-draft`) writes the split file as `.bdk/runs/<change>/design/split.json` when it proposes a split; when you approve it at the gate, `/bdk:design` runs the command and gives each sub-issue its own Change, the run directory `.bdk/runs/<change>-<key>/` with the sub-issue fetched. The designer marks each piece `light` or `full` by the rule of a light design, and you approve that with the split:
+
+- A `light` sub-issue gets a `design/gate.md` naming the parent (`parent: <change>`): its scenarios were approved with the parent's design, so its stages start at the plan and read the parent's key decisions.
+- A `full` sub-issue gets a `design/light.md` saying `design: full` and naming the parent, and no gate: it starts at design, as a module of a large refactor designed on its own. Its designer and verifier read the parent's key decisions as binding: the verifier fails a decision that contradicts one, and a departure from one is a scope change you approve. `/bdk:run` queues those Changes after the parent, in the order of their `blocked-by`, and counts the parent as done.
 
 ## Errors
 

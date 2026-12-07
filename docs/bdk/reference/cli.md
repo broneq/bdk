@@ -1003,7 +1003,7 @@ Create the sub-issues of the change's issue with their blocked-by relations, in 
 
 Flags:
   --run <value>   The run's directory name under .bdk/runs/, where the local copy of the issue lives
-  --file <value>  JSON {"sub-issues": [{"key", "title", "body" or "body-file", "blocked-by": [keys]}]}; a sub-issue with the same title is not created again
+  --file <value>  JSON {"sub-issues": [{"key", "title", "body" or "body-file", "blocked-by": [keys], "design": "light" or "full"}]}; a sub-issue with the same title is not created again
   --help, -h      Show help
   --version       Print the bdk version
   --json          Print the result as one JSON document

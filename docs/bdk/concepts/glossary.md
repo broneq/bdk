@@ -6,7 +6,7 @@
 | **Issue body** | The spec of a Change, kept in its issue: `## Proposal` (why, intent, acceptance `AC-n`), `## Acceptance scenarios` and `## Key decisions`. The run edits a local copy, `issue.md`, and writes it back at the design gate, at the fix gate of `/bdk:debug` and at close. |
 | **Scenario** | A WHEN / THEN example under `## Acceptance scenarios`, named by its `###` heading, that can run against the product; the acceptance criterion of the whole run. |
 | **Light design** | The design of a Change that leaves nothing open, chosen at propose with your approval: only its scenarios are written (`/bdk:scenarios-draft`), with no code map, no key decisions and no design verifier; `verify-plan` checks them, and one gate after the plan approves scenarios and plan together ([what each stage checks](./stages.md#design)). |
-| **Sub-issue** | A piece of a Change too large for one pull request, split at the design gate; it runs as its own Change, `<change>-<key>`. |
+| **Sub-issue** | A piece of a Change too large for one pull request, split at the design gate; it runs as its own Change, `<change>-<key>`, from the plan, or from a design of its own bound by the parent's key decisions. |
 | **Stage** | One of propose, design, plan, execute, review, close: one command each. |
 | **Orchestrator** | The command that runs a stage, such as `/bdk:design`; it composes blocks and applies the gate, and does no block's work. |
 | **Block** | One job inside a stage, such as `/bdk:verify-design`; every block is also a skill you can run alone. |

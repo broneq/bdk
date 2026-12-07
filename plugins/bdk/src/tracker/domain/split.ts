@@ -10,7 +10,16 @@ export interface PlannedSub {
   readonly body: string;
   /** The keys of the entries it waits for. */
   readonly blockedBy: readonly string[];
+  /**
+   * The design the sub-issue gets (ADR-0032): `light` takes its scenarios from the parent's design
+   * and starts at the plan; `full` runs a design stage of its own, bound by the parent's key
+   * decisions.
+   */
+  readonly design: SubDesign;
 }
+
+export const SUB_DESIGNS = ["light", "full"] as const;
+export type SubDesign = (typeof SUB_DESIGNS)[number];
 
 /** What is wrong with a split, one sentence per problem; empty when it is sound. */
 export function splitProblems(subs: readonly PlannedSub[]): string[] {

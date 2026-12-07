@@ -89,10 +89,15 @@ const gateFile = z.strictObject({
   input: inputSchema.optional(),
 });
 
-/** The frontmatter of `design/light.md`: propose chose the design (ADR-0032). */
+/**
+ * The frontmatter of `design/light.md`: propose chose the design, or the parent's design gate for
+ * a sub-issue with a design of its own, which names the parent whose key decisions bind it
+ * (ADR-0032).
+ */
 const lightFile = z.strictObject({
   design: z.enum(["light", "full"]),
   by: z.string().min(1),
+  parent: changeName.optional(),
 });
 
 /** `design/light.md` says `design: light`; a design turned full writes `design: full` over it. */
