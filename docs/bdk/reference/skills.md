@@ -272,11 +272,11 @@ One review round of a Change, run by the bdk:lead agent that /bdk:auto-review st
 
 ## `/bdk:run` {#run}
 
-`/bdk:run ["<intent>" | #<issue> [#<issue> ...]]`
+`/bdk:run [--until <stage>] ["<intent>" | #<issue> [#<issue> ...]]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Autopilot over a queue of Changes - builds the queue from an intent, an issue or a list of issues (ordered by "blocked by"), writes .bdk/runs/run.json, gives each Change its own branch from the base branch, and runs propose, design, plan, execute, auto-review and close in order until every Change has a pull request; a Change split into sub-issues at its design gate queues one Change per sub-issue. A Change whose blocker in the queue is not merged waits; a Change with a scope question only the user may answer is marked needs-user and the queue goes on. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.
+Autopilot over a queue of Changes - builds the queue from an intent, an issue or a list of issues (ordered by "blocked by"), writes .bdk/runs/run.json, gives each Change its own branch from the base branch, and runs propose, design, plan, execute, auto-review and close in order until every Change has a pull request; a Change split into sub-issues at its design gate queues one Change per sub-issue. A Change whose blocker in the queue is not merged waits; a Change with a scope question only the user may answer is marked needs-user and the queue goes on. With --until STAGE it stops each Change after that stage (a design or a plan alone), and a later /bdk:run without it continues them. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.
 
 ## `/bdk:setup` {#setup}
 

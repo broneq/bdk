@@ -152,6 +152,7 @@ describe("bin/bdk", () => {
     expect(JSON.parse(stdout)).toEqual({
       mode: "interactive",
       current: "v3-1-demo",
+      until: null,
       changes: [
         {
           change: "v3-1-demo",

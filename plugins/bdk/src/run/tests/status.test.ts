@@ -470,6 +470,7 @@ describe("bdk run status: errors", () => {
     ["a name twice", runJson([C, C]), /queue\.1\.change: named twice/],
     ["an unknown mode", runJson([C], C, { mode: "auto" }), /run\.json: mode: /],
     ["a wrong version", runJson([C], C, { version: 2 }), /run\.json: version: /],
+    ["an until past the last stage", runJson([C], C, { until: "close" }), /run\.json: until: /],
     [
       "an invalid part status",
       tree(C, [], {
@@ -563,5 +564,21 @@ describe("bdk run status: errors", () => {
 
   it("ignores unknown keys", async () => {
     expect((await status(runJson([C], C, { started: "today" }))).current).toBe(C);
+  });
+
+  it("an until in run.json is carried into the result and the text", async () => {
+    const files = { ...tree(C, ["state.json"]), ...runJson([C], C, { until: "design" }) };
+    expect((await status(files)).until).toBe("design");
+    expect((await status(tree(C, []))).until).toBeNull();
+    const { stdout } = await bdk(files, ["run", "status"]);
+    expect(stdout.split("\n")[0]).toBe(`run: non-interactive, current ${C} (1 of 1), until design`);
+  });
+
+  it("a Change stopped by until is derived from its files alone: a later run starts at the plan", async () => {
+    const files = {
+      ...tree(C, ["plan/", "state.json", "review/", "close/"]),
+      ...runJson([C], C, { until: "design" }),
+    };
+    expect((await status(files)).changes[0]).toMatchObject({ stage: "plan", row: 3 });
   });
 });
