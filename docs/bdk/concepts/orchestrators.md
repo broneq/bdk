@@ -44,7 +44,9 @@ It never commits or branches. From an issue it writes nothing to the tracker: th
 
 ## `/bdk:design`
 
-Three blocks and a gate. The verifier is one agent continued with `SendMessage` across passes, so it keeps the context of what it checked.
+Three blocks and a gate. The verifier is one agent continued with `SendMessage` across passes, so it keeps the context of what it checked. A revision, from `/bdk:design <change> <request>` or `Request changes` at the gate, runs the designer alone; the verifier runs once you ask for the gate.
+
+A **light design** takes none of this: `/bdk:design` calls `/bdk:scenarios-draft` in the main conversation, which writes the scenarios and `None.` as the key decisions, or hands back `Needs full design: <why>`, and the Change turns full. The gate of a light design comes after the plan and approves the scenarios and the plan together; there is no split and no ADR.
 
 ```mermaid
 flowchart TB
@@ -56,7 +58,7 @@ flowchart TB
   FIX -->|"SendMessage to<br/>the same verifier"| VER
   V -->|"FAIL,<br/>budget spent"| STOPB["stop,<br/>no gate"]
   V -->|"PASS"| GATE(["design gate<br/>policy.gates.design;<br/>scope changed:<br/>intent page, asked"])
-  GATE -->|"request<br/>changes"| REV["/bdk:design-draft<br/>with the request"] --> VER
+  GATE -->|"request<br/>changes"| REV["/bdk:design-draft<br/>with the request"] -->|"you ask<br/>for the gate"| VER
   GATE -->|"auto, or<br/>approve"| SY["bdk tracker sync:<br/>the body and<br/>R/design/gate-comment.md"]
   SY -.->|"design/split.json"| SP["bdk tracker split,<br/>a run directory<br/>per sub-issue"]
   SY --> AA["bdk adr accept:<br/>proposed ADRs accepted,<br/>issues set"]

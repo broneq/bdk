@@ -37,7 +37,7 @@ The plan needs a finished design. Stop, run no block, and name `/bdk:design <cha
 - the last design report `.bdk/runs/<change>/design/verify-N.md` (highest N) exists and its frontmatter does not say `verdict: pass`;
 - the status names a file under `design/` (or `debug/gate.md`) as stale: the design changed after it was verified or approved.
 
-A design without any design report was written by hand, or is a sub-issue's (its `design/gate.md` names a `parent`): plan it. When `design/split.json` exists, the Change was split into sub-issues: run no block, and name `/bdk:plan <change>-<key>` for each key of that file.
+A design without any design report was written by hand, is a sub-issue's (its `design/gate.md` names a `parent`), or is a **light design** (`design/light.md` says `design: light`, ADR-0032): plan it. A light design has no gate yet: `verify-plan` checks its scenarios, and its one gate comes after this plan. When `design/split.json` exists, the Change was split into sub-issues: run no block, and name `/bdk:plan <change>-<key>` for each key of that file.
 
 Done when you hold the Change name and the budget, and the design is finished.
 
@@ -93,6 +93,6 @@ Reply in a few lines:
 - the waves and their number, from the last check (row 4: run **check** once for them);
 - the last verdict with its report path, and the verifier passes used of the budget;
 - the choices `plan-draft` named as made inside the design's frame;
-- after a passing report, the next stage: `/bdk:execute <change>`.
+- after a passing report, the next stage: `/bdk:execute <change>`, or for a light design `/bdk:design <change>`, whose gate approves the scenarios and the plan together.
 
 End your turn there; the plan stays uncommitted for review.

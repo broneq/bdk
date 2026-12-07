@@ -27,6 +27,8 @@ flowchart TB
 
 The spec of a Change is its issue ([tracker specs](./tracker-specs.md)): propose, design and plan work on its local copy and the run files under the git-ignored `.bdk/runs/<change>/`, and write to the tracker only at the design gate and at close, so nothing of the spec is committed. What the Change does to the project's ADRs, glossary and module map is proposed at design, accepted at the gate and checked again at close ([living documentation](./living-docs.md)). At the design gate a change too large for one pull request can be split into sub-issues, each its own Change with its own pull request. Three more entry points reuse these stages:
 
+A Change that leaves nothing open takes a shorter path, the **light design** ([ADR-0032](../../adr/0032-light-design-and-sub-issue-designs.md)): propose proposes it, `/bdk:design` writes only the scenarios, `/bdk:plan` plans and verifies scenarios and plan, and the design gate comes after the plan, approving both. `bdk run status` follows that order from `design/light.md` ([run state](./run-state.md#how-bdk-run-status-derives-the-stage)).
+
 ```mermaid
 flowchart TB
   subgraph A["/bdk:run"]

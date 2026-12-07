@@ -13,6 +13,7 @@ const finished: ChangeSnapshot = {
   issue: { proposal: true, scenarios: true, decisions: true },
   gate: { file: "design/gate.md", stale: null },
   split: false,
+  light: false,
   planParts: 2,
   designVerify: { name: "verify-2.md", pass: true, stale: null },
   planVerify: { name: "verify-1.md", pass: true, stale: null },

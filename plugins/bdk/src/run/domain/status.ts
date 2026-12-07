@@ -96,6 +96,11 @@ export interface ChangeSnapshot {
   readonly gate: Gate | undefined;
   /** `design/split.json` exists: the Change was split into sub-issues at its design gate. */
   readonly split: boolean;
+  /**
+   * `design/light.md` says `design: light` (ADR-0032): scenarios only, no design report, and the
+   * gate after the plan approves the scenarios and the plan together.
+   */
+  readonly light: boolean;
   /** The part files in `plan/parts/`. */
   readonly planParts: number;
   readonly designVerify: Report | undefined;
@@ -171,8 +176,10 @@ function staleFiles(change: ChangeSnapshot): Stale[] {
   };
   const { designVerify, gate, planVerify } = change;
   if (designVerify !== undefined) check(`design/${designVerify.name}`, designVerify.stale);
+  // The gate of a light design comes after the plan and approves it too.
+  if (change.light && planVerify !== undefined) check(`plan/${planVerify.name}`, planVerify.stale);
   if (gate !== undefined) check(gate.file, gate.stale);
-  if (planVerify !== undefined) check(`plan/${planVerify.name}`, planVerify.stale);
+  if (!change.light && planVerify !== undefined) check(`plan/${planVerify.name}`, planVerify.stale);
   return found;
 }
 
@@ -202,6 +209,29 @@ export function derive(change: ChangeSnapshot): Derived {
   const at = (name: Stage, row: number, reason: string): Derived =>
     stage(name, row, reason, null, null, stale);
 
+  const plan = change.planVerify;
+  const planRows = (): Derived | undefined => {
+    if (change.planParts === 0) return at("plan", 3, "no plan part in plan/parts/");
+    if (plan === undefined) return at("plan", 3, "no plan/verify-N.md");
+    const planStale = isStale(`plan/${plan.name}`);
+    if (planStale !== undefined)
+      return at("plan", 3, `${planStale.file} is stale: ${planStale.why}`);
+    if (!plan.pass) return at("plan", 3, `plan/${plan.name} does not pass`);
+    return undefined;
+  };
+
+  if (change.light && (change.gate === undefined || isStale(change.gate.file) !== undefined)) {
+    if (!issue.scenarios)
+      return at("design", 2, "light design: issue.md has no ## Acceptance scenarios");
+    if (!issue.decisions) return at("design", 2, "light design: issue.md has no ## Key decisions");
+    const planned = planRows();
+    if (planned !== undefined) return planned;
+    const gateStale = isStale(change.gate?.file);
+    if (gateStale !== undefined)
+      return at("design", 2, `${gateStale.file} is stale: ${gateStale.why}`);
+    return at("design", 2, "no gate approves the light design and its plan");
+  }
+
   const design = change.designVerify;
   const designFile = design === undefined ? undefined : `design/${design.name}`;
   if (change.gate === undefined || isStale(change.gate.file) !== undefined) {
@@ -228,12 +258,8 @@ export function derive(change: ChangeSnapshot): Derived {
     };
   }
 
-  if (change.planParts === 0) return at("plan", 3, "no plan part in plan/parts/");
-  const plan = change.planVerify;
-  if (plan === undefined) return at("plan", 3, "no plan/verify-N.md");
-  const planStale = isStale(`plan/${plan.name}`);
-  if (planStale !== undefined) return at("plan", 3, `${planStale.file} is stale: ${planStale.why}`);
-  if (!plan.pass) return at("plan", 3, `plan/${plan.name} does not pass`);
+  const planned = planRows();
+  if (planned !== undefined) return planned;
 
   const open = change.parts.filter((part) => part.status !== "done");
   if (open.length > 0) {

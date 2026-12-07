@@ -1,6 +1,6 @@
 ---
 name: propose
-description: 'Opens a BDK Change from an intent or a tracker issue - saves the source word for word, writes the `## Proposal` of the issue body (issue.md in the run directory) with the intent, the acceptance criteria (AC-1..n) and what changes, creates the issue from an intent or fetches it with bdk tracker, checks conditional criteria in the code with the recon block, asks every scope question in one round, and opens the scope log. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.'
+description: 'Opens a BDK Change from an intent or a tracker issue - saves the source word for word, writes the `## Proposal` of the issue body (issue.md in the run directory) with the intent, the acceptance criteria (AC-1..n) and what changes, creates the issue from an intent or fetches it with bdk tracker, checks conditional criteria in the code with the recon block, asks every scope question in one round, opens the scope log, and proposes a light design (scenarios only, one gate after the plan) when nothing is left open. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.'
 argument-hint: '"<intent>" | #<issue> | <issue URL> [--name <change>]'
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(gh issue view *) Read Write Edit Glob Grep Agent AskUserQuestion
 ---
@@ -162,6 +162,22 @@ Apply each user answer to `issue.md` with Edit: a changed AC keeps its id, its o
 
 Done when every open question is answered, recorded by the setting, or open as `By: needs-user`.
 
+### The design it needs
+
+A Change with nothing open needs no design loop: a **light design** writes only its acceptance scenarios, `verify-plan` checks them, and one gate after the plan approves scenarios and plan together (ADR-0032). Propose it when all of these hold, judged from the source, the proposal, the recon and step 4:
+
+- the proposal leaves no product or architecture decision open: no two behaviours a user would notice between which the source does not choose (a format, a limit, a default, what a failure shows), no choice of where the logic lives beyond the existing pattern;
+- it changes no data model: no new or changed field, table, file format or migration;
+- it touches no public interface something outside the Change uses (an exported API, a command's flags, an HTTP endpoint, a config key);
+- no scope question of this step stays open as `By: needs-user`.
+
+The number of files does not count: a rename across forty files is simple, a format change in two is not. When one condition fails, propose nothing: the full design runs. Otherwise:
+
+- `policy.questions: stop` and `AskUserQuestion` available: ask it in the round above when there is one, else as its own call: header `Design`, the question `Light design for <name>?` naming the conditions that hold, options `Light design` (recommended; one sentence: scenarios only, verified with the plan, one gate after the plan) and `Full design` (explore, key decisions and a design verifier).
+- `decide-and-record`, or `AskUserQuestion` not available: take the light design, `by: policy.questions decide-and-record`.
+
+On a light design, write `.bdk/runs/<name>/design/light.md` with Write: the frontmatter `design: light` and `by: user` (or the setting), then one paragraph naming why each condition holds. `bdk run status` reads it and stops on any other key. On `Full design`, write nothing.
+
 ## 9. Verify and report
 
 Check with Read that `issue.md` starts with `## Proposal` and holds its five subsections, and that every acceptance point of `source/issue.md` is an AC of `### Acceptance`, struck only where a `By: user` entry says so. Then report in a few lines:
@@ -171,6 +187,7 @@ Check with Read that `issue.md` starts with `## Proposal` and holds its five sub
 - the source file, and the recon file with its `Settles:` lines when written;
 - every scope-log entry written, with its `By:` line; name each `By: needs-user` entry as waiting for the user, answered by `/bdk:design <name>` in a session that can ask;
 - every decision taken without the user, exactly the bullets of `### Decided without the user`;
+- the design: light (`design/light.md`, with who chose it) or full;
 - the next stage: `/bdk:design <name>`.
 
 End your turn there; nothing is committed.

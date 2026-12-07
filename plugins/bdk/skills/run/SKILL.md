@@ -122,7 +122,7 @@ Done when `<change>` is checked out and `current`, and it has no open scope-log 
 5. Stage `execute`: the execute lead builds only on a clean tree, and the design stage may leave files in it (ADRs, docs); the spec and the plan are under the ignored `.bdk/runs/`. When `git status --porcelain` lists files, call the Skill tool with `bdk:commit` and the arguments `the files the design of Change <change> left in the tree` first.
 6. Before every stage call, check the scope log as step 6.5 says (propose may just have written an open entry): with an open entry, mark the Change `needs-user` and go back to step 4.
 7. Tell the user in one line which stage runs and why (`run: bdk:plan 1-skip-void-in-balance - design verify-2.md PASS, gate approved`), and call the stage's skill from the table. Follow it to its end.
-8. Run the status again. When the Change's stage moved past the one you called (or the design gate is now approved), go back to 2. When it is the same stage, check the scope log as step 6.5 says: with an open entry, mark the Change `needs-user` there and go back to step 4; otherwise go to step 8.
+8. Run the status again. When the Change's stage changed (it moved on, the design gate is now approved, or a light design is back at `design` for its one gate after the plan), go back to 2. When it is the same stage, check the scope log as step 6.5 says: with an open entry, mark the Change `needs-user` there and go back to step 4; otherwise go to step 8.
 
 Done when the Change is done (step 4 next), or a stage stopped (step 8 next).
 
