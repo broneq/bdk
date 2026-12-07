@@ -12,6 +12,10 @@ export const STAGES = [
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
+/** The stages `/bdk:run --until` may stop each Change after: every stage that has a next one. */
+export const UNTIL_STAGES = ["propose", "design", "plan", "execute", "auto-review"] as const;
+export type UntilStage = (typeof UNTIL_STAGES)[number];
+
 export const STEPS = [
   "stale-after-execute",
   "first-round",

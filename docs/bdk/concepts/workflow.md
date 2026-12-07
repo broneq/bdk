@@ -66,7 +66,7 @@ Points where the user decides, and the setting that skips them:
 
 ```mermaid
 flowchart TB
-  A["/bdk:run<br/>[intent | #issue ...]"] --> ARGS{{"arguments?"}}
+  A["/bdk:run<br/>[--until stage]<br/>[intent | #issue ...]"] --> ARGS{{"arguments?"}}
   ARGS -->|"none"| RJ{{"run.json?"}}
   RJ -->|"no"| ASK["stop: ask what to run,<br/>write nothing"]
   RJ -->|"yes"| NEXT
@@ -84,7 +84,7 @@ flowchart TB
   CLEAN -->|"yes"| SW["git switch, or a new<br/>branch from origin/base"]
   SW --> ST
   ST["bdk run status --json<br/>stage of this Change"]
-  ST -->|"done, split,<br/>or needs-user"| NEXT
+  ST -->|"done, split,<br/>needs-user<br/>or stop point"| NEXT
   ST -->|"a stage"| CALL["Skill /bdk:&lt;stage&gt;"]
   CALL --> MOVED{{"stage<br/>moved on?"}}
   MOVED -->|"yes"| ST
@@ -98,6 +98,7 @@ flowchart TB
 - A stale file sends the Change back to the stage that wrote it: an `issue.md` edited after the gate puts it back to design verification, a plan part edited after its report back to plan verification. When the design or the plan changed after execute committed a part, `bdk run status` names the step `stale-after-execute` and `/bdk:run` stops with the two ways on: revert the branch, or start a new Change; BDK does not plan again on top of built parts.
 - Before `execute`, `/bdk:run` commits what the design left in the tree (an ADR, a doc) with `/bdk:commit`: the execute lead builds only on a clean tree.
 - A Change whose scope log holds an open entry `By: needs-user` (no later entry `Answers: SL-n`) is marked `"needs-user": "SL-n"` in `run.json`; what its design left in the tree is committed on its branch and the run goes on with the next Change. The final report names the entry; `/bdk:design <change>` in a session that can ask answers it, and the next `/bdk:run` continues the Change.
+- `/bdk:run --until <stage>` (`propose`, `design`, `plan`, `execute` or `auto-review`) stops each Change after that stage: a design or a plan alone is one command. The call writes the stop point into `run.json` as `"until"`, so a resume after a compaction keeps it; a Change past it gets no further stage call, what its design left in the tree is committed, and the queue goes on with the next Change. Gates and questions before the stop point reach you as `policy.*` says. A later `/bdk:run` without `--until` removes the key and continues each Change at its next stage, read from its files like any other.
 - A stage stops the run when it waits for the user: a gate or a question, a blocked part, a spent budget, a failing `/bdk:spec-conformance` report, a failed push.
 
 ## Sources

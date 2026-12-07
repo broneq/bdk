@@ -17,7 +17,7 @@ export function renderStatus(result: StatusResult): string {
   const lines = [
     result.mode === null
       ? `change: ${result.current}, read alone without run.json`
-      : `run: ${result.mode}, current ${result.current} (${String(index + 1)} of ${String(result.changes.length)})`,
+      : `run: ${result.mode}, current ${result.current} (${String(index + 1)} of ${String(result.changes.length)})${result.until === null ? "" : `, until ${result.until}`}`,
     "changes:",
   ];
   const label = (change: Change): string =>

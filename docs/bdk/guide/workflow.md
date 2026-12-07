@@ -86,9 +86,10 @@ You review and merge the pull request.
 ```text
 /bdk:run "users can export the order list as CSV"
 /bdk:run #42 #43 #44
+/bdk:run --until design #42
 ```
 
-`/bdk:run` builds a queue of Changes (from an intent, or from issues, in the order their "blocked by" links allow) and runs the same stages for each, on its own branch; a Change split at its design gate continues as one Change per sub-issue. It stops whenever a stage needs you: a gate, a question, a blocked part, a spent budget. A Change with a question about its acceptance criteria that only you may answer does not stop the queue: it is marked `needs-user`, and the run goes on with the next Change; answer it with `/bdk:design <change>`. Run `/bdk:run` with no arguments to continue where it stopped. The final report lists the pull requests, every decision taken without you and every Change that needs you.
+`/bdk:run` builds a queue of Changes (from an intent, or from issues, in the order their "blocked by" links allow) and runs the same stages for each, on its own branch; a Change split at its design gate continues as one Change per sub-issue. It stops whenever a stage needs you: a gate, a question, a blocked part, a spent budget. A Change with a question about its acceptance criteria that only you may answer does not stop the queue: it is marked `needs-user`, and the run goes on with the next Change; answer it with `/bdk:design <change>`. Run `/bdk:run` with no arguments to continue where it stopped. With `--until <stage>` (`propose`, `design`, `plan`, `execute` or `auto-review`) it takes each Change through that stage and no further: `--until design` gives you the approved designs to read before anything is planned, `--until plan` the plans too. A later `/bdk:run` without `--until` continues each of them at its next stage. The final report lists the pull requests, every decision taken without you and every Change that needs you.
 
 How far it goes without you depends on [gates and budgets](/bdk/concepts/gates-and-budgets). With the defaults it stops at every design gate and every triage.
 

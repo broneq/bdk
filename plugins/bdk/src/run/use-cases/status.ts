@@ -51,6 +51,7 @@ export function status(deps: RunDeps, change?: string): StatusResult {
   return {
     mode: run.mode,
     current: run.current,
+    until: run.until,
     changes,
     parts: [...(run.changes.get(run.current)?.parts ?? [])],
     warnings,

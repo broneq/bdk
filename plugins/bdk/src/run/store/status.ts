@@ -10,8 +10,17 @@ import { readFrontmatter } from "../../shared/frontmatter/index.ts";
 import type { Entry, Files } from "../../shared/fs/index.ts";
 import { staleBy } from "../domain/inputs.ts";
 import type { Input, InputKind } from "../domain/inputs.ts";
-import { mergeParts, MODES, PART_STATUSES, sections } from "../domain/status.ts";
-import type { ChangeSnapshot, Gate, Mode, Part, Report, Round, Wave } from "../domain/status.ts";
+import { mergeParts, MODES, PART_STATUSES, sections, UNTIL_STAGES } from "../domain/status.ts";
+import type {
+  ChangeSnapshot,
+  Gate,
+  Mode,
+  Part,
+  Report,
+  Round,
+  UntilStage,
+  Wave,
+} from "../domain/status.ts";
 import { currentInput, inputSchema, RUNS_DIR } from "./inputs.ts";
 
 export { RUNS_DIR };
@@ -27,6 +36,7 @@ const runFile = z
       .array(z.object({ change: changeName, issue: z.number().int().positive().optional() }))
       .min(1),
     current: changeName,
+    until: z.enum(UNTIL_STAGES).optional(),
   })
   .superRefine((run, ctx) => {
     const seen = new Set<string>();
@@ -88,6 +98,8 @@ export interface RunSnapshot {
   /** Null when one Change is read alone, without `run.json`. */
   readonly mode: Mode | null;
   readonly current: string;
+  /** The stage `/bdk:run --until` stops each Change after; null without one. */
+  readonly until: UntilStage | null;
   readonly queue: readonly QueueEntry[];
   readonly changes: ReadonlyMap<string, ChangeFiles>;
 }
@@ -278,6 +290,7 @@ export function readRun(files: Files, cwd: string): RunSnapshot {
   return {
     mode: run.mode,
     current: run.current,
+    until: run.until ?? null,
     queue: run.queue.map(({ change, issue }) => ({ change, issue: issue ?? null })),
     changes,
   };
@@ -311,6 +324,7 @@ export function readChange(files: Files, cwd: string, change: string): RunSnapsh
   return {
     mode: null,
     current: name,
+    until: null,
     queue: [{ change: name, issue: null }],
     changes: new Map([[name, changeFiles(files, cwd, name)]]),
   };

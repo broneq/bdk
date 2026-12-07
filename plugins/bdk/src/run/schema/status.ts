@@ -2,11 +2,12 @@
 
 import { z } from "zod";
 
-import { MODES, PART_STATUSES, STAGES, STEPS } from "../domain/status.ts";
+import { MODES, PART_STATUSES, STAGES, STEPS, UNTIL_STAGES } from "../domain/status.ts";
 
 export const statusResult = z.object({
   mode: z.enum(MODES).nullable(),
   current: z.string(),
+  until: z.enum(UNTIL_STAGES).nullable(),
   changes: z.array(
     z.object({
       change: z.string(),
