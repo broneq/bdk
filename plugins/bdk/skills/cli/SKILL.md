@@ -10,7 +10,7 @@ Answer from `bdk`, not from memory or by reading `.bdk/` files. Run it as `"${CL
 
 Questions you answer with a read command:
 - Which value a setting has and where it comes from, or whether the configuration is valid: `bdk config show [<key>]` and `bdk config check`.
-- Where the autopilot run stands, which Change is current, what stage each is in: `bdk run status`.
+- Where the autopilot run stands, which Change is current, what stage each is in, and which reports or gates are stale because their input changed: `bdk run status`, also for one Change without a run. The input hashes a verifier report or gate records: `bdk run inputs`.
 - What a review round holds, by level and decision: `bdk findings list <log>`; the log is `.bdk/runs/<change>/review/round-<N>/findings.jsonl`.
 - Whether the plan parts of a Change fit the limits and name each scenario of its issue once: `bdk plan check <dir> --issue <issue.md>`.
 - Which rules a role reads for its stage and files: `bdk rules for`.

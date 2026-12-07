@@ -11,11 +11,11 @@ const done = (id: string): Part => ({ id, status: "done", attempts: 1, reason: n
 /** A Change at the end of its life: every row passes, the stage is `done`. */
 const finished: ChangeSnapshot = {
   issue: { proposal: true, scenarios: true, decisions: true },
-  gateApproved: true,
+  gate: { file: "design/gate.md", stale: null },
   split: false,
   planParts: 2,
-  designVerify: { name: "verify-2.md", pass: true },
-  planVerify: { name: "verify-1.md", pass: true },
+  designVerify: { name: "verify-2.md", pass: true, stale: null },
+  planVerify: { name: "verify-1.md", pass: true, stale: null },
   parts: [done("01"), done("02")],
   waves: [{ n: 1, status: "done" }],
   rounds: [
@@ -59,12 +59,13 @@ describe("derive: the resume table", () => {
       row: 1,
       round: null,
       reason: "no issue.md",
+      stale: [],
     });
   });
 
   it("row 1: issue.md without a proposal", () => {
     expect(
-      at({ issue: { proposal: false, scenarios: false, decisions: false }, gateApproved: false }),
+      at({ issue: { proposal: false, scenarios: false, decisions: false }, gate: undefined }),
     ).toMatchObject({ stage: "propose", row: 1, reason: "issue.md has no ## Proposal" });
   });
 
@@ -75,11 +76,11 @@ describe("derive: the resume table", () => {
     ],
     [{ proposal: true, scenarios: true, decisions: false }, "issue.md has no ## Key decisions"],
   ])("row 2: the design is not in issue.md (%j)", (issue, reason) => {
-    expect(at({ issue, gateApproved: false })).toMatchObject({ stage: "design", row: 2, reason });
+    expect(at({ issue, gate: undefined })).toMatchObject({ stage: "design", row: 2, reason });
   });
 
   it("row 2: no design verify report", () => {
-    expect(at({ designVerify: undefined, gateApproved: false })).toMatchObject({
+    expect(at({ designVerify: undefined, gate: undefined })).toMatchObject({
       stage: "design",
       row: 2,
       reason: "no design/verify-N.md",
@@ -87,19 +88,20 @@ describe("derive: the resume table", () => {
   });
 
   it("row 2: the last design verify report does not pass", () => {
-    expect(at({ designVerify: { name: "verify-2.md", pass: false }, gateApproved: false })).toEqual(
-      {
-        stage: "design",
-        step: null,
-        row: 2,
-        round: null,
-        reason: "design/verify-2.md does not pass",
-      },
-    );
+    expect(
+      at({ designVerify: { name: "verify-2.md", pass: false, stale: null }, gate: undefined }),
+    ).toEqual({
+      stage: "design",
+      step: null,
+      row: 2,
+      round: null,
+      reason: "design/verify-2.md does not pass",
+      stale: [],
+    });
   });
 
   it("row 2: a passing design whose gate is not approved", () => {
-    expect(at({ gateApproved: false })).toMatchObject({
+    expect(at({ gate: undefined })).toMatchObject({
       stage: "design",
       row: 2,
       reason: "no gate file approves the design",
@@ -117,6 +119,7 @@ describe("derive: the resume table", () => {
       row: null,
       round: null,
       reason: "split into sub-issues",
+      stale: [],
     });
   });
 
@@ -133,7 +136,7 @@ describe("derive: the resume table", () => {
   });
 
   it("row 3: the last plan verify report does not pass", () => {
-    expect(at({ planVerify: { name: "verify-3.md", pass: false } })).toMatchObject({
+    expect(at({ planVerify: { name: "verify-3.md", pass: false, stale: null } })).toMatchObject({
       stage: "plan",
       row: 3,
       reason: "plan/verify-3.md does not pass",
@@ -149,6 +152,7 @@ describe("derive: the resume table", () => {
       row: 4,
       round: null,
       reason: "1 of 2 parts not done, 1 blocked",
+      stale: [],
     });
   });
 
@@ -174,6 +178,7 @@ describe("derive: the resume table", () => {
       row: 5,
       round: 1,
       reason: "no review round yet",
+      stale: [],
     });
   });
 
@@ -192,6 +197,7 @@ describe("derive: the resume table", () => {
       row: 6,
       round: 2,
       reason: "review/round-2/ has no review.md",
+      stale: [],
     });
   });
 
@@ -202,6 +208,7 @@ describe("derive: the resume table", () => {
       row: 7,
       round: 2,
       reason: "review/round-2: 2 blockers without a decision",
+      stale: [],
     });
   });
 
@@ -212,6 +219,7 @@ describe("derive: the resume table", () => {
       row: 8,
       round: 2,
       reason: "review/round-2: 1 finding to fix",
+      stale: [],
     });
   });
 
@@ -243,6 +251,7 @@ describe("derive: the resume table", () => {
       row: null,
       round: null,
       reason: "PR opened",
+      stale: [],
     });
   });
 

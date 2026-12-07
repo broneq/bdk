@@ -5,7 +5,7 @@ import { z } from "zod";
 import { MODES, PART_STATUSES, STAGES, STEPS } from "../domain/status.ts";
 
 export const statusResult = z.object({
-  mode: z.enum(MODES),
+  mode: z.enum(MODES).nullable(),
   current: z.string(),
   changes: z.array(
     z.object({
@@ -17,6 +17,7 @@ export const statusResult = z.object({
       row: z.number().int().min(1).max(9).nullable(),
       round: z.number().int().positive().nullable(),
       reason: z.string(),
+      stale: z.array(z.object({ file: z.string(), why: z.string() })),
     }),
   ),
   parts: z.array(

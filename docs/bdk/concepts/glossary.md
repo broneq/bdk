@@ -15,6 +15,7 @@
 | **Plan part** | A slice of the work one agent builds alone: its files, the scenarios it makes true, its tasks (`plan/parts/NN.md`); [how a plan is cut](./stages.md#how-a-plan-is-cut). |
 | **Wave** | Parts with no dependency between them. The execute lead builds them one after another in your checkout, then runs the wave check on everything they changed; the next wave starts when it passes. Waves follow from each part's `depends-on`. |
 | **Gate** | A point where a stage waits for your approval: the design gate, the fix gate of `/bdk:debug` and the review gate, where `/bdk:triage` asks what to do with each finding (`policy.gates.review`) ([gates and budgets](./gates-and-budgets.md)). |
+| **Stale** | A verifier report or gate file whose input changed after it was written: the `input` hashes in its frontmatter no longer match `issue.md` or the plan parts, by any tool's edit. A stale file counts as missing, and so does every file after it, until its stage runs again ([run state](./run-state.md#input-hashes-and-stale-files)). |
 | **Budget** | The most passes or retries a loop may take, so a run always ends. |
 | **Review round** | One pass of reviewers, checks, the E2E tester and the judge over the Change, or over the fixes of the round before. |
 | **Finding** | One problem a round found, with its evidence; judged to a level, then decided: fix, accept or defer ([findings](./findings.md)). |

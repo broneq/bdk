@@ -851,6 +851,7 @@ State of an autopilot run
 
 Commands:
   status  Render the run, the parts of the current Change and the open stage of each Change
+  inputs  Print the input block (each input file of a Change with its hash) a verifier report or a gate file records
 
 Flags:
   --help, -h  Show help
@@ -868,9 +869,33 @@ Usage: bdk run status [flags]
 Render the run, the parts of the current Change and the open stage of each Change
 
 Flags:
-  --help, -h  Show help
-  --version   Print the bdk version
-  --json      Print the result as one JSON document
+  --change <value>  Read this Change of .bdk/runs/ alone, without run.json: its open stage, stale files and parts
+  --help, -h        Show help
+  --version         Print the bdk version
+  --json            Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk run inputs` {#run-inputs}
+
+```text
+Usage: bdk run inputs <change> [flags]
+
+Print the input block (each input file of a Change with its hash) a verifier report or a gate file records
+
+Arguments:
+  <change>  The Change, a directory of .bdk/runs/
+
+Flags:
+  --for <value>  design (issue.md and a proposed split: a design report, design/gate.md, debug/gate.md) or plan (issue.md and the plan parts: a plan report)
+  --help, -h     Show help
+  --version      Print the bdk version
+  --json         Print the result as one JSON document
 
 Exit codes:
   0  success

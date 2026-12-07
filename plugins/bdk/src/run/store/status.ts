@@ -8,10 +8,13 @@ import { z } from "zod";
 import { CliError } from "../../shared/cli/index.ts";
 import { readFrontmatter } from "../../shared/frontmatter/index.ts";
 import type { Entry, Files } from "../../shared/fs/index.ts";
+import { staleBy } from "../domain/inputs.ts";
+import type { Input, InputKind } from "../domain/inputs.ts";
 import { mergeParts, MODES, PART_STATUSES, sections } from "../domain/status.ts";
-import type { ChangeSnapshot, Mode, Part, Report, Round, Wave } from "../domain/status.ts";
+import type { ChangeSnapshot, Gate, Mode, Part, Report, Round, Wave } from "../domain/status.ts";
+import { currentInput, inputSchema, RUNS_DIR } from "./inputs.ts";
 
-export const RUNS_DIR = ".bdk/runs";
+export { RUNS_DIR };
 
 /** A name is joined into paths: lower case, no dots, no separators. */
 const changeName = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "must match ^[a-z0-9][a-z0-9-]*$");
@@ -62,6 +65,7 @@ const stateFile = z.object({
 const reportFile = z.strictObject({
   verdict: z.enum(["pass", "fail"]),
   closed: z.array(z.string().regex(/^[MS][1-9]\d*$/, "an ID is M<n> or S<n>")).optional(),
+  input: inputSchema.optional(),
 });
 
 /** The frontmatter of a gate file: `design/gate.md`, `debug/gate.md`. It is written on approval only. */
@@ -72,6 +76,7 @@ const gateFile = z.strictObject({
   scope_log: z.string().min(1).optional(),
   parent: changeName.optional(),
   diagnosis: z.string().min(1).optional(),
+  input: inputSchema.optional(),
 });
 
 export interface QueueEntry {
@@ -80,7 +85,8 @@ export interface QueueEntry {
 }
 
 export interface RunSnapshot {
-  readonly mode: Mode;
+  /** Null when one Change is read alone, without `run.json`. */
+  readonly mode: Mode | null;
   readonly current: string;
   readonly queue: readonly QueueEntry[];
   readonly changes: ReadonlyMap<string, ChangeFiles>;
@@ -147,19 +153,49 @@ function verdict(files: Files, cwd: string, file: string): boolean | undefined {
   return parseFrontmatter(reportFile, file, text).verdict === "pass";
 }
 
-/** Whether the gate file `file` (relative to `cwd`) exists; a gate file always approves. */
-function approved(files: Files, cwd: string, file: string): boolean {
-  const text = files.readText(join(cwd, file));
-  if (text === undefined) return false;
-  parseFrontmatter(gateFile, file, text);
-  return true;
+/** Why a recorded input is stale against the run directory now; null without a recorded input. */
+function staleness(
+  files: Files,
+  cwd: string,
+  change: string,
+  kind: InputKind,
+  input: Input | undefined,
+): string | null {
+  return input === undefined ? null : staleBy(input, currentInput(files, cwd, change, kind));
 }
 
-function lastReport(files: Files, cwd: string, dir: string): Report | undefined {
+/** The approving gate file of a Change, run-directory-relative; a gate file always approves. */
+function gate(files: Files, cwd: string, change: string): Gate | undefined {
+  const gates = ["design", "debug"].flatMap((stage): Gate[] => {
+    const file = join(stage, "gate.md");
+    const name = join(RUNS_DIR, change, file);
+    const text = files.readText(join(cwd, name));
+    if (text === undefined) return [];
+    const { input } = parseFrontmatter(gateFile, name, text);
+    return [{ file, stale: staleness(files, cwd, change, "design", input) }];
+  });
+  return gates[0];
+}
+
+function lastReport(
+  files: Files,
+  cwd: string,
+  change: string,
+  kind: InputKind,
+): Report | undefined {
+  const dir = join(RUNS_DIR, change, kind);
   const last = numbered(files.list(join(cwd, dir)), /^verify-([1-9]\d*)\.md$/, false).at(-1);
   if (last === undefined) return undefined;
   const name = `verify-${String(last)}.md`;
-  return { name, pass: verdict(files, cwd, join(dir, name)) === true };
+  const file = join(dir, name);
+  const text = files.readText(join(cwd, file));
+  if (text === undefined) return undefined;
+  const report = parseFrontmatter(reportFile, file, text);
+  return {
+    name,
+    pass: report.verdict === "pass",
+    stale: staleness(files, cwd, change, kind, report.input),
+  };
 }
 
 /**
@@ -216,13 +252,11 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
             decisions: heads.has("key decisions"),
           },
     // A bug fix Change is approved at the fix gate of /bdk:debug instead of the design gate.
-    gateApproved: ["design", "debug"]
-      .map((stage) => approved(files, cwd, join(runDir, stage, "gate.md")))
-      .some(Boolean),
+    gate: gate(files, cwd, change),
     split: has(design, "split.json"),
     planParts: planIds.length,
-    designVerify: lastReport(files, cwd, join(runDir, "design")),
-    planVerify: lastReport(files, cwd, join(runDir, "plan")),
+    designVerify: lastReport(files, cwd, change, "design"),
+    planVerify: lastReport(files, cwd, change, "plan"),
     parts: mergeParts(planIds, states),
     waves,
     rounds,
@@ -246,5 +280,38 @@ export function readRun(files: Files, cwd: string): RunSnapshot {
     current: run.current,
     queue: run.queue.map(({ change, issue }) => ({ change, issue: issue ?? null })),
     changes,
+  };
+}
+
+/** Checks a Change name given on the command line; it is joined into paths. */
+function checkChangeName(change: string): string {
+  const result = changeName.safeParse(change);
+  if (result.success) return result.data;
+  throw new CliError(
+    "usage/invalid-argument",
+    `--change ${change}: a Change name must match ^[a-z0-9][a-z0-9-]*$`,
+    "Name the directory of the Change under .bdk/runs/.",
+  );
+}
+
+/** The checked name of a Change whose run directory exists. */
+export function existingChange(files: Files, cwd: string, change: string): string {
+  const name = checkChangeName(change);
+  if (files.list(join(cwd, RUNS_DIR, name)) !== undefined) return name;
+  throw new CliError(
+    "env/no-change",
+    `no Change: ${join(RUNS_DIR, name)}/ is missing`,
+    "Start the Change with /bdk:propose.",
+  );
+}
+
+/** Reads one Change's files alone, without `run.json`: the stages run by hand read their state. */
+export function readChange(files: Files, cwd: string, change: string): RunSnapshot {
+  const name = existingChange(files, cwd, change);
+  return {
+    mode: null,
+    current: name,
+    queue: [{ change: name, issue: null }],
+    changes: new Map([[name, changeFiles(files, cwd, name)]]),
   };
 }

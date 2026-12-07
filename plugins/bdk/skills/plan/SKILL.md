@@ -29,10 +29,13 @@ When the block above says `BDK not configured: run /bdk:setup` or that the confi
 
 The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`. With none or several, name what you found, ask which Change to plan, and stop.
 
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --change <change>`. Each file it names on a `stale:` line was written against an input that changed since (an edit of `issue.md` or of a part, by hand or by another tool) and counts as missing (ADR-0031). When it names the step `stale-after-execute`, stop: run no block, quote its reason, and say that a plan changed after a committed part needs the branch reverted or a new Change.
+
 The plan needs a finished design. Stop, run no block, and name `/bdk:design <change>` as the stage to run first when:
 
 - `.bdk/runs/<change>/issue.md` is missing, or has no `## Acceptance scenarios` or no `## Key decisions` heading;
-- the last design report `.bdk/runs/<change>/design/verify-N.md` (highest N) exists and its frontmatter does not say `verdict: pass`.
+- the last design report `.bdk/runs/<change>/design/verify-N.md` (highest N) exists and its frontmatter does not say `verdict: pass`;
+- the status names a file under `design/` (or `debug/gate.md`) as stale: the design changed after it was verified or approved.
 
 A design without any design report was written by hand, or is a sub-issue's (its `design/gate.md` names a `parent`): plan it. When `design/split.json` exists, the Change was split into sub-issues: run no block, and name `/bdk:plan <change>-<key>` for each key of that file.
 
@@ -45,11 +48,11 @@ Glob `.bdk/runs/<change>/plan/parts/*.md` and `.bdk/runs/<change>/plan/verify-*.
 | # | Files | Start at |
 |---|---|---|
 | 1 | no part | step 3 |
-| 2 | parts, no report | step 4 |
+| 2 | parts, no report, or the last report is stale | step 4: the edited parts are checked and verified before any draft runs |
 | 3 | the last report says `verdict: fail` | step 5, starting with the fix |
 | 4 | the last report says `verdict: pass` | nothing to run: go to step 6 and report the passed plan |
 
-A step whose file exists never runs again. Done when you know the row.
+A step whose current file exists never runs again; a stale one runs again. Done when you know the row.
 
 ## 3. Draft
 
@@ -75,7 +78,7 @@ Done when the check exits 0.
 
 Count the verifier passes you start in this run; at most `policy.budgets.verifier`.
 
-1. When the last report says `verdict: fail` (row 3, or a failed pass of this loop): run **plan-draft** with `<change>`; it fixes the report's `Must address` items. When its reply names a gap of the design, stop as in step 3. Then run step 4 and come back.
+1. When the last report is current and says `verdict: fail` (row 3, or a failed pass of this loop): run **plan-draft** with `<change>`; it fixes the report's `Must address` items. When its reply names a gap of the design, stop as in step 3. Then run step 4 and come back.
 2. Verify: the first pass of this run starts the **verify-plan** agent. A later pass continues the same agent with `SendMessage` (load it first with `ToolSearch` query `select:SendMessage` when it is listed only by name): `Verify the plan of <change> again: plan-draft fixed it.` Without the agent's ID or the tool, start a new **verify-plan** agent instead; the report numbers and open IDs come from the files either way.
 3. Tell the user the verdict and the report path. When the agent returns no verdict (a command it needs was denied or failed, and it wrote no report), stop: run no further block, and pass its message on.
 4. `verdict: pass`: go to step 6. `verdict: fail` with budget left: back to 1. `verdict: fail` with the budget spent: stop, and run no further **plan-draft**. Report the last report's path, its open `Must address` IDs, and that `/bdk:plan <change>` continues with a new budget.

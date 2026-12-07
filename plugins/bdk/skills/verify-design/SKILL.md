@@ -27,6 +27,8 @@ The argument names the Change. Without one, take the `current` Change of `.bdk/r
 
 List `design/verify-*.md`. Your report is `verify-N.md` with N one above the highest number (1 when none). When an earlier report exists, read the latest one first: its open IDs carry over.
 
+Before you read anything else, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change> --for design` and keep its output, the `input:` block: it records the `issue.md` and split files you judge, and goes into your report's frontmatter as printed (step 5).
+
 When `issue.md` lacks `## Acceptance scenarios` or `## Key decisions`, write a report with `verdict: fail` and `M1` naming the missing section, and go to step 5.
 
 ## 2. Read
@@ -78,6 +80,8 @@ Write `.bdk/runs/<change>/design/verify-N.md` in the report body of your agent i
 ---
 verdict: fail
 closed: [M2]
+input:
+  issue.md: 3b18e512dba79e4c
 ---
 
 ## Must address
@@ -91,7 +95,7 @@ closed: [M2]
 - `listEntries` exists with the range the design names (src/store.js:12).
 ```
 
-`verdict: fail` if and only if `Must address` holds an item. The `closed` key appears from the second report on. Keep the ID of every problem still open; a new problem takes the next unused number. An empty section holds `- None.` Change no other file.
+`verdict: fail` if and only if `Must address` holds an item. The `closed` key appears from the second report on. `input` is the block of step 1, as printed: a later edit of a file it names makes this report stale, and `bdk run status` then counts it as missing. Keep the ID of every problem still open; a new problem takes the next unused number. An empty section holds `- None.` Change no other file.
 
 Done when the report exists and its frontmatter holds the verdict.
 
@@ -99,4 +103,4 @@ Done when the report exists and its frontmatter holds the verdict.
 
 Reply with three lines at most: the verdict, the report path, and the `Must address` IDs.
 
-When continued after a fix, go back to step 1: the next report number, the latest report's IDs, the files that changed.
+When continued after a fix, go back to step 1: the next report number, the latest report's IDs, a new `bdk run inputs` block, the files that changed.

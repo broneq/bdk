@@ -13,6 +13,7 @@ export const STAGES = [
 export type Stage = (typeof STAGES)[number];
 
 export const STEPS = [
+  "stale-after-execute",
   "first-round",
   "repeat-round",
   "triage",
@@ -41,10 +42,27 @@ export interface Wave {
   readonly status: PartStatus;
 }
 
-/** The last numbered report of a verify loop, by its file name; `pass` is its `verdict`. */
+/**
+ * The last numbered report of a verify loop, by its file name; `pass` is its `verdict`. `stale`
+ * says why the input it recorded no longer matches the run files (ADR-0031), null when it does or
+ * when it recorded none.
+ */
 export interface Report {
   readonly name: string;
   readonly pass: boolean;
+  readonly stale: string | null;
+}
+
+/** The gate file that approves the design: `design/gate.md`, or `debug/gate.md` of a bug fix. */
+export interface Gate {
+  readonly file: string;
+  readonly stale: string | null;
+}
+
+/** A run file that counts as missing because its input changed, and why. */
+export interface Stale {
+  readonly file: string;
+  readonly why: string;
 }
 
 export interface Round {
@@ -70,8 +88,8 @@ export interface ChangeSnapshot {
         readonly decisions: boolean;
       }
     | undefined;
-  /** `design/gate.md`, or `debug/gate.md` of a bug fix, exists: its frontmatter says `gate: approved`. */
-  readonly gateApproved: boolean;
+  /** `design/gate.md`, or `debug/gate.md` of a bug fix: its frontmatter says `gate: approved`. */
+  readonly gate: Gate | undefined;
   /** `design/split.json` exists: the Change was split into sub-issues at its design gate. */
   readonly split: boolean;
   /** The part files in `plan/parts/`. */
@@ -96,6 +114,8 @@ export interface Derived {
   readonly row: number | null;
   readonly round: number | null;
   readonly reason: string;
+  /** The files that count as missing because their input changed, in stage order. */
+  readonly stale: readonly Stale[];
 }
 
 /** The level-2 headings of a Markdown text outside fenced code blocks, trimmed. */
@@ -127,8 +147,29 @@ function stage(
   reason: string,
   step: Step | null = null,
   round: number | null = null,
+  stale: readonly Stale[] = [],
 ): Derived {
-  return { stage: name, step, row, round, reason };
+  return { stage: name, step, row, round, reason, stale };
+}
+
+/**
+ * The stale files of a Change (ADR-0031): a report or gate whose input changed, and every file
+ * after it, since a stale file counts as missing. Once a review round exists the review owns
+ * `issue.md` (a fix part corrects a scenario in it), so nothing before it is checked any more.
+ */
+function staleFiles(change: ChangeSnapshot): Stale[] {
+  if (change.rounds.length > 0) return [];
+  const found: Stale[] = [];
+  let why: string | null = null;
+  const check = (file: string, own: string | null): void => {
+    why = own ?? why;
+    if (why !== null) found.push({ file, why });
+  };
+  const { designVerify, gate, planVerify } = change;
+  if (designVerify !== undefined) check(`design/${designVerify.name}`, designVerify.stale);
+  if (gate !== undefined) check(gate.file, gate.stale);
+  if (planVerify !== undefined) check(`plan/${planVerify.name}`, planVerify.stale);
+  return found;
 }
 
 /** The resume table: rows checked in order, the first match wins; no match is `done`. */
@@ -137,22 +178,58 @@ export function derive(change: ChangeSnapshot): Derived {
   if (issue === undefined) return stage("propose", 1, "no issue.md");
   if (!issue.proposal) return stage("propose", 1, "issue.md has no ## Proposal");
 
-  if (!change.gateApproved) {
-    if (!issue.scenarios) return stage("design", 2, "issue.md has no ## Acceptance scenarios");
-    if (!issue.decisions) return stage("design", 2, "issue.md has no ## Key decisions");
-    if (change.designVerify === undefined) return stage("design", 2, "no design/verify-N.md");
-    if (!change.designVerify.pass)
-      return stage("design", 2, `design/${change.designVerify.name} does not pass`);
-    return stage("design", 2, "no gate file approves the design");
+  const stale = staleFiles(change);
+  const isStale = (file: string | undefined): Stale | undefined =>
+    stale.find((each) => each.file === file);
+  const [first] = stale;
+  const committed = change.parts.filter((part) => part.status === "done");
+  if (first !== undefined && committed.length > 0) {
+    const atPlan = first.file.startsWith("plan/");
+    const ids = committed.map((part) => part.id).join(", ");
+    return stage(
+      atPlan ? "plan" : "design",
+      atPlan ? 3 : 2,
+      `${first.file} is stale (${first.why}) after ${plural(committed.length, "committed part")} (${ids}): revert the branch or start a new Change`,
+      "stale-after-execute",
+      null,
+      stale,
+    );
+  }
+  const at = (name: Stage, row: number, reason: string): Derived =>
+    stage(name, row, reason, null, null, stale);
+
+  const design = change.designVerify;
+  const designFile = design === undefined ? undefined : `design/${design.name}`;
+  if (change.gate === undefined || isStale(change.gate.file) !== undefined) {
+    if (!issue.scenarios) return at("design", 2, "issue.md has no ## Acceptance scenarios");
+    if (!issue.decisions) return at("design", 2, "issue.md has no ## Key decisions");
+    if (design === undefined) return at("design", 2, "no design/verify-N.md");
+    const designStale = isStale(designFile);
+    if (designStale !== undefined)
+      return at("design", 2, `${designStale.file} is stale: ${designStale.why}`);
+    if (!design.pass) return at("design", 2, `design/${design.name} does not pass`);
+    const gateStale = isStale(change.gate?.file);
+    if (gateStale !== undefined)
+      return at("design", 2, `${gateStale.file} is stale: ${gateStale.why}`);
+    return at("design", 2, "no gate file approves the design");
   }
   if (change.split) {
-    return { stage: "done", step: null, row: null, round: null, reason: "split into sub-issues" };
+    return {
+      stage: "done",
+      step: null,
+      row: null,
+      round: null,
+      reason: "split into sub-issues",
+      stale,
+    };
   }
 
-  if (change.planParts === 0) return stage("plan", 3, "no plan part in plan/parts/");
-  if (change.planVerify === undefined) return stage("plan", 3, "no plan/verify-N.md");
-  if (!change.planVerify.pass)
-    return stage("plan", 3, `plan/${change.planVerify.name} does not pass`);
+  if (change.planParts === 0) return at("plan", 3, "no plan part in plan/parts/");
+  const plan = change.planVerify;
+  if (plan === undefined) return at("plan", 3, "no plan/verify-N.md");
+  const planStale = isStale(`plan/${plan.name}`);
+  if (planStale !== undefined) return at("plan", 3, `${planStale.file} is stale: ${planStale.why}`);
+  if (!plan.pass) return at("plan", 3, `plan/${plan.name} does not pass`);
 
   const open = change.parts.filter((part) => part.status !== "done");
   if (open.length > 0) {
@@ -192,5 +269,5 @@ export function derive(change: ChangeSnapshot): Derived {
   if (!change.specConformance)
     return stage("close", 9, "close/spec-conformance.md does not pass", "spec-conformance");
   if (!change.pr) return stage("close", 9, "no close/pr.md", "pr");
-  return { stage: "done", step: null, row: null, round: null, reason: "PR opened" };
+  return { stage: "done", step: null, row: null, round: null, reason: "PR opened", stale };
 }

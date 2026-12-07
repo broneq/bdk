@@ -27,6 +27,7 @@ The check runs on a fresh context in the agent `bdk:verifier`, so it reads the p
 - The Change is the argument. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding `plan/parts/01.md`; several: name them and stop.
 - No `.bdk/runs/<change>/plan/parts/*.md`: write nothing, reply that the plan is missing and `/bdk:plan-draft` writes it, stop.
 - Glob `.bdk/runs/<change>/plan/verify-*.md`. Your report is `verify-N.md`, N one more than the highest existing number (1 when none). When one exists, read the last one now: its IDs carry over (your agent instructions, "The report").
+- Before you read the parts, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change> --for plan` and keep its output, the `input:` block of `issue.md` and every part: it goes into your report's frontmatter as printed (step 4), so a later edit of one of them makes the report stale.
 
 Done when you know the Change and your report path.
 
@@ -64,6 +65,6 @@ Done when every part and task is checked and every `Must address` item has its e
 
 ## 4. Write the report
 
-Write `.bdk/runs/<change>/plan/verify-N.md` in the report body of your agent instructions. Under `## Checked`, name what holds, for example: `bdk plan check`: 2 parts, 2 waves, no problem; every scenario owned once; signatures of the named functions match the code.
+Write `.bdk/runs/<change>/plan/verify-N.md` in the report body of your agent instructions, its frontmatter holding the `input:` block of step 1 as printed. Under `## Checked`, name what holds, for example: `bdk plan check`: 2 parts, 2 waves, no problem; every scenario owned once; signatures of the named functions match the code.
 
 Change no other file. Then return the verdict, the report path and the `Must address` IDs.

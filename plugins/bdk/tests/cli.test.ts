@@ -162,6 +162,7 @@ describe("bin/bdk", () => {
           row: 2,
           round: null,
           reason: "design/verify-1.md does not pass",
+          stale: [],
         },
       ],
       parts: [],

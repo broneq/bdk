@@ -15,7 +15,9 @@ function where(change: Change): string {
 export function renderStatus(result: StatusResult): string {
   const index = result.changes.findIndex((change) => change.current);
   const lines = [
-    `run: ${result.mode}, current ${result.current} (${String(index + 1)} of ${String(result.changes.length)})`,
+    result.mode === null
+      ? `change: ${result.current}, read alone without run.json`
+      : `run: ${result.mode}, current ${result.current} (${String(index + 1)} of ${String(result.changes.length)})`,
     "changes:",
   ];
   const label = (change: Change): string =>
@@ -24,6 +26,7 @@ export function renderStatus(result: StatusResult): string {
   for (const change of result.changes) {
     const mark = change.current ? "*" : " ";
     lines.push(`${mark} ${label(change).padEnd(width)}  ${where(change)}: ${change.reason}`);
+    for (const { file, why } of change.stale) lines.push(`    stale: ${file} (${why})`);
   }
   lines.push(`parts of ${result.current}:${result.parts.length === 0 ? " none" : ""}`);
   const statusWidth = Math.max(0, ...result.parts.map((part) => part.status.length));
