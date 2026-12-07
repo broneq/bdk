@@ -74,17 +74,19 @@ Read `R/debug/diagnosis.md` and the part `R/plan/parts/01.md` (its goal and task
   - Stop, or a change requested: write nothing, sync nothing; reply that the fix Change is left for review (`R/issue.md`, `R/plan/parts/01.md`) and that `/bdk:debug <change>` continues after the user's edits or approval. End your turn.
   - When `AskUserQuestion` is not available: ask in your reply, naming the same, and end your turn without the gate file. When the user approves in the conversation, write it then.
 
-On approval write `R/debug/gate.md`:
+On approval run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change> --for design` and write `R/debug/gate.md`:
 
 ```markdown
 ---
 gate: approved
 by: user
 diagnosis: debug/diagnosis.md
+input:
+  issue.md: 3b18e512dba79e4c
 ---
 ```
 
-The file is this frontmatter and nothing else; `bdk run status` reads it and stops on any other key. `by` is `user`, or `policy.gates.design auto`. Then write `R/debug/gate-comment.md` (`Fix approved by <by>.`, the root cause and the reproduction scenario's name) and put the approved spec on the issue:
+The file is this frontmatter and nothing else; `bdk run status` reads it and stops on any other key. `by` is `user`, or `policy.gates.design auto`; `input` is the block the command printed, as printed, so an edit of `issue.md` after the approval makes the gate stale. Then write `R/debug/gate-comment.md` (`Fix approved by <by>.`, the root cause and the reproduction scenario's name) and put the approved spec on the issue:
 
 `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --comment-file .bdk/runs/<change>/debug/gate-comment.md`
 

@@ -8,7 +8,7 @@ import type { Files } from "../../shared/fs/index.ts";
 import { derive } from "../domain/status.ts";
 import type { Fold } from "../domain/status.ts";
 import type { StatusResult } from "../schema/status.ts";
-import { readRun } from "../store/status.ts";
+import { readChange, readRun } from "../store/status.ts";
 
 export interface RunDeps {
   readonly files: Files;
@@ -30,15 +30,23 @@ function lastRound({ files, cwd }: RunDeps, log: string | undefined, warnings: s
   };
 }
 
-export function status(deps: RunDeps): StatusResult {
-  const run = readRun(deps.files, deps.cwd);
+/** The run of `run.json`, or with `change` that one Change alone, without `run.json`. */
+export function status(deps: RunDeps, change?: string): StatusResult {
+  const run =
+    change === undefined ? readRun(deps.files, deps.cwd) : readChange(deps.files, deps.cwd, change);
   const warnings: string[] = [];
   const changes = run.queue.map(({ change, issue }) => {
     const found = run.changes.get(change);
     if (found === undefined) throw new Error(`no files read for ${change}`);
     const { lastLog, ...snapshot } = found;
     const derived = derive({ ...snapshot, lastRound: lastRound(deps, lastLog, warnings) });
-    return { change, issue, current: change === run.current, ...derived };
+    return {
+      change,
+      issue,
+      current: change === run.current,
+      ...derived,
+      stale: derived.stale.map((each) => ({ ...each })),
+    };
   });
   return {
     mode: run.mode,

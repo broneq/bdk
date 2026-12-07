@@ -43,18 +43,18 @@ Done when you hold the Change name, the gate setting and the budget.
 
 ## 2. Find where to start
 
-List `.bdk/runs/<change>/design/` and `.bdk/runs/<change>/explore/`, and check with Grep whether `issue.md` holds `## Key decisions` (the draft). The last report is `verify-N.md` with the highest N; read its frontmatter. Take the first row that matches:
+List `.bdk/runs/<change>/design/` and `.bdk/runs/<change>/explore/`, and check with Grep whether `issue.md` holds `## Key decisions` (the draft). The last report is `verify-N.md` with the highest N; read its frontmatter. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --change <change>`: each file it names on a `stale:` line was written against an input that changed since (an edit of `issue.md` by hand or by another tool), and counts as missing below (ADR-0031). When it names the step `stale-after-execute`, stop: run no block, write nothing, quote its reason, and say that a design changed after a committed part needs the branch reverted or a new Change. Take the first row that matches:
 
 | # | Files | Start at |
 |---|---|---|
 | 1 | `gate.md` exists and its `report` names the last report | nothing to run: go to step 7 and report the approved design |
 | 2 | no `explore/design.md` and no draft | step 3, explore |
 | 3 | no draft | step 3, design-draft |
-| 4 | no `verify-N.md` | step 4 |
+| 4 | no `verify-N.md`, or the last one is stale | step 4, verify only: the edit is checked before any draft runs |
 | 5 | the last report says `verdict: fail` | step 4, starting with the fix |
 | 6 | the last report says `verdict: pass` | step 5 |
 
-A step whose file exists never runs again. Done when you know the row.
+A step whose current file exists never runs again; a stale one runs again. Done when you know the row.
 
 ## 3. Map and draft
 
@@ -71,7 +71,7 @@ Done when `issue.md` holds `## Key decisions`.
 
 Count the verifier passes you start in this run; at most `policy.budgets.verifier`.
 
-1. When the last report says `verdict: fail` (row 5, or a failed pass of this loop): run **design-draft** with `<change>`; it fixes the report's `Must address` items. Then verify.
+1. When the last report is current and says `verdict: fail` (row 5, or a failed pass of this loop): run **design-draft** with `<change>`; it fixes the report's `Must address` items. Then verify.
 2. Verify: the first pass of this run starts the **verify-design** agent. A later pass continues the same agent with `SendMessage` (load it first with `ToolSearch` query `select:SendMessage` when it is listed only by name): `Verify the design of <change> again: design-draft fixed it.` Without the agent's ID or the tool, start a new **verify-design** agent instead; the report numbers and open IDs come from the files either way.
 3. Tell the user the verdict and the report path.
 4. `verdict: pass`: go to step 5. `verdict: fail` with budget left: back to 1. `verdict: fail` with the budget spent: stop before the gate and write no gate file. Report the last report's path, its open `Must address` IDs, and that `/bdk:design <change>` continues with a new budget.
@@ -104,9 +104,9 @@ On approval, in this order:
 
 1. Write `.bdk/runs/<change>/design/gate-comment.md`: `Design approved` with who approved it, the passing report and its verdict, every `Decided without the user:`, `Scope changed by the user:` and `Deviation:` line, the bullets of `### Living documentation`, and the split's sub-issues when there is one.
 2. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --comment-file .bdk/runs/<change>/design/gate-comment.md`: it writes the body of `issue.md` and the comment in one write. On `env/body-changed`, someone edited the issue meanwhile: merge `issue.remote.md` into `issue.md` with Edit (keep the run's sections, take GitHub's other edits), then run the same sync again. On `env/tracker-not-github`, do it as `tracker.instructions` say. On any other error, stop: write no gate file, quote the error, and say that `/bdk:design <change>` asks for the approval again.
-3. When `design/split.json` exists: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker split --run <change> --file .bdk/runs/<change>/design/split.json`; it prints `<key>: <ref> ...` per sub-issue. For each, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <ref> --run <change>-<key>` and write `.bdk/runs/<change>-<key>/design/gate.md` with the frontmatter below, but `parent: <change>` in place of `report` and `scope_log`.
+3. When `design/split.json` exists: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker split --run <change> --file .bdk/runs/<change>/design/split.json`; it prints `<key>: <ref> ...` per sub-issue. For each, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <ref> --run <change>-<key>`, then `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change>-<key> --for design`, and write `.bdk/runs/<change>-<key>/design/gate.md` with the frontmatter below, but `parent: <change>` in place of `report` and `scope_log`, and the `input:` block that command printed.
 4. When `### Living documentation` names ADRs (`- ADR: ADR-<NNNN>`), accept them with the issues that implement them: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr accept --adr ADR-<NNNN> --adr ... --issue <ref> --issue ...`, one `--adr` per ADR and one `--issue` per sub-issue `<ref>` that step 3 printed, or, without a split, the issue's `url` from `.bdk/runs/<change>/issue.json`. It sets `status: accepted` and `issues`, and rewrites the ADR index; an ADR accepted already only gets the issues, so a gate that stopped here runs it again. Each `/bdk:close` of those issues then derives the ADR's status. On an error, stop: write no gate file, quote the error, and say that `/bdk:design <change>` finishes the gate.
-5. Write `.bdk/runs/<change>/design/gate.md` last:
+5. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change> --for design` and write `.bdk/runs/<change>/design/gate.md` last:
 
 ```markdown
 ---
@@ -114,10 +114,12 @@ gate: approved
 by: user
 report: design/verify-2.md
 scope_log: SL-2
+input:
+  issue.md: 3b18e512dba79e4c
 ---
 ```
 
-The file is this frontmatter and nothing else; `bdk run status` reads it and stops on any other key. `gate` is always `approved`: a gate file is written on approval only. `by` is `user`, or `policy.gates.design auto` for the automatic gate; `report` names the passing report; `scope_log` names the last entry of `scope-log.md`, or `none` without an entry or a log. Done when the gate file exists, or you stopped.
+The file is this frontmatter and nothing else; `bdk run status` reads it and stops on any other key. `gate` is always `approved`: a gate file is written on approval only. `by` is `user`, or `policy.gates.design auto` for the automatic gate; `report` names the passing report; `scope_log` names the last entry of `scope-log.md`, or `none` without an entry or a log; `input` is the block the command printed, as printed: an edit of `issue.md` after the approval makes the gate stale, and the design is approved again. Write over an earlier, stale `gate.md`. Done when the gate file exists, or you stopped.
 
 ## 7. Report
 

@@ -8,6 +8,8 @@ Notation in the diagrams: see the [glossary](./glossary.md#notation-in-the-diagr
 
 Each stage is a command of its own, and each one ends its turn with a report that names the next command. A stage writes its result to files and starts at its first missing file, so any stage can be run again after a break.
 
+A stage checks only that its input is there, never which path made it: design needs a `## Proposal`, plan needs the scenarios and key decisions, execute needs a passed plan and an approved gate ([ADR-0031](../../adr/0031-stages-check-input-contracts-and-stale-by-input-hash.md)). So you may run the stages and their blocks in an order of your own, and edit `issue.md` or a plan part with any tool, such as a grilling session: each verifier report and gate records a hash of the input it judged, and once that input changes the file is [stale](./run-state.md#input-hashes-and-stale-files). The next `/bdk:design` or `/bdk:plan` runs the verifier again on the edit, and `/bdk:run` picks up from the same files.
+
 ```mermaid
 flowchart TB
   SETUP["/bdk:setup<br/>once per project"] --> PROP["/bdk:propose<br/>R/issue.md: Proposal"]
@@ -93,6 +95,7 @@ flowchart TB
 - A Change is done when `bdk run status` says `done`: `R/close/pr.md` exists ("PR opened"), or the design gate split it ("split into sub-issues"); then `/bdk:run` queues one Change per sub-issue, `<change>-<key>`, right after it, in the order of their blockers, and the split Change counts as merged when every sub-issue Change is. A blocker counts as merged only when `gh pr view` of its pull request says `MERGED`; a blocker outside the queue never makes a Change wait.
 - `/bdk:run` never carries one Change's files onto another branch: before it switches, uncommitted files stop the run, naming them and the branch they are on.
 - The stage stays `design` while `R/design/gate.md` is not approved: `bdk run status` never moves past it without that gate.
+- A stale file sends the Change back to the stage that wrote it: an `issue.md` edited after the gate puts it back to design verification, a plan part edited after its report back to plan verification. When the design or the plan changed after execute committed a part, `bdk run status` names the step `stale-after-execute` and `/bdk:run` stops with the two ways on: revert the branch, or start a new Change; BDK does not plan again on top of built parts.
 - Before `execute`, `/bdk:run` commits what the design left in the tree (an ADR, a doc) with `/bdk:commit`: the execute lead builds only on a clean tree.
 - A Change whose scope log holds an open entry `By: needs-user` (no later entry `Answers: SL-n`) is marked `"needs-user": "SL-n"` in `run.json`; what its design left in the tree is committed on its branch and the run goes on with the next Change. The final report names the entry; `/bdk:design <change>` in a session that can ask answers it, and the next `/bdk:run` continues the Change.
 - A stage stops the run when it waits for the user: a gate or a question, a blocked part, a spent budget, a failing `/bdk:spec-conformance` report, a failed push.

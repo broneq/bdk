@@ -1,8 +1,11 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-07
 decision-makers: broneq
-enforced-by: none
+enforced-by:
+  - plugins/bdk/src/run/tests/stale.test.ts
+measured-by:
+  - plugins/bdk/evals/design-stale-issue
 ---
 
 # ADR-0031: Stages check the contract of their input; a changed input makes everything after it stale
