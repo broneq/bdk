@@ -2,7 +2,7 @@
 name: diagnose-bug
 description: 'Turns a bug report into a fix contract backed by evidence - reproduces the bug on the product as a user would (a tools.e2e item, or the public interface the report names), finds the root cause in the code, and writes a one-part fix Change under .bdk/runs (issue.md with the proposal, the reproduction as an acceptance scenario and the root cause as a key decision, created on the tracker when the report is not an issue; plan/parts/01.md) plus debug/diagnosis.md. Writes no Change when the bug does not reproduce, and no plan part when the fix is too large for one. Never edits code or tests. Use when asked to diagnose, reproduce or find the cause of a bug, to prepare a fix without making it, or when /bdk:debug reaches the diagnosis.'
 argument-hint: "[<bug report> | <issue>] [--name <change>]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(mkdir -p *) Bash(cd *) Bash(curl *) Read Write Edit Glob Grep AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(mkdir -p *) Bash(cd *) Bash(curl *) Read Write Edit Glob Grep Skill AskUserQuestion
 ---
 
 Current BDK configuration of this project:
@@ -79,10 +79,12 @@ Done when you know whether the fix is one part.
 The spec of the fix is the issue's body, three sections:
 
 - `## Proposal`: the bug in one or two sentences and the reproduction (`.bdk/runs/<change>/debug/reproduction.md`); `### Intent` quoting the report's symptom word for word; `### Acceptance` with `AC-1`, the expected behaviour of the reproduction; `### What changes`: the fix in a few bullets; `### Out of scope`: each related defect.
-- `## Acceptance scenarios`: one `### <name>` scenario, the reproduction with its exact input and expected output (`- WHEN` / `- AND` / `- THEN` lines), so the implementer tests it and the review's E2E check drives it. None for a related defect. Never change what the project promised to fit the code.
+- `## Acceptance scenarios`: written by the **scenarios-draft** block below, not by you: one scenario, the reproduction with its exact input and expected output, so the implementer tests it and the review's E2E check drives it.
 - `## Key decisions`: `### D1: <root cause>` (file and line, the data that goes wrong and where it comes from); `### D2: <fix>` with the alternatives considered, the call sites the fix reaches and why each stays correct; `### Risks`, with each related defect as `[Related, not fixed: <what, where>] -> its own Change`. Neither D2 nor the scenario covers a related defect.
 
 From an issue: save the fetched `C/issue.md` to `C/source/issue.md` word for word, then replace `issue.md` with the body (Write); the tracker sees it at the fix gate. From any other report: write the body to `C/source/proposal.md` and create the issue: `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker create --title "<the bug, one line>" --body-file .bdk/runs/<change>/source/proposal.md --run <change>` (it writes `issue.md` and `issue.json`). Run it without asking: the spec of a Change is its issue (ADR-0028), so the report the user handed you is the consent to file it, as an intent is for `/bdk:propose`. When it fails, quote the error and stop with `Status: blocked`. With `tracker.kind` other than `github`, create it as `tracker.instructions` say.
+
+Then write the scenario: call the Skill tool with `bdk:scenarios-draft` and the arguments `<change> --reproduction .bdk/runs/<change>/debug/reproduction.md`. It reads the Proposal and the reproduction and puts `## Acceptance scenarios` between `## Proposal` and `## Key decisions` of `issue.md`, the same block a light design uses (ADR-0032), so a bug fix and a simple Change get their scenarios one way. Read its scenario name from `issue.md`.
 
 Then, unless too large, write `C/plan/parts/01.md`:
 

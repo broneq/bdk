@@ -92,7 +92,7 @@ Fixes a reported bug end to end - diagnose-bug reproduces it on the product and 
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
+Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a light design chosen at propose runs scenarios-draft only and gets its one gate after the plan; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
 
 ## `/bdk:design-draft` {#design-draft}
 
@@ -228,7 +228,7 @@ The review of a GitHub pull request, run by the bdk:lead agent that /bdk:pr-revi
 
 Started by: you, or Claude when your request matches the description below.
 
-Opens a BDK Change from an intent or a tracker issue - saves the source word for word, writes the `## Proposal` of the issue body (issue.md in the run directory) with the intent, the acceptance criteria (AC-1..n) and what changes, creates the issue from an intent or fetches it with bdk tracker, checks conditional criteria in the code with the recon block, asks every scope question in one round, and opens the scope log. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.
+Opens a BDK Change from an intent or a tracker issue - saves the source word for word, writes the `## Proposal` of the issue body (issue.md in the run directory) with the intent, the acceptance criteria (AC-1..n) and what changes, creates the issue from an intent or fetches it with bdk tracker, checks conditional criteria in the code with the recon block, asks every scope question in one round, opens the scope log, and proposes a light design (scenarios only, one gate after the plan) when nothing is left open. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.
 
 ## `/bdk:recon` {#recon}
 
@@ -277,6 +277,14 @@ One review round of a Change, run by the bdk:lead agent that /bdk:auto-review st
 Started by: you, or Claude when your request matches the description below.
 
 Autopilot over a queue of Changes - builds the queue from an intent, an issue or a list of issues (ordered by "blocked by"), writes .bdk/runs/run.json, gives each Change its own branch from the base branch, and runs propose, design, plan, execute, auto-review and close in order until every Change has a pull request; a Change split into sub-issues at its design gate queues one Change per sub-issue. A Change whose blocker in the queue is not merged waits; a Change with a scope question only the user may answer is marked needs-user and the queue goes on. With --until STAGE it stops each Change after that stage (a design or a plan alone), and a later /bdk:run without it continues them. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.
+
+## `/bdk:scenarios-draft` {#scenarios-draft}
+
+`/bdk:scenarios-draft <change> [--reproduction <file> | <revision request>]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Writes only the acceptance scenarios of a BDK Change into its issue body (issue.md in the run directory), without a design loop - from the acceptance criteria of a light design, adding None. as its key decisions, or from the reproduction of a bug fix for diagnose-bug; revises them on a request, and hands a Change with an open decision back to the full design. Use when a Change approved for a light design needs its scenarios, when /bdk:design runs a light design, or when /bdk:diagnose-bug writes the scenario of a fix.
 
 ## `/bdk:setup` {#setup}
 

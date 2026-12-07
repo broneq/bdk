@@ -36,6 +36,7 @@ A stage called without a Change name takes the `current` Change of `run.json`, e
     explore/index.md                  propose, /bdk:design
     explore/propose-recon.md          /bdk:recon (in propose)
     explore/design.md                 explore
+    design/light.md                   propose (a light design), /bdk:design (turned full)
     design/intent.html                /bdk:design-draft (intent page mode)
     design/verify-N.md                /bdk:verify-design
     design/split.json, sub-<key>.md   /bdk:design-draft (a proposed split)
@@ -88,6 +89,7 @@ A stage called without a Change name takes the `current` Change of `run.json`, e
 | `explore/index.md` | `/bdk:propose`, `/bdk:design` (rewritten whole) | the drafters | one line per explore file: its question and summary, so a reader opens only the one it needs | rebuilt by the next propose or design run |
 | `design/intent.html` | `bdk:designer` (`/bdk:design-draft` in intent page mode) | you, at the design gate | every change of the intent and the AC since propose on one page: struck intent, the AC before and after, a card per change, the flow before and after; its `bdk-scope-log` meta names the last log entry it shows | written again at the next gate |
 | `design/verify-N.md`, `plan/verify-N.md` | `bdk:verifier` (a new number per pass) | `bdk run status` (the last one's `verdict`, and whether its `input` is current), the drafter (`verdict: fail` puts it in fix mode), `/bdk:plan` (needs the last design report to pass) | the check's verdict with evidence; their count is the `policy.budgets.verifier` budget | the previous report becomes the last one |
+| `design/light.md` | `/bdk:propose`, when you (or `decide-and-record`) chose a light design; `/bdk:design` rewrites it `design: full` when `/bdk:scenarios-draft` finds a decision open | `bdk run status` (the order of the stages), `/bdk:design`, `/bdk:plan`, `/bdk:verify-plan` | that the Change needs no design loop, and who chose it | the full design runs |
 | `design/gate.md` | `/bdk:design` only, on approval, after the tracker sync (for a sub-issue, at the parent's split, naming `parent: <change>`) | `/bdk:design` (nothing left to run), `bdk run status` (the design is done only when it, or `debug/gate.md` of a bug fix, exists with `gate: approved`), `/bdk:run`, `/bdk:plan` and the plan blocks (`parent` names the issue whose key decisions bind a sub-issue) | the record of who approved which verified design, and with `scope_log` the last scope change approved with it | the gate is asked again |
 | `design/gate-comment.md`, `debug/gate-comment.md` | `/bdk:design`, `/bdk:debug`, on approval | `bdk tracker sync` (the gate summary comment on the issue) | what the gate approved, for the issue's audit trail | nothing reads it again |
 | `design/split.json` and `design/sub-<key>.md` per sub-issue | `bdk:designer` (`/bdk:design-draft`), when it proposes a split | `/bdk:verify-design`, the design gate, `bdk tracker split` on approval, `bdk run status` (once the gate approves: done, split into sub-issues), `/bdk:plan` (names the sub-issues instead), `/bdk:run` (queues them) | the sub-issues of a change too large for one pull request, with their blockers ([sub-issues](./tracker-specs.md#sub-issues)) | `bdk run status` puts the Change back to plan |
@@ -163,10 +165,10 @@ A stage checks only the contract of its input, never which path made it, so you 
 | File | Its input (`--for`) |
 |---|---|
 | `design/verify-N.md`, `design/gate.md`, `debug/gate.md` | `design`: `issue.md`, and `design/split.json` with each `design/sub-<key>.md` of a proposed split |
-| `plan/verify-N.md` | `plan`: `issue.md` and every `plan/parts/NN.md` |
+| `plan/verify-N.md`, and `design/gate.md` of a light design | `plan`: `issue.md` and every `plan/parts/NN.md` |
 
 - **Stale.** `bdk run status` hashes the same files again. A file whose input no longer matches (a file changed, gone or new) is stale and counts as missing; its `stale` list names it with the first difference (`design/verify-2.md (issue.md changed)`).
-- **Cascade.** A stale file makes every file after it stale: the design report, then the gate, then the plan report. A changed `issue.md` puts a planned Change back to design verification; a changed part only back to plan verification.
+- **Cascade.** A stale file makes every file after it stale: the design report, then the gate, then the plan report; for a light design the plan report, then the gate after it. A changed `issue.md` puts a planned Change back to design verification; a changed part only back to plan verification.
 - **Nothing is deleted.** Running the stage again writes a new, current file: `/bdk:design` and `/bdk:plan` run their verifier first on a stale report, and their drafter only when it fails. The gate is asked again after a new passing design report.
 - **After a committed part.** When a design or plan file is stale and `state.json` holds a `done` part, the stage is the one of the stale file with the step `stale-after-execute`: revert the branch or start a new Change, since BDK does not plan again on top of built parts. `/bdk:run`, `/bdk:design` and `/bdk:plan` stop on it.
 - **During the review.** Once a review round exists, a fix part may correct a scenario in `issue.md`, and the round's spec check judges it; from then on nothing before the review is checked for staleness.
@@ -282,7 +284,7 @@ sequenceDiagram
 
 ## How `bdk run status` derives the stage
 
-`/bdk:run`, `/bdk:execute`, `/bdk:auto-review` and `/bdk:close` read the stage of a queued Change from `bdk run status`, and `/bdk:design` and `/bdk:plan` its stale files from `bdk run status --change`. The rows are checked in order and the first match wins (`src/run/domain/status.ts`). A [stale](#input-hashes-and-stale-files) report or gate counts as missing; before the rows, a stale file with a committed part gives the step `stale-after-execute`.
+`/bdk:run`, `/bdk:execute`, `/bdk:auto-review` and `/bdk:close` read the stage of a queued Change from `bdk run status`, and `/bdk:design` and `/bdk:plan` its stale files from `bdk run status --change`. The rows are checked in order and the first match wins (`src/run/domain/status.ts`). A light design (`design/light.md` says `design: light`) takes another order before its gate: design until `issue.md` holds its scenarios and key decisions, then the plan rows, then design again for the one gate, which records the plan's input; after the gate the rows below apply. A [stale](#input-hashes-and-stale-files) report or gate counts as missing; before the rows, a stale file with a committed part gives the step `stale-after-execute`.
 
 ```mermaid
 flowchart TB
