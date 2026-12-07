@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.1.0](https://github.com/broneq/bdk/compare/bdk--v3.0.0...bdk--v3.1.0) (2026-12-07)
+
+
+### Features
+
+* **design:** a sub-issue may run a design of its own ([1c7f06d](https://github.com/broneq/bdk/commit/1c7f06dcf39906a2b7663ac1ef36dee46080a67e)), closes [#512](https://github.com/broneq/bdk/issues/512) [#506](https://github.com/broneq/bdk/issues/506)
+* **design:** light design for a Change with nothing open ([96919b8](https://github.com/broneq/bdk/commit/96919b87b9aec39bce63599ec4cc1308926fce5e)), closes [#510](https://github.com/broneq/bdk/issues/510) [#506](https://github.com/broneq/bdk/issues/506)
+* **design:** revise before the gate without a verifier pass ([aaf012a](https://github.com/broneq/bdk/commit/aaf012ae0b850038c6ece84091d77b1c0a32bf24)), closes [#506](https://github.com/broneq/bdk/issues/506) [#511](https://github.com/broneq/bdk/issues/511)
+* **run:** stale reports and gates by input hash ([0f1f0bc](https://github.com/broneq/bdk/commit/0f1f0bc8a4387835544757d632727b9d618fe6a0)), closes [#506](https://github.com/broneq/bdk/issues/506) [#507](https://github.com/broneq/bdk/issues/507)
+* **run:** stop each Change after a chosen stage with --until ([d5be2c9](https://github.com/broneq/bdk/commit/d5be2c9468c417c9c063028e5a7e913a13fd960c)), closes [#506](https://github.com/broneq/bdk/issues/506) [#509](https://github.com/broneq/bdk/issues/509)
+* **tracker:** check issue.md format and AC edits outside BDK ([00f552d](https://github.com/broneq/bdk/commit/00f552d15396c5b2df1394fff63fb4d6fa1c3722)), closes [#506](https://github.com/broneq/bdk/issues/506) [#508](https://github.com/broneq/bdk/issues/508)
+
 ## [3.0.0](https://github.com/broneq/bdk/compare/bdk--v2.7.0...bdk--v3.0.0) (2026-12-04)
 
 
