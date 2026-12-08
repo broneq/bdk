@@ -27,11 +27,15 @@ The argument names the Change. Without one, take the `current` Change of `.bdk/r
 
 List `design/verify-*.md`. Your report is `verify-N.md` with N one above the highest number (1 when none). When an earlier report exists, read the latest one first: its open IDs carry over.
 
+Before you read anything else, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change> --for design` and keep its output, the `input:` block: it records the `issue.md` and split files you judge, and goes into your report's frontmatter as printed (step 5).
+
 When `issue.md` lacks `## Acceptance scenarios` or `## Key decisions`, write a report with `verdict: fail` and `M1` naming the missing section, and go to step 5.
 
 ## 2. Read
 
 Read `issue.md` whole, `scope-log.md`, `source/issue.md` when present, `design/split.json` and its body files when present, and `explore/index.md` when present with the `explore/` files whose question the design relies on (without an index, every file of `explore/`). The source, `### Intent`, `### Acceptance` and the scope log are the reference: the design answers to them, not only to the rest of the proposal. Read the ADRs the key decisions cite, and the ADR index at `docs.adr.index` of the configuration above when it exists, for the ADRs that bind the paths the design touches (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <path> ...` prints them). Read each ADR `### Living documentation` names, the module map of `docs.architecture` (its `yaml bdk-architecture` block) and the glossary at `docs.glossary`, each when it exists. On a later pass, read `issue.md` again, the run files the caller names and every file an open item names.
+
+When `design/light.md` names a `parent:`, the Change is a sub-issue with a design of its own (ADR-0032): read `## Key decisions` of `.bdk/runs/<parent>/issue.md` too; they bind this design.
 
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage design`, without files, and keep the rules it prints, each under its id.
 
@@ -46,7 +50,8 @@ Done when you can list each claim the design makes about existing code, and the 
 5. **Constraints.** Every constraint or non-functional need the proposal or the scenarios state is met or explicitly deferred; no decision contradicts an ADR in force without saying so.
 6. **Diagrams.** A flow, structure or state machine that prose leaves ambiguous has a diagram, and the diagram matches the prose.
 7. **Risks.** Concrete: a named bottleneck, failure mode, hidden cost or unconfirmed assumption, not "could be a concern".
-8. **Split.** With `design/split.json`: every key matches `^[a-z0-9-]+$`, every `body-file` exists, `blocked-by` names only other keys with no cycle, every AC goes to a sub-issue, each body holds its `## Proposal` (`Part of #<parent>.` and its AC ids), its own `## Acceptance scenarios` and `## Key decisions`, and the parent's scenarios say `Split into sub-issues.`
+8. **Split.** With `design/split.json`: every key matches `^[a-z0-9-]+$`, every `body-file` exists, `blocked-by` names only other keys with no cycle, every AC goes to a sub-issue, every entry has `design: light` or `design: full` by the light design rule (a piece the design leaves a decision open for is `full`), each body holds its `## Proposal` (`Part of #<parent>.` and its AC ids) and `## Key decisions`, a `light` body its own `## Acceptance scenarios` and a `full` body none, and the parent's scenarios say `Split into sub-issues.`
+   **Parent decisions.** For a sub-issue with a design of its own (step 2), no key decision contradicts one of the parent's, and a departure from one is a scope change the user approved in `scope-log.md`. A contradiction is a Must address item.
 9. **Plan readiness.** The key decisions and the explore map together name the modules, interfaces and data the plan parts will touch.
 10. **Acceptance criteria.** List the acceptance points of `source/issue.md` (its acceptance signal and every point of its scope a user can check) and the AC of `## Acceptance`. Each point is an AC that states it as the source does, or one a log entry `By: user` changed or dropped. Each AC not dropped by such an entry is answered by a scenario or a key decision (with `None.` as the scenarios, by the `### Acceptance` line that names its id; after a split, by a sub-issue's scenarios), as it stands. An entry `By: setting ...`, an open entry `By: needs-user` and a `Decided without the user:` line never cover a change of an AC. Without `source/issue.md`, check against `### Acceptance` and say so under `Checked`.
 
@@ -78,6 +83,8 @@ Write `.bdk/runs/<change>/design/verify-N.md` in the report body of your agent i
 ---
 verdict: fail
 closed: [M2]
+input:
+  issue.md: 3b18e512dba79e4c
 ---
 
 ## Must address
@@ -91,7 +98,7 @@ closed: [M2]
 - `listEntries` exists with the range the design names (src/store.js:12).
 ```
 
-`verdict: fail` if and only if `Must address` holds an item. The `closed` key appears from the second report on. Keep the ID of every problem still open; a new problem takes the next unused number. An empty section holds `- None.` Change no other file.
+`verdict: fail` if and only if `Must address` holds an item. The `closed` key appears from the second report on. `input` is the block of step 1, as printed: a later edit of a file it names makes this report stale, and `bdk run status` then counts it as missing. Keep the ID of every problem still open; a new problem takes the next unused number. An empty section holds `- None.` Change no other file.
 
 Done when the report exists and its frontmatter holds the verdict.
 
@@ -99,4 +106,4 @@ Done when the report exists and its frontmatter holds the verdict.
 
 Reply with three lines at most: the verdict, the report path, and the `Must address` IDs.
 
-When continued after a fix, go back to step 1: the next report number, the latest report's IDs, the files that changed.
+When continued after a fix, go back to step 1: the next report number, the latest report's IDs, a new `bdk run inputs` block, the files that changed.

@@ -1,8 +1,8 @@
 ---
 name: design
-description: 'Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design, showing the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.'
-argument-hint: "[change-name]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Read Glob Grep Write Agent SendMessage ToolSearch AskUserQuestion
+description: 'Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a light design chosen at propose runs scenarios-draft only and gets its one gate after the plan; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.'
+argument-hint: "[change-name] [revision request]"
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Read Glob Grep Write Edit Skill Agent SendMessage ToolSearch AskUserQuestion
 ---
 
 Current BDK configuration of this project:
@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Design
 
-You compose three blocks, apply the gate and write the issue to the tracker; you never do a block's work. Do not map the code, write or fix the scenarios, the key decisions or the proposal in `issue.md`, or check the design yourself: the blocks do that. The only files you write are the gate files `.bdk/runs/<change>/design/gate.md` and `gate-comment.md`, the `design/gate.md` of each sub-issue, the index `.bdk/runs/<change>/explore/index.md`, and the merge of a tracker conflict (step 6); `bdk adr accept` sets the status of the proposed ADRs (step 6), never you. Never commit, create a branch or start the plan stage. Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish poll too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
+You compose the blocks below, apply the gate and write the issue to the tracker; you never do a block's work. Do not map the code, write or fix the scenarios, the key decisions or the proposal in `issue.md`, or check the design yourself: the blocks do that. The only files you write are the entries of an AC changed outside BDK in `scope-log.md` and its restored line in `issue.md` (step 2), the gate files `.bdk/runs/<change>/design/gate.md` and `gate-comment.md`, `design/light.md` when a light design turns full (step 2), the `design/gate.md` of each `light` sub-issue and the `design/light.md` of each `full` one (step 6), the index `.bdk/runs/<change>/explore/index.md`, and the merge of a tracker conflict (step 6); `bdk adr accept` sets the status of the proposed ADRs (step 6), never you. Never commit, create a branch or start the plan stage. Run each command on its own, without `;`, `&&`, pipes or `echo`, the Lavish poll too: the result shows the exit code, and a compound command falls outside this skill's grants, so it is denied or asks the user for permission.
 
 The blocks:
 
@@ -27,6 +27,7 @@ The blocks:
   ```
 
 - **design-draft**: start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:designer"`, prompt `Run the skill bdk:design-draft with the arguments: <change>. Write the questions in <language>, the language the user writes in.` (with `<change> <revision request>` as the arguments after a gate asking for changes; `<language>` is the language of the user's messages), `model` set to `models.designer.model` and `effort` set to `models.designer.effort`, each only when the configuration above sets it. Keep the agent ID it returns. It writes `## Acceptance scenarios` and `## Key decisions` into `issue.md` (and a proposed split into `design/split.json`), or fixes them when the last report failed. It cannot ask the user itself: it ends with `Needs user: SL-<n>` (an acceptance criterion only the user may change; handle it as step 3 says), or with `Page open: <page>` and the round's decisions, or, when the Lavish page does not open, with its open questions, and writes nothing; handle them as step 3 says, each time this block runs, for every round.
+- **scenarios-draft**: call the Skill tool with `bdk:scenarios-draft` and the arguments; it runs in this thread and writes the `## Acceptance scenarios` of `issue.md` and `None.` under `## Key decisions`, or ends with `Needs full design: <why>`. Only a light design runs it.
 - **verify-design**: start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:verifier"`, prompt `Run the skill bdk:verify-design with the arguments: <change>`, `model` set to `models.verifier.model` and `effort` set to `models.verifier.effort`, each only when the configuration above sets it. It writes the next `.bdk/runs/<change>/design/verify-N.md` and returns its verdict. Keep the agent ID it returns.
 
 Start every block in the foreground (`run_in_background: false`) and wait for its result: the next step reads the file it writes. When an agent runs in the background anyway, end your turn with one line naming the running block; its notification resumes you, and step 2 finds where to start.
@@ -35,26 +36,41 @@ Before each block, tell the user in one line which block runs and which file it 
 
 ## 1. Check the configuration and the Change
 
-When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: run no block, write nothing, and reply with that line. Otherwise note `policy.gates.design` (`manual` when absent), `policy.budgets.verifier` (3 when absent), `tracker.kind` and `tracker.instructions`.
+When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: run no block, write nothing, and reply with that line. Otherwise note `policy.gates.design` (`manual` when absent), `policy.questions` (`stop` when absent), `policy.budgets.verifier` (3 when absent), `tracker.kind` and `tracker.instructions`.
 
-The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to design, and stop. When `.bdk/runs/<change>/issue.md` is missing or has no `## Proposal` heading, stop: run no block and name `/bdk:propose` as the stage to run first.
+The first word of the arguments names the Change when `.bdk/runs/<word>/` exists; the rest, when there is any, is a **revision request**: what the user wants changed in the design. Without a Change name, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to design, and stop. When `.bdk/runs/<change>/issue.md` is missing or has no `## Proposal` heading, stop: run no block and name `/bdk:propose` as the stage to run first.
 
-Done when you hold the Change name, the gate setting and the budget.
+Done when you hold the Change name, the revision request if any, the gate setting and the budget.
 
 ## 2. Find where to start
 
-List `.bdk/runs/<change>/design/` and `.bdk/runs/<change>/explore/`, and check with Grep whether `issue.md` holds `## Key decisions` (the draft). The last report is `verify-N.md` with the highest N; read its frontmatter. Take the first row that matches:
+List `.bdk/runs/<change>/design/` and `.bdk/runs/<change>/explore/`, and check with Grep whether `issue.md` holds `## Key decisions` (the draft). The last report is `verify-N.md` with the highest N; read its frontmatter. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --change <change>`: each file it names on a `stale:` line was written against an input that changed since (an edit of `issue.md` by hand or by another tool), and counts as missing below (ADR-0031). When it names the step `stale-after-execute`, stop: run no block, write nothing, quote its reason, and say that a design changed after a committed part needs the branch reverted or a new Change. Take the first row that matches:
 
 | # | Files | Start at |
 |---|---|---|
 | 1 | `gate.md` exists and its `report` names the last report | nothing to run: go to step 7 and report the approved design |
 | 2 | no `explore/design.md` and no draft | step 3, explore |
 | 3 | no draft | step 3, design-draft |
-| 4 | no `verify-N.md` | step 4 |
+| 4 | no `verify-N.md`, or the last one is stale | step 4, verify only: the edit is checked before any draft runs |
 | 5 | the last report says `verdict: fail` | step 4, starting with the fix |
 | 6 | the last report says `verdict: pass` | step 5 |
 
-A step whose file exists never runs again. Done when you know the row.
+A step whose current file exists never runs again; a stale one runs again.
+
+**Check the issue body.** Unless row 1 matches, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker check --run <change>` before any block: it checks the format of `issue.md` (headings, `AC-<n>` ids, scenario WHEN / THEN form) and names each AC that differs from the body last synced to the tracker (`issue.json`) with no scope-log entry `By: user` after the last gate. Exit 0: go on. Exit 1:
+
+- Each AC change it marks `not logged` was made outside BDK, a grilling session for one, and is never taken silently. When the user's message already says to keep that edit, that is the answer: record it as Keep below, and ask nothing. Otherwise, with `AskUserQuestion` available and `policy.questions` not `decide-and-record`, ask once: one call, header `AC changed`, one question per AC (at most four per call), naming its id, the text before and after, and that only the user changes an AC. Options: `Keep the edit` and `Restore the synced text`. Keep: append an entry to `.bdk/runs/<change>/scope-log.md` with Edit, the next `SL-<n>`, as design-draft writes one (`- Stage: design`, `- Date:`, `- AC:`, `- Before:`, `- After:`, `- Why: edited in issue.md outside BDK`, `- Options: keep the edit; restore the synced text`, then `- Answers: SL-<m>` when an open entry names that AC, and `- By: user`). Restore: put the `before` line back in `issue.md` with Edit, then run `bdk run status --change <change>` again and take the row again. Otherwise (`decide-and-record`, or no `AskUserQuestion`): append the same entry with `- By: needs-user` and the edit under `After:`, unless an open entry (`By: needs-user` with no later `Answers: SL-<n>`) names that AC already; then stop as `Needs user` in step 3 says.
+- Format problems: with a draft (`## Key decisions`), run **design-draft** with `<change> Fix the format of issue.md: <each problem, as printed>` and run the check again; without one, design-draft writes the sections next. When problems stay, stop: run no verifier, write no gate file, and quote them.
+
+**A revision request** skips the table: the user is still shaping the design, and a verifier pass per revision is paid for nothing (ADR-0032). Without a draft, run step 3 with the request as design-draft's arguments (`<change> <revision request>`); with one, run **design-draft** with `<change> <revision request>` and answer its rounds as step 3 says. Then go to step 7: run no verifier and write no gate file, even when the last report passed. The design is verified once, when a call without a revision asks for the gate: that call finds the edited `issue.md` and the stale report, so row 4 verifies it.
+
+**A light design.** When `.bdk/runs/<change>/design/light.md` says `design: light` (propose chose it, ADR-0032), the table and steps 3 and 4 do not apply: no explore, no key decisions, no design verifier. `verify-plan` checks the scenarios, and one gate after the plan approves scenarios and plan together. After the check above, take the first that matches:
+
+1. A revision request, or `issue.md` has no `## Acceptance scenarios`: run **scenarios-draft** with `<change>` (or `<change> <revision request>`). When it ends with `Needs full design: <why>`, the Change was not as simple as it looked: write `design/light.md` again with Write, frontmatter `design: full` and `by: bdk:scenarios-draft`, and the line it gave, tell the user in one line, and take the table above from row 2 (a full design). Otherwise go to step 7.
+2. The status says `no gate approves the light design and its plan`: go to step 5, the gate of a light design.
+3. Otherwise the plan comes next, or is not passed yet: run nothing, and go to step 7.
+
+Done when you know the row and the check passes, or you revised, or you stopped.
 
 ## 3. Map and draft
 
@@ -71,7 +87,7 @@ Done when `issue.md` holds `## Key decisions`.
 
 Count the verifier passes you start in this run; at most `policy.budgets.verifier`.
 
-1. When the last report says `verdict: fail` (row 5, or a failed pass of this loop): run **design-draft** with `<change>`; it fixes the report's `Must address` items. Then verify.
+1. When the last report is current and says `verdict: fail` (row 5, or a failed pass of this loop): run **design-draft** with `<change>`; it fixes the report's `Must address` items. Then verify.
 2. Verify: the first pass of this run starts the **verify-design** agent. A later pass continues the same agent with `SendMessage` (load it first with `ToolSearch` query `select:SendMessage` when it is listed only by name): `Verify the design of <change> again: design-draft fixed it.` Without the agent's ID or the tool, start a new **verify-design** agent instead; the report numbers and open IDs come from the files either way.
 3. Tell the user the verdict and the report path.
 4. `verdict: pass`: go to step 5. `verdict: fail` with budget left: back to 1. `verdict: fail` with the budget spent: stop before the gate and write no gate file. Report the last report's path, its open `Must address` IDs, and that `/bdk:design <change>` continues with a new budget.
@@ -88,12 +104,14 @@ Collect every line of `issue.md` that starts with `Decided without the user:`, `
 2. Open it with `npx -y lavish-axi .bdk/runs/<change>/design/intent.html`, as a Bash command of its own, and tell the user in one line that the intent page is open in the browser.
 3. Ask as `manual` says below, naming the page and each entry to show (its id, its AC, before and after), whatever `policy.gates.design` says.
 
+**The gate of a light design** approves the scenarios and the plan together; there is no design report, no split and no ADR. Ask as below, naming `issue.md` with its scenarios, the plan parts under `plan/parts/` and the passing plan report `plan/verify-N.md` in place of the design report; `Request changes` runs **scenarios-draft** with `<change> <the requested change>` for a change of the scenarios (a change of the plan is `/bdk:plan`'s), then ends your turn naming `/bdk:plan <change>`: the edit makes the plan report stale, the plan is verified again, and the next `/bdk:design <change>` asks the gate again. In step 6, the comment says `Light design and plan approved`, steps 3 and 4 do not apply, and the gate file names the plan report as its `report` and records the input `bdk run inputs <change> --for plan` prints, so an edit of `issue.md` or of a part makes it stale.
+
 Without a scope change to show:
 
 - `policy.gates.design: auto`: approve without asking.
 - `manual`: end your turn on exactly one question: one `AskUserQuestion` call, header `Design gate`, and no reply text after it. Put everything the user needs into the question text, not into a reply before it: approve the design of `<change>`? Name `issue.md` with its scenarios and key decisions, the passing report, the decisions taken without the user, the scope changes (and the intent page when there is one to show), each deviation, the living-documentation changes (each proposed ADR with its file, each module-map and glossary change), that approving writes the issue to the tracker and accepts the proposed ADRs, and, when `design/split.json` exists, the sub-issues it creates (key and title each). Options: `Approve` (recommended) and `Request changes` (the user says what to change in a note or in "Other").
   - Approve: approved.
-  - Request changes (also "keep it one change" against a split, or "drop ADR-0012" against a proposed ADR, which design-draft deletes with `bdk adr reject`): run **design-draft** with `<change> <the requested change>`, then go back to step 4, verify step, within the same budget; after a pass, ask again.
+  - Request changes (also "keep it one change" against a split, or "drop ADR-0012" against a proposed ADR, which design-draft deletes with `bdk adr reject`): run **design-draft** with `<change> <the requested change>`. Then ask one `AskUserQuestion`, header `Design revised`, naming the scenarios and decisions the revision changed, with the options `Ask for the gate` (recommended: go back to step 4, verify step, within the same budget, and after a pass ask the gate again) and `Request more changes` (the user says what; revise again the same way). Each revision runs no verifier; the one pass runs when the user asks for the gate.
   - When `AskUserQuestion` is not available: name the same files, decisions, scope changes, page and deviations in your reply, say that the gate file is written once the user approves, then end the reply with exactly one line, `Approve the design of <change>? Reply "approve", or say what to change.`, with nothing after it, and end your turn without writing the gate file. When the user approves in the conversation, go on with step 6 then.
 
 Done when the design is approved, or you asked for approval and ended your turn.
@@ -104,9 +122,11 @@ On approval, in this order:
 
 1. Write `.bdk/runs/<change>/design/gate-comment.md`: `Design approved` with who approved it, the passing report and its verdict, every `Decided without the user:`, `Scope changed by the user:` and `Deviation:` line, the bullets of `### Living documentation`, and the split's sub-issues when there is one.
 2. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --comment-file .bdk/runs/<change>/design/gate-comment.md`: it writes the body of `issue.md` and the comment in one write. On `env/body-changed`, someone edited the issue meanwhile: merge `issue.remote.md` into `issue.md` with Edit (keep the run's sections, take GitHub's other edits), then run the same sync again. On `env/tracker-not-github`, do it as `tracker.instructions` say. On any other error, stop: write no gate file, quote the error, and say that `/bdk:design <change>` asks for the approval again.
-3. When `design/split.json` exists: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker split --run <change> --file .bdk/runs/<change>/design/split.json`; it prints `<key>: <ref> ...` per sub-issue. For each, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <ref> --run <change>-<key>` and write `.bdk/runs/<change>-<key>/design/gate.md` with the frontmatter below, but `parent: <change>` in place of `report` and `scope_log`.
+3. When `design/split.json` exists: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker split --run <change> --file .bdk/runs/<change>/design/split.json`; it prints `<key>: <ref> ..., design: <light|full>` per sub-issue. For each, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <ref> --run <change>-<key>`. Then, by its design (ADR-0032):
+   - `light`: its scenarios are approved with this gate. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change>-<key> --for design` and write `.bdk/runs/<change>-<key>/design/gate.md` with the frontmatter below, but `parent: <change>` in place of `report` and `scope_log`, and the `input:` block that command printed. It starts at the plan.
+   - `full`: it runs a design of its own, bound by this Change's key decisions. Write `.bdk/runs/<change>-<key>/design/light.md` with the frontmatter `design: full`, `by: split of <change>` and `parent: <change>`, and one line saying that the parent's key decisions bind it; write no gate file for it. It starts at design.
 4. When `### Living documentation` names ADRs (`- ADR: ADR-<NNNN>`), accept them with the issues that implement them: run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr accept --adr ADR-<NNNN> --adr ... --issue <ref> --issue ...`, one `--adr` per ADR and one `--issue` per sub-issue `<ref>` that step 3 printed, or, without a split, the issue's `url` from `.bdk/runs/<change>/issue.json`. It sets `status: accepted` and `issues`, and rewrites the ADR index; an ADR accepted already only gets the issues, so a gate that stopped here runs it again. Each `/bdk:close` of those issues then derives the ADR's status. On an error, stop: write no gate file, quote the error, and say that `/bdk:design <change>` finishes the gate.
-5. Write `.bdk/runs/<change>/design/gate.md` last:
+5. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change> --for design` and write `.bdk/runs/<change>/design/gate.md` last:
 
 ```markdown
 ---
@@ -114,19 +134,22 @@ gate: approved
 by: user
 report: design/verify-2.md
 scope_log: SL-2
+input:
+  issue.md: 3b18e512dba79e4c
 ---
 ```
 
-The file is this frontmatter and nothing else; `bdk run status` reads it and stops on any other key. `gate` is always `approved`: a gate file is written on approval only. `by` is `user`, or `policy.gates.design auto` for the automatic gate; `report` names the passing report; `scope_log` names the last entry of `scope-log.md`, or `none` without an entry or a log. Done when the gate file exists, or you stopped.
+The file is this frontmatter and nothing else; `bdk run status` reads it and stops on any other key. `gate` is always `approved`: a gate file is written on approval only. `by` is `user`, or `policy.gates.design auto` for the automatic gate; `report` names the passing report; `scope_log` names the last entry of `scope-log.md`, or `none` without an entry or a log; `input` is the block the command printed, as printed: an edit of `issue.md` after the approval makes the gate stale, and the design is approved again. Write over an earlier, stale `gate.md`. Done when the gate file exists, or you stopped.
 
 ## 7. Report
 
-Reply in a few lines:
+Reply in a few lines. After a revision request, only: the scenarios and key decisions it changed (by heading), each scope-log entry and question round, and that `/bdk:design <change>` with another request revises again, while `/bdk:design <change>` alone verifies the design and asks for the gate. Otherwise:
 
-- the files written in this run (`explore/design.md`, `issue.md`, each `verify-N.md`, `intent.html`, `gate.md`);
+- the files written in this run (`explore/design.md`, `issue.md`, each `verify-N.md`, `intent.html`, `gate.md`), and for a light design that it is light (`design/light.md`);
 - the last verdict and the verifier passes used of the budget;
 - every `Decided without the user:`, `Scope changed by the user:` and `Deviation:` line of `issue.md`, and every scope-log entry the gate showed;
 - the gate's outcome, the issue written (its reference and the comment), each sub-issue created and each ADR accepted;
-- after an approval, the next stage: `/bdk:plan <change>`, or after a split `/bdk:plan <change>-<key>` for the first sub-issue that waits for none (`/bdk:run` runs them in order).
+- a light design before its gate: the next stage `/bdk:plan <change>`, after which `/bdk:design <change>` applies the one gate; after the gate of a light design: `/bdk:execute <change>`;
+- after an approval, the next stage: `/bdk:plan <change>`, or after a split the first sub-issue that waits for none, `/bdk:plan <change>-<key>` for a `light` one and `/bdk:design <change>-<key>` for a `full` one (`/bdk:run` runs them in order).
 
 End your turn there; nothing is committed.

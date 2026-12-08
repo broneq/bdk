@@ -27,12 +27,13 @@ The check runs on a fresh context in the agent `bdk:verifier`, so it reads the p
 - The Change is the argument. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding `plan/parts/01.md`; several: name them and stop.
 - No `.bdk/runs/<change>/plan/parts/*.md`: write nothing, reply that the plan is missing and `/bdk:plan-draft` writes it, stop.
 - Glob `.bdk/runs/<change>/plan/verify-*.md`. Your report is `verify-N.md`, N one more than the highest existing number (1 when none). When one exists, read the last one now: its IDs carry over (your agent instructions, "The report").
+- Before you read the parts, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change> --for plan` and keep its output, the `input:` block of `issue.md` and every part: it goes into your report's frontmatter as printed (step 4), so a later edit of one of them makes the report stale.
 
 Done when you know the Change and your report path.
 
 ## 2. Read
 
-Read every part and, from `.bdk/runs/<change>/`, `issue.md` in full, the code map `explore/design.md` when present, `scope-log.md`, and `source/issue.md` when present. When `design/gate.md` names `parent: <parent>` (a sub-issue), also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`. List every AC of `### Acceptance` under `## Proposal` that no `By: user` entry of the log dropped. List every scenario of `## Acceptance scenarios` as `Scenario: <name>`, the text of its `###` heading; when it holds `None.`, there are none, and each AC is carried by a task naming its id. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md` and keep its output: waves and problems.
+Read every part and, from `.bdk/runs/<change>/`, `issue.md` in full, the code map `explore/design.md` when present, `scope-log.md`, and `source/issue.md` and `design/light.md` when present. When `design/gate.md` names `parent: <parent>` (a sub-issue), also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`. List every AC of `### Acceptance` under `## Proposal` that no `By: user` entry of the log dropped. List every scenario of `## Acceptance scenarios` as `Scenario: <name>`, the text of its `###` heading; when it holds `None.`, there are none, and each AC is carried by a task naming its id. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md` and keep its output: waves and problems.
 
 For each part, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage plan --files <file> --files <file> ...` with the part's `files`, one `--files` per path, and keep the rules it prints for that part. A rule another part's files select does not hold for this part. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <file> ...` the same way and keep the ADRs it prints for that part.
 
@@ -57,6 +58,7 @@ Put into **Must address** what makes an implementer build the wrong thing, fail 
 
 13. A part whose task contradicts an ADR kept for it in step 2. Evidence: the ADR's id and sentence, and the task.
 14. A module-map or glossary bullet of `### Living documentation` (under `## Key decisions`, the parent's too) that no task makes, or whose task's part does not hold the doc in its `files`; a part that creates, moves or removes a module without the module-map task, so `bdk arch check` turns red in its wave.
+15. A light design (`design/light.md` says `design: light`): nobody checked its scenarios before you, so check them as the design verifier would. List the acceptance points of `source/issue.md` (its acceptance signal and every point of its scope a user can check): each is an AC that states it as the source does, or one a log entry `By: user` changed or dropped. Each AC not dropped by such an entry is answered by a scenario (with `None.` as the scenarios, by the `### Acceptance` line that names its id). A scenario that cannot run as written (no concrete input, a THEN no test can compare, a step through internals a user never sees), or that adds behaviour no AC asks for, is an item. Evidence: the AC or scenario quoted, and the source line.
 
 Put into **Should consider** the rest: a cut with fewer waves (more than three waves needs a reason), code written into a task, an unclear sentence, a part close to a limit.
 
@@ -64,6 +66,6 @@ Done when every part and task is checked and every `Must address` item has its e
 
 ## 4. Write the report
 
-Write `.bdk/runs/<change>/plan/verify-N.md` in the report body of your agent instructions. Under `## Checked`, name what holds, for example: `bdk plan check`: 2 parts, 2 waves, no problem; every scenario owned once; signatures of the named functions match the code.
+Write `.bdk/runs/<change>/plan/verify-N.md` in the report body of your agent instructions, its frontmatter holding the `input:` block of step 1 as printed. Under `## Checked`, name what holds, for example: `bdk plan check`: 2 parts, 2 waves, no problem; every scenario owned once; signatures of the named functions match the code.
 
 Change no other file. Then return the verdict, the report path and the `Must address` IDs.
