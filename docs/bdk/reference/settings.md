@@ -176,7 +176,7 @@ rules:
 
 Type: mapping of names to values · Default: `{}`
 
-Model and effort per agent role, each role named after its agent: `lead`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort.
+Model and effort per agent role, each role named after its agent: `lead`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `designer`, `ui-designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort.
 
 | Key | Type | Required or default | Description |
 |---|---|---|---|
@@ -202,7 +202,7 @@ models:
 
 Type: mapping of the keys below
 
-How autonomous a run is: gates, questions, budgets and escalation.
+How autonomous a run is: gates, design coverage, questions, budgets and escalation.
 
 ```yaml
 policy:
@@ -212,6 +212,10 @@ policy:
     design: auto
     # `manual`: you decide fix, accept or defer for each finding of a review round (manual | auto, default: manual)
     review: auto
+  # What the design stage covers besides the architecture
+  design:
+    # Whether `/bdk:design` designs the user experience of a Change (the UI explorer and the `design-ui` block) before its architecture: `auto` when the Change touches a UI surface, `on` for every Change, `off` never (auto | on | off)
+    ux: auto
   # What a skill does with an open question: `stop` asks you (decide-and-record | stop, default: stop)
   questions: decide-and-record
   # Limits on retries, so a run ends
@@ -245,6 +249,18 @@ Type: one of `manual`, `auto` · Default: `"manual"`
 Type: one of `manual`, `auto` · Default: `"manual"`
 
 `manual`: you decide fix, accept or defer for each finding of a review round; `auto`: triage decides by each finding's level.
+
+### `policy.design` {#policy-design}
+
+Type: mapping of the keys below
+
+What the design stage covers besides the architecture.
+
+### `policy.design.ux` {#policy-design-ux}
+
+Type: one of `auto`, `on`, `off` · Default: `"auto"`
+
+Whether `/bdk:design` designs the user experience of a Change (the UI explorer and the `design-ui` block) before its architecture: `auto` when the Change touches a UI surface, `on` for every Change, `off` never.
 
 ### `policy.questions` {#policy-questions}
 

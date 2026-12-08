@@ -2,7 +2,7 @@
 # Shared fixture: budget-api-bdk.sh plus one Change, show-spent, proposed from issue 12 and
 # explored: a new public endpoint that lists a month's expenses, and what is left of the limit in
 # GET /budgets/:month, which the released mobile app reads. The run dir holds the issue, its
-# proposal, an empty scope log and the code map; a design-draft case starts here (#522).
+# proposal, an empty scope log and the code map; a design-architecture case starts here (#522).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"

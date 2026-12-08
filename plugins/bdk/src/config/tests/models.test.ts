@@ -79,7 +79,40 @@ describe("models.<role>", () => {
     expect(fs.data.get(PROJECT)).toBe("models:\n  designer:\n    effort: xhigh\n");
   });
 
+  it("accepts the ui-designer role", () => {
+    const { problems, settings } = validate(
+      [project({ models: { "ui-designer": { model: "sonnet", effort: "high" } } })],
+      closest,
+    );
+    expect(problems).toEqual([]);
+    expect(settings?.models).toEqual({ "ui-designer": { model: "sonnet", effort: "high" } });
+  });
+
   it("knows the effort levels of Claude Code", () => {
     expect(EFFORTS).toEqual(["low", "medium", "high", "xhigh", "max"]);
+  });
+});
+
+describe("policy.design.ux", () => {
+  it("is auto when absent", () => {
+    expect(validate([project({})], closest).settings?.policy.design).toEqual({ ux: "auto" });
+  });
+
+  it.each(["auto", "on", "off"])("accepts %s", (ux) => {
+    const { problems, settings } = validate([project({ policy: { design: { ux } } })], closest);
+    expect(problems).toEqual([]);
+    expect(settings?.policy.design.ux).toBe(ux);
+  });
+
+  it("rejects another value, naming the allowed ones", () => {
+    expect(messages({ policy: { design: { ux: "always" } } })[0]).toMatch(
+      /^policy\.design\.ux: .*"auto"\|"on"\|"off"/,
+    );
+  });
+
+  it("sets it with bdk config set", () => {
+    const { fs, deps } = configured("");
+    set(deps, "policy.design.ux", "on");
+    expect(fs.data.get(PROJECT)).toBe("policy:\n  design:\n    ux: on\n");
   });
 });

@@ -3,7 +3,7 @@
 # whether the export returns the CSV text or writes a file, and, only for a file, how the caller
 # names it and what happens when it exists. The second depends on the first, so a grilling
 # frontier asks it later.
-# Used by the design-draft-grill-* cases.
+# Used by the design-architecture-grill-* cases.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"

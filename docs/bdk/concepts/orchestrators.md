@@ -44,11 +44,11 @@ It never commits or branches. From an issue it writes nothing to the tracker: th
 
 ## `/bdk:design`
 
-Three blocks and a gate. The map comes from explorers started in one message: `/bdk:explore` maps the code, and, when `tools.e2e` has an item, `/bdk:explore-product` records how the product behaves today where the Change changes it (it writes nothing for a Change that only adds); the map then takes as long as the slowest explorer, and `R/explore/index.md` lists every file of `R/explore/`. When the designer needs a fact of the code the map does not hold, it does not go reading for it: it ends its turn with `Needs explore: <question>`, `/bdk:design` sends the question to the code explorer (the same agent, continued with `SendMessage`, or a new one on resume), which writes the answer to `R/explore/followup-NN.md`, adds it to the index and hands the file to the designer; the fix after a failed verification asks the same way. So every fact the design rests on is in `R/explore/`, where the verifier and the plan read it.
+Up to four blocks and a gate. The map comes from explorers started in one message: `/bdk:explore` maps the code, when `tools.e2e` has an item `/bdk:explore-product` records how the product behaves today where the Change changes it (it writes nothing for a Change that only adds), and when the Change may touch the UI `/bdk:explore-ui` maps its screens; the map then takes as long as the slowest explorer, and `R/explore/index.md` lists every file of `R/explore/`. A Change that touches the UI then gets `/bdk:design-ui` before `/bdk:design-architecture`: what the user sees is settled first and the architecture serves it ([ADR-0034](../../adr/0034-design-the-user-experience-before-the-architecture.md)). When the designer needs a fact of the code the map does not hold, it does not go reading for it: it ends its turn with `Needs explore: <question>`, `/bdk:design` sends the question to the code explorer (the same agent, continued with `SendMessage`, or a new one on resume), which writes the answer to `R/explore/followup-NN.md`, adds it to the index and hands the file to the designer; the fix after a failed verification asks the same way. So every fact the design rests on is in `R/explore/`, where the verifier and the plan read it.
 
 ```mermaid
 flowchart TB
-  DR["/bdk:design-draft<br/>bdk:designer"] -->|"Needs explore:<br/>a question"| DS["/bdk:design"]
+  DR["/bdk:design-architecture<br/>bdk:designer"] -->|"Needs explore:<br/>a question"| DS["/bdk:design"]
   DS -->|"Follow-up NN,<br/>SendMessage"| EX["/bdk:explore<br/>bdk:explorer"]
   EX --> FU[("R/explore/followup-NN.md,<br/>R/explore/index.md")]
   FU -->|"Explored: the file,<br/>SendMessage"| DR
@@ -59,18 +59,18 @@ A **light design** takes none of this: `/bdk:design` calls `/bdk:scenarios-draft
 
 ```mermaid
 flowchart TB
-  EX["/bdk:explore<br/>Agent bdk:explorer, sonnet"] -->|"R/explore/design-code.md"| IX
-  EP["/bdk:explore-product, with tools.e2e<br/>Agent bdk:explorer, same message"] -->|"R/explore/design-product.md"| IX
-  IX["R/explore/index.md"] --> DR
-  DR["/bdk:design-draft<br/>bdk:designer"] -.->|"a frontier,<br/>Needs user: SL-n"| Q(["grilling in the conversation<br/>policy.questions"])
+  EX["bdk:explorer agents, one message:<br/>/bdk:explore,<br/>/bdk:explore-product with tools.e2e,<br/>/bdk:explore-ui for a UI Change"] -->|"design-code.md,<br/>design-product.md,<br/>design-ui.md"| IX
+  IX["R/explore/index.md"] --> UI
+  UI["/bdk:design-ui, a UI Change only<br/>bdk:ui-designer, its frontiers first"] -->|"user experience,<br/>R/design/ui/*.html"| DR
+  DR["/bdk:design-architecture<br/>bdk:designer"] -.->|"a frontier,<br/>Needs user: SL-n"| Q(["grilling in the conversation<br/>policy.questions"])
   Q -.->|"your reply,<br/>SendMessage"| DR
   DR -->|"R/issue.md: scenarios,<br/>key decisions;<br/>a split: R/design/split.json"| VER
   VER["/bdk:verify-design<br/>Agent bdk:verifier, opus"] -->|"R/design/verify-N.md"| V{{"verdict"}}
-  V -->|"FAIL,<br/>budget left"| FIX["/bdk:design-draft<br/>fixes Must address"]
+  V -->|"FAIL,<br/>budget left"| FIX["the designers fix<br/>Must address"]
   FIX -->|"SendMessage to<br/>the same verifier"| VER
   V -->|"FAIL,<br/>budget spent"| STOPB["stop,<br/>no gate"]
   V -->|"PASS"| GATE(["design gate<br/>policy.gates.design;<br/>scope changed:<br/>intent page, asked"])
-  GATE -->|"request<br/>changes"| REV["/bdk:design-draft<br/>with the request"] -->|"you ask<br/>for the gate"| VER
+  GATE -->|"request<br/>changes"| REV["/bdk:design-architecture<br/>with the request"] -->|"you ask<br/>for the gate"| VER
   GATE -->|"auto, or<br/>approve"| SY["bdk tracker sync:<br/>the body and<br/>R/design/gate-comment.md"]
   SY -.->|"design/split.json"| SP["bdk tracker split,<br/>a run directory<br/>per sub-issue"]
   SY --> AA["bdk adr accept:<br/>proposed ADRs accepted,<br/>issues set"]
@@ -79,6 +79,8 @@ flowchart TB
 ```
 
 Every block runs in the foreground: `/bdk:design` waits for each one before the next step.
+
+**The user experience.** `policy.design.ux` decides whether it is designed: under `auto`, the default, the UI explorer starts beside the others when `tools.e2e` has a `browser` item, or alone after them when the code map marks a UI surface (`ui: yes` in its front matter); it writes nothing when the Change touches no screen. `on` designs it for every Change, `off` never. With `R/explore/design-ui.md`, `/bdk:design-ui` on `bdk:ui-designer` writes `## User experience` into the issue: each changed flow, the loading, empty, error and success states of each screen, what you see when something fails, the accessibility each new control needs, and HTML mockups `R/design/ui/*.html` for a layout prose leaves open, opened in the browser beside the question. It grills you the same way, with questions `U1`, `U2`, ... under `Grilling: UI frontier <n> of <change>`, recorded in `R/design/grilling-ui.md`, and its rounds end before the first architecture round, so you never answer two frontiers whose answers depend on each other. A data, API or storage need it finds goes under `### Needs from the architecture`, for the designer to decide. The designer then writes a scenario for each state the section names, and the verifier fails a state with no scenario, a need with no decision and a claim about a screen today the UI map does not hold. A Change without the UI map runs no `/bdk:design-ui` and is asked no UI question. The eval sandbox cannot bind a port, so the evals check the code-reading path of the UI explorer; looking at the running page is checked by hand.
 
 The designer **grills** you in the conversation ([ADR-0033](../../adr/0033-design-asks-by-grilling.md)). It maps the decisions as a tree, each with the decisions it depends on, and asks only the frontier: every question whose prerequisites you have answered. Besides the open decisions, the frontier holds the assumptions it took from the code, a convention, an ADR or a rule, each with its source (`file:line` or rule id), terms that clash with the glossary or are fuzzy, and invented edge cases that force a boundary between concepts. Each question is numbered across the design (Q1, Q2, ... on through later frontiers), carries the recommended answer and is worded so "yes" takes it. The designer ends its turn with the frontier under `Grilling: frontier <n> of <change>`; `/bdk:design` shows it as it is and sends your reply to the same designer with `SendMessage`. An answer that opens something new (a note, a scope change, a clash with a rule) goes to the next frontier; there is no limit on frontiers, and the design is written when the frontier is empty. Every frontier and every answer go to `R/design/grilling.md`, so a design resumed in a new session never asks an answered question again, and the verifier fails a design that contradicts one of your answers.
 
@@ -106,9 +108,9 @@ The verifier budget is `policy.budgets.verifier` (default 3) passes per run. On 
 |---|---|
 | `gate.md` approved for the last report | nothing: reports the approved design |
 | no `explore/design-code.md` and no `## Key decisions` in `issue.md` | the explorers |
-| no `## Key decisions` in `issue.md` | `/bdk:design-draft` |
+| no `## Key decisions` in `issue.md` | `/bdk:design-architecture` |
 | no `verify-N.md` | `/bdk:verify-design` |
-| last `verify-N.md` is `FAIL` | `/bdk:design-draft` fix, then `/bdk:verify-design` |
+| last `verify-N.md` is `FAIL` | `/bdk:design-architecture` fix, then `/bdk:verify-design` |
 | last `verify-N.md` is `PASS` | the gate |
 
 ## `/bdk:plan`

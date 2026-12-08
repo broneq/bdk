@@ -106,6 +106,7 @@ export const MODEL_ROLES = [
   "e2e-tester",
   "judge",
   "designer",
+  "ui-designer",
   "planner",
   "analyst",
 ] as const;
@@ -406,7 +407,7 @@ export const SettingsSchema = z
       .default({})
       .meta({
         ...about(
-          "Model and effort per agent role, each role named after its agent: `lead`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort.",
+          "Model and effort per agent role, each role named after its agent: `lead`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `designer`, `ui-designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort.",
         ),
         entry: "role",
         examples: [
@@ -430,6 +431,19 @@ export const SettingsSchema = z
           })
           .prefault({})
           .meta(about("Where a run stops for your decision.")),
+        design: z
+          .strictObject({
+            ux: z
+              .enum(["auto", "on", "off"])
+              .default("auto")
+              .meta(
+                about(
+                  "Whether `/bdk:design` designs the user experience of a Change (the UI explorer and the `design-ui` block) before its architecture: `auto` when the Change touches a UI surface, `on` for every Change, `off` never.",
+                ),
+              ),
+          })
+          .prefault({})
+          .meta(about("What the design stage covers besides the architecture.")),
         questions: z
           .enum(["decide-and-record", "stop"])
           .default("stop")
@@ -467,7 +481,9 @@ export const SettingsSchema = z
       })
       .prefault({})
       .meta({
-        ...about("How autonomous a run is: gates, questions, budgets and escalation."),
+        ...about(
+          "How autonomous a run is: gates, design coverage, questions, budgets and escalation.",
+        ),
         examples: [
           {
             gates: { design: "auto", review: "auto" },

@@ -54,7 +54,7 @@ Level 1 (the system in its context) and level 2 (its containers) in full, level 
 
 ```mermaid
 flowchart TB
-  D["/bdk:design-draft<br/>### Living documentation:<br/>ADRs written as proposed,<br/>module-map and glossary entries proposed"] --> V["/bdk:verify-design<br/>fails a design that leaves one out"]
+  D["/bdk:design-architecture<br/>### Living documentation:<br/>ADRs written as proposed,<br/>module-map and glossary entries proposed"] --> V["/bdk:verify-design<br/>fails a design that leaves one out"]
   V --> G(["design gate"])
   G -->|"approve: bdk adr accept"| PL["/bdk:plan-draft<br/>each map or glossary entry<br/>is a task of the part that makes it true"]
   PL --> EX["/bdk:implement-part<br/>edits the map, bdk arch render,<br/>edits the glossary"]
@@ -82,6 +82,6 @@ Nowhere else: no design notes, module READMEs or comments that explain the code.
 - [ADR-0028](../../adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md): the model, the ADR statuses and the configuration.
 - `plugins/bdk/src/adr/`: the `bdk adr` commands; `domain/record.ts` (frontmatter, statuses in force), `domain/status.ts` (the derived status), `domain/select.ts` (`bdk adr for`), `domain/check.ts`.
 - `plugins/bdk/skills/adr/`, `plugins/bdk/skills/glossary/`: the two tools.
-- `plugins/bdk/skills/design-draft/SKILL.md` ("Living documentation"), `plugins/bdk/skills/plan-draft/SKILL.md`, `plugins/bdk/skills/close/SKILL.md`: the upkeep.
+- `plugins/bdk/skills/design-architecture/SKILL.md` ("Living documentation"), `plugins/bdk/skills/plan-draft/SKILL.md`, `plugins/bdk/skills/close/SKILL.md`: the upkeep.
 - `plugins/bdk/skills/setup/references/docs-and-tracker.md`: how setup finds the locations.
 - `plugins/bdk/rules/`: `BDK-ARCH-8`, `BDK-CQ-4`.

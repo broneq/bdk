@@ -38,8 +38,17 @@ beforeAll(() => {
   scratch = mkdtempSync(join(tmpdir(), "bdk-eval-suites-"));
 });
 
+/**
+ * Deletes a scaffold directory. A process the scaffold left behind (a detached `git gc`, the
+ * host's indexer) can add a file while the delete runs, which fails it with ENOTEMPTY; retrying
+ * lets it finish.
+ */
+function remove(dir: string): void {
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}
+
 afterAll(() => {
-  rmSync(scratch, { recursive: true, force: true });
+  remove(scratch);
 });
 
 /**
@@ -50,7 +59,7 @@ afterAll(() => {
 function fresh(name: string): string {
   const dir = mkdtempSync(join(scratch, `${name}-`));
   onTestFinished(() => {
-    rmSync(dir, { recursive: true, force: true });
+    remove(dir);
   });
   mkdirSync(join(dir, "home"));
   return dir;
