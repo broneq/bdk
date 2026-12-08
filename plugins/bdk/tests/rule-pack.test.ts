@@ -12,6 +12,9 @@ import type { Rule } from "../src/rules/domain/rule.ts";
 const PACK = join(import.meta.dirname, "..", "rules");
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const ADMITTED = ["effective", "corrects the model"];
+// A pack rule given the design stage after its admission names the row of its design-stage
+// measurement in evals/RULES.md (#522).
+const DESIGN_ROWS: Record<string, string> = { "BDK-DP-8": "BDK-DP-8.design.2026-12" };
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -69,6 +72,20 @@ describe("BDK rule pack", () => {
     const plan = rules.filter((rule) => rule.stages.includes("plan")).map((rule) => rule.id);
     expect(plan.sort()).toEqual(["BDK-ARCH-3", "BDK-ARCH-4", "BDK-ARCH-8", "BDK-CQ-1"]);
   });
+
+  it("keeps the design stage only in the rules a design decides", () => {
+    const design = rules.filter((rule) => rule.stages.includes("design")).map((rule) => rule.id);
+    expect(design.sort()).toEqual(["BDK-ARCH-3", "BDK-ARCH-4", "BDK-ARCH-8", "BDK-DP-8"]);
+  });
+
+  it.each(Object.entries(DESIGN_ROWS))(
+    "%s names a design-stage measurement that shows its effect",
+    (id, bullet) => {
+      expect(rules.find((rule) => rule.id === id)?.stages).toContain("design");
+      const text = readFileSync(join(REPO, "plugins/bdk/evals/RULES.md"), "utf8");
+      expect(ADMITTED).toContain(classOf(text, bullet));
+    },
+  );
 
   it("ships the javascript, typescript and react language packs, each for its own files", () => {
     const globs = (language: string): string[] => [

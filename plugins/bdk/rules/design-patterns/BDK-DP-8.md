@@ -3,6 +3,7 @@ kind: house
 paths:
   - "**"
 stages:
+  - design
   - execute
   - review
 measured:

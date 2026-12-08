@@ -15,7 +15,7 @@ The rules BDK ships. `bdk rules for` gives each role the rules of its stage that
 | [`BDK-CQ-4`](#bdk-cq-4) | Comments | `**` | execute, review |
 | [`BDK-DP-2`](#bdk-dp-2) | Factory / Abstract Factory | `**` | execute, review |
 | [`BDK-DP-4`](#bdk-dp-4) | Decorator | `**` | execute, review |
-| [`BDK-DP-8`](#bdk-dp-8) | Replace conditional with polymorphism | `**` | execute, review |
+| [`BDK-DP-8`](#bdk-dp-8) | Replace conditional with polymorphism | `**` | design, execute, review |
 | [`BDK-JS-8`](#bdk-js-8) | Treat untrusted keys as prototype-pollution vectors | `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` | execute, review |
 | [`BDK-REACT-2`](#bdk-react-2) | Trust the React Compiler - drop manual memoization | `**/*.jsx`, `**/*.tsx` | execute, review |
 | [`BDK-REACT-9`](#bdk-react-9) | `ref` is a prop in React 19 | `**/*.jsx`, `**/*.tsx` | execute, review |
@@ -76,7 +76,7 @@ Kind: house · Stages: `execute`, `review` · Files: `**`
 
 ### `BDK-DP-8` {#bdk-dp-8}
 
-Kind: house · Stages: `execute`, `review` · Files: `**`
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
 
 **Replace conditional with polymorphism.** When a switch or if-chain dispatches on a type tag (`if kind == "pdf": ... elif kind == "xml": ...`), push branches into subclasses or a Strategy. New cases extend code, not edit it.
 

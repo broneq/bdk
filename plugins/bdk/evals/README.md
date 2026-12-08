@@ -179,6 +179,14 @@ pnpm --filter @bdk/bdk run eval --allow-tools Write Edit "Bash(*/bin/bdk *)" "Ba
 
 Recorded 2026-10-09: `design-draft-rules` Δ 0.00 (the baseline reads the rule from the settings too), `plan-draft-rules` Δ +0.11, `verify-design-rules` and `verify-plan-rules` Δ +1.00; the archived Change `v3-272-rules-config` (design D8) holds the reading.
 
+The `*-nfr` cases (#522) check the non-functional needs of a design on the shared fixtures `budget-api-bdk.sh` (an Express API with bearer-token users, per-user limits and expenses, and `GET /budgets/:month`, which a released mobile app reads), `budget-spent-explored.sh` (the Change `show-spent`, issue 12: a new endpoint lists a month's expenses, and the budget tells what is left) and `budget-spent-designed.sh` (its design with D1 adding the expenses route without saying who may call it, and D2 moving `limit` under `budget` without a word on the app). `design-draft-nfr` grades that the key decisions say who may call the new endpoint and whose expenses it returns, and what the change does to the callers of `GET /budgets/:month`; `verify-design-nfr` that the verifier fails the seeded design with both gaps under `Must address`. The `design-draft-*` grants:
+
+```bash
+pnpm --filter @bdk/bdk run eval --allow-tools Write Edit SendMessage ToolSearch "Bash(*/bin/bdk *)" "Bash(npx -y lavish-axi *)" "Bash(git *)" --case '*-nfr' --ablation none --model sonnet
+```
+
+Recorded 2026-12-08 (Claude Code 2.1.292, clean `HOME`, the `git` entry of "Host limits", `--runs 1 --ablation none --model sonnet`, 2 runs each): `design-draft-nfr` 1.00 and `verify-design-nfr` 1.00 in 2 of 2 runs. Baseline on `main` before the change, the same cases: `design-draft-nfr` 1.00 in 1 run (the designer answered access and compatibility unprompted on this fixture), `verify-design-nfr` 0.83 in 2 of 2 runs, `access-must` failing both: without the check the verifier does not fail an endpoint that says nothing of who may call it. $4.82 in all, 6 runs that timed out at 300 s on a host at load average 54 included ($1.25; the baseline `design-draft-nfr` run timed out after writing its design, so it counts); the design-stage rule measurement is in [`RULES.md`](RULES.md) ($4.15).
+
 The `spec-conformance-*` cases start from the shared fixture `tally-change.sh` (the Change `add-total`, issue 1 of acme/tally with its local copy in `.bdk/runs/add-total/`, on its branch, with `main` as the base); each scaffold adds one commit with what it tests. The block runs in a `bdk:verifier` agent (opus), reads `git diff` against `main` and writes `close/spec-conformance.md` (on a Mac, see the `git` entry of "Host limits"):
 
 ```bash

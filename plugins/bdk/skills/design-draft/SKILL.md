@@ -54,6 +54,8 @@ List what the Change must decide: each branching technical decision (where the l
 
 For each branching decision, weigh at least two approaches as [approaches](references/approaches.md) describes, and pick a recommendation. When only one is viable, say why the others fail.
 
+Every decision that adds or changes a public interface, a data model or a trust boundary, branching or not, answers the [non-functional needs](references/approaches.md#non-functional-needs-of-the-recommendation) that apply to it.
+
 Add as open decisions: every open entry of `scope-log.md` (`By: needs-user` with no later `Answers: SL-<n>`), and every AC the code or a rule keeps you from meeting as written: a change of an AC is the user's ([Scope changes and deviations](#scope-changes-and-deviations)), never yours.
 
 Sort each decision: **settled** when the proposal, the code, a rule of step 2 or the project's conventions answer it; **open** when they do not. A data-model change (new or changed fields, tables, migrations) is always open: approval of a design is not approval of a schema.
