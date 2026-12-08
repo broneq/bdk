@@ -1,6 +1,6 @@
 ---
 name: design
-description: 'Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a light design chosen at propose runs scenarios-draft only and gets its one gate after the plan; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.'
+description: 'Runs the design stage of a BDK Change - maps the code with explore and the product as it behaves today with explore-product, explorers started in parallel, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a light design chosen at propose runs scenarios-draft only and gets its one gate after the plan; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.'
 argument-hint: "[change-name] [revision request]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Read Glob Grep Write Edit Skill Agent SendMessage ToolSearch AskUserQuestion
 ---
@@ -17,13 +17,18 @@ You compose the blocks below, apply the gate and write the issue to the tracker;
 
 The blocks:
 
-- **explore**: start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:explorer"`, prompt `Run the skill bdk:explore with the arguments: <change>`, `model` set to `models.explorer.model` and `effort` set to `models.explorer.effort`, each only when the configuration above sets it. It writes `.bdk/runs/<change>/explore/design.md`. Then build the index: read the front matter of every file in `.bdk/runs/<change>/explore/` other than `index.md` and write `explore/index.md` again whole with Write, one line per file, its stage, question and summary:
+- **explore**: start the explorers in parallel, each an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:explorer"`, `model` set to `models.explorer.model` and `effort` set to `models.explorer.effort`, each only when the configuration above sets it, all of them in one message, so they run at the same time and the map takes as long as the slowest:
+  - the code: prompt `Run the skill bdk:explore with the arguments: <change>`. It writes `.bdk/runs/<change>/explore/design-code.md`, the code map.
+  - the product, only when the configuration above has a `tools.e2e` item: prompt `Run the skill bdk:explore-product with the arguments: <change>`. It writes `.bdk/runs/<change>/explore/design-product.md`, how the product behaves today where the Change changes it, or replies `Skipped: ...` and writes nothing when the Change only adds.
+
+  Then build the index: list `.bdk/runs/<change>/explore/`, read the front matter of every file in it other than `index.md`, and write `explore/index.md` again whole with Write, one line per file (propose, design and follow-up files alike), its stage, question and summary:
 
   ```markdown
   # Explore: <change>
 
   - [propose-recon.md](propose-recon.md) (propose) <question> - <summary>
-  - [design.md](design.md) (design) <question> - <summary>
+  - [design-code.md](design-code.md) (design) <question> - <summary>
+  - [design-product.md](design-product.md) (design) <question> - <summary>
   ```
 
 - **design-draft**: start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:designer"`, prompt `Run the skill bdk:design-draft with the arguments: <change>. Write the questions in <language>, the language the user writes in.` (with `<change> <revision request>` as the arguments after a gate asking for changes; `<language>` is the language of the user's messages), `model` set to `models.designer.model` and `effort` set to `models.designer.effort`, each only when the configuration above sets it. Keep the agent ID it returns. It writes `## Acceptance scenarios` and `## Key decisions` into `issue.md` (and a proposed split into `design/split.json`), or fixes them when the last report failed. It cannot ask the user itself: it ends with `Needs user: SL-<n>` (an acceptance criterion only the user may change; handle it as step 3 says), or with `Page open: <page>` and the round's decisions, or, when the Lavish page does not open, with its open questions, and writes nothing; handle them as step 3 says, each time this block runs, for every round.
@@ -32,7 +37,7 @@ The blocks:
 
 Start every block in the foreground (`run_in_background: false`) and wait for its result: the next step reads the file it writes. When an agent runs in the background anyway, end your turn with one line naming the running block; its notification resumes you, and step 2 finds where to start.
 
-Before each block, tell the user in one line which block runs and which file it writes, e.g. `Mapping the code: bdk:explorer writes .bdk/runs/add-csv-export/explore/design.md`.
+Before each block, tell the user in one line which block runs and which file it writes, e.g. `Mapping the code and the product: bdk:explorer agents write .bdk/runs/add-csv-export/explore/design-code.md and design-product.md`.
 
 ## 1. Check the configuration and the Change
 
@@ -49,7 +54,7 @@ List `.bdk/runs/<change>/design/` and `.bdk/runs/<change>/explore/`, and check w
 | # | Files | Start at |
 |---|---|---|
 | 1 | `gate.md` exists and its `report` names the last report | nothing to run: go to step 7 and report the approved design |
-| 2 | no `explore/design.md` and no draft | step 3, explore |
+| 2 | no `explore/design-code.md` and no draft | step 3, explore |
 | 3 | no draft | step 3, design-draft |
 | 4 | no `verify-N.md`, or the last one is stale | step 4, verify only: the edit is checked before any draft runs |
 | 5 | the last report says `verdict: fail` | step 4, starting with the fix |
@@ -74,7 +79,7 @@ Done when you know the row and the check passes, or you revised, or you stopped.
 
 ## 3. Map and draft
 
-1. Without `explore/design.md` and a draft: run **explore**, wait for it, and build the index.
+1. Without `explore/design-code.md` and a draft: run **explore**, wait for every explorer it started, and build the index.
 2. Run **design-draft** with `<change>`. Until it writes the files, answer each round it ends with:
    - `Needs user: SL-<n>`: an entry of `.bdk/runs/<change>/scope-log.md` that only the user may decide (it changes an acceptance criterion) and the designer could not ask. Stop: run no other block, write no gate file, and reply with the entry's id, its AC and question, and that `/bdk:design <change>` in a session that can ask answers it.
    - `Page open: <page>`: the page is where the user answers; the decisions listed after that line are only for you to name. Tell the user in one line that the questions are on that page in the browser, then always wait with `npx -y lavish-axi poll <page>` in the foreground, whatever else the designer reports about the page; never ask the page's questions in your reply instead (Bash `timeout` 600000; run it again when it times out). Continue the same designer with `SendMessage` (load it first with `ToolSearch` query `select:SendMessage` when it is listed only by name): `Answers: <the poll's output, verbatim>`. Do not summarise, interpret or settle anything in it: a note the user wrote may open a new decision, and only the designer decides that. When the poll is interrupted, or the user asks to stop waiting, do not poll again in this turn: answer what the user asked (a summary of the open decisions, for one), name the page, say that answers given on the page stay queued and that `/bdk:design <change>` picks them up, and end your turn. A later run resumes at row 3, and the designer opens the same page again.
@@ -145,7 +150,7 @@ The file is this frontmatter and nothing else; `bdk run status` reads it and sto
 
 Reply in a few lines. After a revision request, only: the scenarios and key decisions it changed (by heading), each scope-log entry and question round, and that `/bdk:design <change>` with another request revises again, while `/bdk:design <change>` alone verifies the design and asks for the gate. Otherwise:
 
-- the files written in this run (`explore/design.md`, `issue.md`, each `verify-N.md`, `intent.html`, `gate.md`), and for a light design that it is light (`design/light.md`);
+- the files written in this run (`explore/design-code.md`, `explore/design-product.md` or that the product explorer skipped and why, `issue.md`, each `verify-N.md`, `intent.html`, `gate.md`), and for a light design that it is light (`design/light.md`);
 - the last verdict and the verifier passes used of the budget;
 - every `Decided without the user:`, `Scope changed by the user:` and `Deviation:` line of `issue.md`, and every scope-log entry the gate showed;
 - the gate's outcome, the issue written (its reference and the comment), each sub-issue created and each ADR accepted;

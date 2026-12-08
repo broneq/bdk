@@ -14,7 +14,7 @@ The host nests subagents at most three levels under the main thread. BDK uses tw
 flowchart TB
   O["orchestrators<br/>(main thread)"]
   O -->|"Skill"| MB["main-thread blocks"]
-  O -->|"Agent"| AG["explorer, sonnet (setup map, code map)<br/>designer, opus<br/>planner, session model<br/>verifier, opus"]
+  O -->|"Agent"| AG["explorer, sonnet (setup, code, product)<br/>designer, opus<br/>planner, session model<br/>verifier, opus"]
   D["/bdk:diagnose-run<br/>(main thread, step 0)"]
   D -->|"Agent"| AN["analyst, sonnet"]
   O -->|"Agent, background"| LEADS
@@ -48,9 +48,10 @@ flowchart TB
 |---|---|---|---|---|
 | `/bdk:explore-project` | author (project map) | `bdk:explorer` (sonnet) | `.bdk/runs/setup/project-map.md` | rules and hooks, manifests, scripts, test and CI configs |
 | `/bdk:recon` | author (facts on AC) | `bdk:explorer` (sonnet) | `R/explore/propose-recon.md` | proposal, source, code |
-| `/bdk:explore` | author (map) | `bdk:explorer` (sonnet) | `R/explore/design.md` | proposal, recon, code |
-| `/bdk:design-draft` | author | `bdk:designer` (opus) | `## Acceptance scenarios` and `## Key decisions` of `R/issue.md`, a proposed split `R/design/split.json` | proposal, explore map, ADRs, glossary, last `verify-N.md` |
-| `/bdk:verify-design` | verifier | `bdk:verifier` (opus) | `R/design/verify-N.md` | the issue, explore map, code |
+| `/bdk:explore` | author (map) | `bdk:explorer` (sonnet) | `R/explore/design-code.md` | proposal, recon, code |
+| `/bdk:explore-product` | author (product record) | `bdk:explorer` (sonnet) | `R/explore/design-product.md` | proposal, the product run as `tools.e2e` says |
+| `/bdk:design-draft` | author | `bdk:designer` (opus) | `## Acceptance scenarios` and `## Key decisions` of `R/issue.md`, a proposed split `R/design/split.json` | proposal, explore map and product record, ADRs, glossary, last `verify-N.md` |
+| `/bdk:verify-design` | verifier | `bdk:verifier` (opus) | `R/design/verify-N.md` | the issue, explore map and product record, code |
 | `/bdk:plan-draft` | author | `bdk:planner` (session's model) | `R/plan/parts/NN.md` | the issue, explore map, code, last `verify-N.md` |
 | `/bdk:verify-plan` | verifier | `bdk:verifier` (opus) | `R/plan/verify-N.md` | parts, the issue, code |
 | `/bdk:execute-waves` | lead | `bdk:lead` (sonnet) | `R/state.json`, `R/execute/result.md`, commits | parts, worker reports |

@@ -92,7 +92,7 @@ Fixes a reported bug end to end - diagnose-bug reproduces it on the product and 
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the design stage of a BDK Change - maps the code with explore, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a light design chosen at propose runs scenarios-draft only and gets its one gate after the plan; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
+Runs the design stage of a BDK Change - maps the code with explore and the product as it behaves today with explore-product, explorers started in parallel, drafts the acceptance scenarios and key decisions of its issue with design-draft, checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a light design chosen at propose runs scenarios-draft only and gets its one gate after the plan; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
 
 ## `/bdk:design-draft` {#design-draft}
 
@@ -148,7 +148,15 @@ The execute stage of a Change, run by the bdk:lead agent that /bdk:execute start
 
 Started by: you, or Claude when your request matches the description below.
 
-Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.
+Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design-code.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.
+
+## `/bdk:explore-product` {#explore-product}
+
+`/bdk:explore-product [change-name]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Records how the product behaves today on the user processes a BDK Change changes - starts the product as tools.e2e says, uses each changed process as a user would, and writes what it shows, with the command or request as evidence, into the run file explore/design-product.md, on the bdk:explorer agent. Writes nothing for a Change that only adds, or without a tools.e2e item. Use when a Change that changes existing behaviour is about to be designed, when asked how the product behaves today before a change, or when /bdk:design maps a Change.
 
 ## `/bdk:explore-project` {#explore-project}
 

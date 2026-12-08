@@ -5,7 +5,7 @@ bash "$(dirname "$0")/../fixtures/ledger-explored.sh"
 # ledger code moves into its module, and the code map follows it.
 mkdir -p src/ledger docs
 git mv src/*.js src/ledger/
-perl -pi -e 's#src/(\w+\.(?:test\.)?js)#src/ledger/$1#g' .bdk/runs/add-csv-export/explore/design.md
+perl -pi -e 's#src/(\w+\.(?:test\.)?js)#src/ledger/$1#g' .bdk/runs/add-csv-export/explore/design-code.md
 cat > docs/architecture.md <<'MD'
 # Architecture
 

@@ -292,6 +292,16 @@ PATH=".git/bdk-eval/bin:$PATH" pnpm --filter @bdk/bdk run eval --ablation none -
 
 `--case 'design-*'` alone also matches the `design-draft-*` block cases; `--tag orchestrator` keeps only the orchestrator ones.
 
+`design-explore-product` and `design-explore-adds-only` (#521) start from the shared fixture `tally-proposals.sh`: the tally CLI with a portless `cli` item under `tools.e2e` (the sandbox binds no port, "Host limits") and two proposed Changes, an automatic design gate and decide-and-record questions. `design-explore-product` designs `empty-total`, which changes what `tally total` prints without a ledger: it grades that the code explorer (`bdk:explore`) and the product explorer (`bdk:explore-product`) start in one assistant message, that `explore/design-code.md` and `explore/design-product.md` exist, that the product record holds today's `tally: no ledger here`, and that `explore/index.md` lists both. `design-explore-adds-only` designs `add-count`, a new command only: it grades the code map and its index line, and that no `design-product.md` is written. The product explorer runs the CLI, so both need `Bash` itself, as the `e2e-check-*` cases do:
+
+```bash
+PATH=".git/bdk-eval/bin:$PATH" pnpm --filter @bdk/bdk run eval --ablation none --model sonnet --runs 2 --allow-tools Write Edit SendMessage ToolSearch TaskStop Bash --case 'design-explore-*'
+```
+
+Recorded 2026-12-08 (#521, Claude Code 2.1.292, clean `HOME`, the `git` entry of "Host limits", `--ablation none --model sonnet`): both 1.00 in 2 of 2 runs ($3.96), after a probe of one run each ($2.06). The cases whose graders name the map, rerun once each with the new name: `explore-csv-export`, `explore-project-facts`, `explore-model-set`, `design-fresh-auto-gate`, `design-models-per-role`, `design-draft-auto`, `design-draft-living-docs` and `design-draft-nfr` 1.00; `explore-cli-options` 0.80 and `verify-design-nfr` 0.83, flaky on `main` too (#528, #529).
+
+The browser and `http` drivers of the product explorer are the drivers of `e2e-check`; like its browser check they are tried by hand on `click-counter.sh`, not in a case.
+
 The `plan-fresh`, `plan-resume-after-fail`, `plan-budget-spent` and `plan-verify-written` cases are the orchestrator cases of `/bdk:plan` (one arm). They start from the shared fixture `ledger-change.sh`, reuse the part sets of the `plan-draft-*` and `verify-plan-*` cases, run `plan-draft` and an opus `bdk:verifier` inside one run, and need the grants of the plan blocks:
 
 ```bash
@@ -421,7 +431,7 @@ The speed targets and the plan shape are measured on a Change the size of B1 (27
 
 | Fixture | State | Start a run at |
 |---|---|---|
-| `household-book.sh` | `.bdk/runs/add-household-book/` (git-ignored): `issue.md` (proposal, scenarios, key decisions), `issue.json`, `explore/design.md`, `scope-log.md`, `design/verify-1.md` (`FAIL`), `verify-2.md` and `verify-3.md` (`PASS`) and `gate.md` (`gate: approved`, naming `verify-3.md`); no plan | plan |
+| `household-book.sh` | `.bdk/runs/add-household-book/` (git-ignored): `issue.md` (proposal, scenarios, key decisions), `issue.json`, `explore/design-code.md`, `scope-log.md`, `design/verify-1.md` (`FAIL`), `verify-2.md` and `verify-3.md` (`PASS`) and `gate.md` (`gate: approved`, naming `verify-3.md`); no plan | plan |
 | `household-book-planned.sh` | the same, plus the plan (7 parts, 27 tasks, 62 files, 3 waves: `01`, then `02`-`06`, then `07`) and `plan/verify-1.md` (`verdict: pass`), in the run dir, no commit | execute |
 | `household-book-queued.sh` | the planned state, no further commit, plus a bare `origin` holding `main`, a local git identity, the offline `gh` stand-in at `.git/bdk-eval/bin/gh` (from the base fixture), `.bdk/runs/run.json` queueing `add-household-book`, and `.bdk/settings.local.yaml` with both gates `auto`, `policy.questions: decide-and-record` and `execution.lead: foreground` | plan-to-PR, unattended (`/bdk:run`) |
 | `household-book-uncorrected.sh` | the queued state with the Change as run 1 of the B1 measurement found it, before the correction of `v3-208-measure-speed-b1` design D6: no shared argument errors in the issue's rule `Options`, key decision D2 or part 01, part 04 reading `join(io.cwd, file)`, the design gate on `verify-2.md`; `household-book/uncorrected.patch`, applied to the run dir | plan-to-PR, unattended, with the issue's gaps and the path defect a review round must find |

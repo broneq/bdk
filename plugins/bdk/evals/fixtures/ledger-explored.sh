@@ -7,7 +7,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 bash "$here/ledger-proposal.sh"
 
 mkdir -p .bdk/runs/add-csv-export/explore .bdk/runs/add-csv-export/design
-cat > .bdk/runs/add-csv-export/explore/design.md <<'MD'
+cat > .bdk/runs/add-csv-export/explore/design-code.md <<'MD'
 ---
 question: What code does add-csv-export touch?
 summary: The store lists a date range and formatCents formats amounts; no CSV writer or export entry point exists.

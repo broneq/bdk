@@ -64,7 +64,7 @@ fs.writeFileSync(".git/bdk-eval/issues/12.json", JSON.stringify({
 }, null, 2) + "\n");' "$run/source/proposal.md"
 bash "$here/lib/run-issue.sh" show-spent 12
 
-cat > "$run/explore/design.md" <<'MD'
+cat > "$run/explore/design-code.md" <<'MD'
 ---
 question: What code does show-spent touch?
 summary: Routes live in src/app.js behind requireUser; expenses and limits are per user in memory; the mobile app reads GET /budgets/:month.

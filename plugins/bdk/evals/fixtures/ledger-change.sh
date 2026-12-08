@@ -100,7 +100,7 @@ Alternative: an argument parser library - lost, one subcommand with one argument
 - [Floating point in formatting] -> format from integer cents with integer division and remainder, never from a float.
 MD
 
-cat > "$run/explore/design.md" <<'MD'
+cat > "$run/explore/design-code.md" <<'MD'
 ---
 question: What code does add-csv-export touch?
 summary: src/ledger.js has balance(entries); no CSV writer and no command-line entry exist.

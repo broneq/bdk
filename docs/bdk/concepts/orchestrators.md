@@ -44,13 +44,15 @@ It never commits or branches. From an issue it writes nothing to the tracker: th
 
 ## `/bdk:design`
 
-Three blocks and a gate. The verifier is one agent continued with `SendMessage` across passes, so it keeps the context of what it checked. A revision, from `/bdk:design <change> <request>` or `Request changes` at the gate, runs the designer alone; the verifier runs once you ask for the gate.
+Three blocks and a gate. The map comes from explorers started in one message: `/bdk:explore` maps the code, and, when `tools.e2e` has an item, `/bdk:explore-product` records how the product behaves today where the Change changes it (it writes nothing for a Change that only adds); the map then takes as long as the slowest explorer, and `R/explore/index.md` lists every file of `R/explore/`. The verifier is one agent continued with `SendMessage` across passes, so it keeps the context of what it checked. A revision, from `/bdk:design <change> <request>` or `Request changes` at the gate, runs the designer alone; the verifier runs once you ask for the gate.
 
 A **light design** takes none of this: `/bdk:design` calls `/bdk:scenarios-draft` in the main conversation, which writes the scenarios and `None.` as the key decisions, or hands back `Needs full design: <why>`, and the Change turns full. The gate of a light design comes after the plan and approves the scenarios and the plan together; there is no split and no ADR.
 
 ```mermaid
 flowchart TB
-  EX["/bdk:explore<br/>Agent bdk:explorer, sonnet"] -->|"R/explore/design.md,<br/>then R/explore/index.md"| DR
+  EX["/bdk:explore<br/>Agent bdk:explorer, sonnet"] -->|"R/explore/design-code.md"| IX
+  EP["/bdk:explore-product, with tools.e2e<br/>Agent bdk:explorer, same message"] -->|"R/explore/design-product.md"| IX
+  IX["R/explore/index.md"] --> DR
   DR["/bdk:design-draft<br/>bdk:designer"] -.->|"open decisions,<br/>Needs user: SL-n"| Q(["questions to the user<br/>policy.questions"])
   DR -->|"R/issue.md: scenarios,<br/>key decisions;<br/>a split: R/design/split.json"| VER
   VER["/bdk:verify-design<br/>Agent bdk:verifier, opus"] -->|"R/design/verify-N.md"| V{{"verdict"}}
@@ -91,7 +93,7 @@ The verifier budget is `policy.budgets.verifier` (default 3) passes per run. On 
 | Files found | Starts at |
 |---|---|
 | `gate.md` approved for the last report | nothing: reports the approved design |
-| no `explore/design.md` and no `## Key decisions` in `issue.md` | explore |
+| no `explore/design-code.md` and no `## Key decisions` in `issue.md` | the explorers |
 | no `## Key decisions` in `issue.md` | `/bdk:design-draft` |
 | no `verify-N.md` | `/bdk:verify-design` |
 | last `verify-N.md` is `FAIL` | `/bdk:design-draft` fix, then `/bdk:verify-design` |
