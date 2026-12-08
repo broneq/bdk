@@ -25,6 +25,15 @@ const BODY = [
   "",
 ].join("\n");
 
+const UX = [
+  "## User experience",
+  "",
+  "### Export dialog",
+  "- Loading: a spinner on the Export button.",
+  "",
+  "",
+].join("\n");
+
 const edit = (from: string, to: string): string => BODY.replace(from, to);
 
 describe("bodyProblems", () => {
@@ -41,6 +50,12 @@ describe("bodyProblems", () => {
       `## Acceptance scenarios\n${text}\n\n## Key`,
     );
     expect(bodyProblems(body)).toEqual([]);
+  });
+
+  it("passes a ## User experience section between the proposal and the scenarios", () => {
+    expect(bodyProblems(edit("## Acceptance scenarios", `${UX}## Acceptance scenarios`))).toEqual(
+      [],
+    );
   });
 
   it("ignores headings inside a fenced block", () => {
@@ -60,7 +75,17 @@ describe("bodyProblems", () => {
         "## Acceptance scenarios",
         "## Key decisions\n- Comma.\n\n## Acceptance scenarios",
       ),
-      "the level-2 headings are out of order: ## Proposal, ## Acceptance scenarios, ## Key decisions",
+      "the level-2 headings are out of order: ## Proposal, ## User experience, ## Acceptance scenarios, ## Key decisions",
+    ],
+    [
+      "user experience after the scenarios",
+      edit("## Key decisions", "## User experience\n- Flow.\n\n## Key decisions"),
+      "the level-2 headings are out of order: ## Proposal, ## User experience, ## Acceptance scenarios, ## Key decisions",
+    ],
+    [
+      "user experience twice",
+      edit("## Acceptance scenarios", UX + UX + "## Acceptance scenarios"),
+      "the ## User experience heading twice",
     ],
     ["a bullet without an id", edit("- AC-2 An", "- An"), "line 6: a bullet without its AC-<n> id"],
     ["an id twice", edit("- AC-2 An", "- AC-1 An"), "AC-1 twice"],

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared fixture: ledger-explored.sh plus a sound design of add-csv-export, as design-draft leaves
+# Shared fixture: ledger-explored.sh plus a sound design of add-csv-export, as design-architecture leaves
 # it: the acceptance scenarios and key decisions added to the run's issue.md (not synced yet).
 # Verifier cases start here.
 set -euo pipefail

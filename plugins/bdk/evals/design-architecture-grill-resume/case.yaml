@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: design-architecture-grill-resume
+context:
+  scaffold_script: scaffold.sh

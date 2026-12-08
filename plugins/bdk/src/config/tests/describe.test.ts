@@ -32,6 +32,7 @@ describe("describeSettings", () => {
         "models.<role>.model",
         "models.<role>.effort",
         "policy.gates.design",
+        "policy.design.ux",
         "policy.budgets.review-rounds",
         "policy.escalation.model",
         "policy.escalation.effort",

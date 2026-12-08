@@ -25,7 +25,7 @@ flowchart TB
     direction TB
     subgraph RA[" "]
       direction LR
-      A1["stage design,<br/>no files:<br/>/bdk:design-draft writes,<br/>/bdk:verify-design checks"] ~~~ A2["stage plan, no files;<br/>each part's files:<br/>/bdk:plan-draft writes,<br/>/bdk:verify-plan checks"]
+      A1["stage design,<br/>no files:<br/>/bdk:design-architecture writes,<br/>/bdk:verify-design checks"] ~~~ A2["stage plan, no files;<br/>each part's files:<br/>/bdk:plan-draft writes,<br/>/bdk:verify-plan checks"]
     end
     subgraph RB[" "]
       direction LR
@@ -44,7 +44,7 @@ flowchart TB
 
 | Stage | Role | What it does with the rules |
 |---|---|---|
-| design | `/bdk:design-draft` | treats each rule as a constraint on the design, and names the rule's id in the decision that follows it |
+| design | `/bdk:design-architecture` | treats each rule as a constraint on the design, and names the rule's id in the decision that follows it |
 | design | `bdk:verifier` in `/bdk:verify-design` | fails a design that breaks a rule, unless a decision records your agreement to depart from it |
 | plan | `/bdk:plan-draft` | follows the rules when it cuts the parts and writes the tasks, and names the id in the part or task that follows one |
 | plan | `bdk:verifier` in `/bdk:verify-plan` | checks each part against the rules selected for its `files`, and fails a part that breaks one |
@@ -164,4 +164,4 @@ To reword a BDK rule, switch it off and add your own version with an id of your 
 ## Sources
 
 - `plugins/bdk/rules/` (the pack and its README), `plugins/bdk/evals/RULES.md` (the measurements), `plugins/bdk/src/rules/` (`bdk rules for`), `plugins/bdk/src/config/` (the `rules` settings)
-- `plugins/bdk/skills/design-draft/`, `verify-design/`, `plan-draft/`, `verify-plan/`, `implement-part/`, `conform-part/`, `review-group/`, `judge/`
+- `plugins/bdk/skills/design-architecture/`, `verify-design/`, `plan-draft/`, `verify-plan/`, `implement-part/`, `conform-part/`, `review-group/`, `judge/`

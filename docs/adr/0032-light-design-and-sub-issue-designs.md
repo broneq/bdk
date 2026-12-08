@@ -17,13 +17,13 @@ measured-by:
 
 ## Context and Problem Statement
 
-Every Change runs the full design stage: `explore` maps the code, `design-draft` writes the scenarios and key decisions with their alternatives, and `verify-design` on opus checks them until a report passes. For a simple, obvious Change most of that is paid for nothing: there is no decision to weigh and no code to map beyond what propose names. Only `/bdk:debug` skips it today, through the one-part fix Change of ADR-0016.
+Every Change runs the full design stage: `explore` maps the code, `design-architecture` writes the scenarios and key decisions with their alternatives, and `verify-design` on opus checks them until a report passes. For a simple, obvious Change most of that is paid for nothing: there is no decision to weigh and no code to map beyond what propose names. Only `/bdk:debug` skips it today, through the one-part fix Change of ADR-0016.
 
 The scenarios are still needed. They are the acceptance criterion of the whole run: each plan part owns scenarios (`bdk plan check`), and the review, the E2E check and close check the product against them.
 
 At the other end, a large refactor split into sub-issues at the design gate gives each sub-issue its scenarios from the parent's design, and the sub-issue starts at the plan (ADR-0028). A user who designs a refactor of five modules one module at a time has no stage for each module's design.
 
-Iterating on a design costs a full verifier pass per revision: each `Request changes` runs `design-draft` and then `verify-design` again.
+Iterating on a design costs a full verifier pass per revision: each `Request changes` runs `design-architecture` and then `verify-design` again.
 
 How much design does a Change need, and who decides?
 
@@ -51,7 +51,7 @@ How much design does a Change need, and who decides?
 - **Who checks.** `verify-plan` checks the scenarios against the acceptance criteria, the source and the scope log, as `verify-design` does today, so the author of the scenarios never checks them.
 - **The gate after the plan.** The user approves the scenarios and the plan in one gate; the issue is written to the tracker there.
 - **Sub-issue designs.** The parent's design marks each sub-issue in `design/split.json` with `design: full` or `design: light`, by the same rule, and the user approves it with the split. A `light` sub-issue gets its scenarios from the parent's design and starts at the plan; a `full` one runs a design stage of its own before its plan, bound by the parent's key decisions, and its verifier fails a decision that contradicts one. This amends ADR-0028, under which every sub-issue starts at the plan.
-- **Revisions before the gate.** Before the gate, the user may ask `/bdk:design <change>` for revisions any number of times; each runs `design-draft` only. `verify-design` runs once the user asks for the gate, and the gate still needs a passing report, current by ADR-0031.
+- **Revisions before the gate.** Before the gate, the user may ask `/bdk:design <change>` for revisions any number of times; each runs `design-architecture` only. `verify-design` runs once the user asks for the gate, and the gate still needs a passing report, current by ADR-0031.
 
 Option 2 makes the planner define what "done" means and then plan to it, so the author checks its own work. Option 3 leaves the plan, the review and close without a criterion they can run. Option 4 is the size rule ADR-0005 rejected. Option 5 keeps the cost this ADR removes.
 

@@ -4,15 +4,15 @@ date: 2026-12-08
 decision-makers: broneq
 governs:
   - plugins/bdk/skills/design/**
-  - plugins/bdk/skills/design-draft/**
+  - plugins/bdk/skills/design-architecture/**
   - plugins/bdk/agents/designer.md
 enforced-by: none
 measured-by:
-  - plugins/bdk/evals/design-draft-grill-frontier
-  - plugins/bdk/evals/design-draft-grill-fourth-frontier
-  - plugins/bdk/evals/design-draft-grill-resume
-  - plugins/bdk/evals/design-draft-page-on-request
-  - plugins/bdk/evals/design-draft-page-resume
+  - plugins/bdk/evals/design-architecture-grill-frontier
+  - plugins/bdk/evals/design-architecture-grill-fourth-frontier
+  - plugins/bdk/evals/design-architecture-grill-resume
+  - plugins/bdk/evals/design-architecture-page-on-request
+  - plugins/bdk/evals/design-architecture-page-resume
 ---
 
 # ADR-0033: Design asks by grilling: frontiers in the conversation, Lavish on request
@@ -51,10 +51,10 @@ The maintainer designs this way by hand: a grilling session in the conversation,
 - **Grilling replaces the default way the design asks** under `policy.questions: stop`. `decide-and-record` and the unattended path stay as they are; no settings key is added.
 - **The frontier.** The designer maps every decision as a tree, each with the decisions it depends on, and asks only the frontier: every decision whose prerequisites are answered. Each question is numbered across the whole design, carries its recommended answer and is worded so "yes" accepts it. There is no limit on the number of frontiers: the design is drafted when the frontier is empty.
 - **Assumptions on the frontier.** A decision the designer settled from the code, a convention, an ADR or a rule goes to the frontier for confirmation with its source (`file:line` or rule id). Terms that conflict with the glossary or are fuzzy, and invented edge cases that force a boundary between concepts, become questions too (as Matt Pocock's `domain-modeling`); a settled term is still only a bullet of `### Living documentation`, written by the plan after the gate (ADR-0028).
-- **Text over `AskUserQuestion`.** The designer ends its turn with the frontier as text under the line `Grilling: frontier <n> of <change>`. The main thread of `/bdk:design`, or of `/bdk:design-draft` typed by a user, shows it as it is and sends the user's reply back with `SendMessage`. Facts stay the designer's job, never the user's.
-- **Lavish on request only.** When the user asks for a page, the designer writes the current frontier as the question page of `design-draft` says, and every later frontier of that design while the user does not ask for the conversation again. The intent page of the design gate is unchanged.
+- **Text over `AskUserQuestion`.** The designer ends its turn with the frontier as text under the line `Grilling: frontier <n> of <change>`. The main thread of `/bdk:design`, or of `/bdk:design-architecture` typed by a user, shows it as it is and sends the user's reply back with `SendMessage`. Facts stay the designer's job, never the user's.
+- **Lavish on request only.** When the user asks for a page, the designer writes the current frontier as the question page of `design-architecture` says, and every later frontier of that design while the user does not ask for the conversation again. The intent page of the design gate is unchanged.
 - **Run state `design/grilling.md`.** The designer appends each frontier when it asks it and each answer (in the user's words, accepted or not) when it comes. A resumed design never asks an answered question again; the gate names it and `verify-design` fails a design that contradicts an answer.
-- **Own adaptation, no dependency.** The grilling rules are BDK's own text (`design-draft/references/grilling.md`) adapted from Matt Pocock's `grilling` and `domain-modeling` skills (MIT), with attribution, as `glossary/references/glossary-format.md` is.
+- **Own adaptation, no dependency.** The grilling rules are BDK's own text (`design-architecture/references/grilling.md`) adapted from Matt Pocock's `grilling` and `domain-modeling` skills (MIT), with attribution, as `glossary/references/glossary-format.md` is.
 
 Option 2 keeps the form that leaves no room to argue, and a page per frontier costs a browser round trip for a one-question frontier. Option 3 caps a call at four questions with short labels: an assumption with its source and its trade-off does not fit, and a free answer becomes "Other". Option 4 keeps the three problems above. Option 5 loads the code the designer read into the main thread, or makes the main thread ask about code it never read (ADR-0023). Option 6 fails on four counts: a dependency on another marketplace is blocked by default (`allowCrossMarketplaceDependenciesOn`); that repository has no `<name>--v<version>` tags to pin; its `domain-modeling` writes the glossary at once, against the design gate; and it would install 27 skills for two.
 

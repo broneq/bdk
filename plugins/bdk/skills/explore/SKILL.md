@@ -45,6 +45,7 @@ question: What code does <change> touch?
 summary: <one line: the main places it touches and the main gap>
 stage: design
 files: [<every project file you read for the map>]
+ui: <yes or no>
 ---
 # Explore: <change>
 
@@ -64,7 +65,7 @@ files: [<every project file you read for the map>]
 - <what you could not settle from the code or a help command; for a tool, the help command that would settle it and why it did not run; "None." when nothing>
 ```
 
-Every bullet of `Touches`, `Patterns` and `Tests` names `file:line`, or the help command for a tool's options. Write facts, not a design: no approach, no recommendation. Keep it under 80 lines. Done when the file has the front matter and the five sections.
+`ui` is `yes` when the Change touches a UI surface a user sees: a component, view, page, template or stylesheet, a route that renders a page, or a client script that changes a page; `no` otherwise (a CLI, an API, a library, tooling). `/bdk:design` reads it to decide whether the user experience is designed. Every bullet of `Touches`, `Patterns` and `Tests` names `file:line`, or the help command for a tool's options. Write facts, not a design: no approach, no recommendation. Keep it under 80 lines. Done when the file has the front matter and the five sections.
 
 ## 4. Reply
 

@@ -6,7 +6,7 @@ The tracker is the `tracker` setting: `tracker.kind`, `tracker.address` and `tra
 
 ## The issue body
 
-Three sections, in this order. `/bdk:propose` writes the first; the design stage (`/bdk:design-draft`) adds the other two and rewrites them while the design changes.
+Three sections, in this order, and a fourth for a Change that touches the UI. `/bdk:propose` writes the first; the design stage adds the others and rewrites them while the design changes: `/bdk:design-ui` the `## User experience` between the proposal and the scenarios, when it runs, and `/bdk:design-architecture` the scenarios and the key decisions.
 
 ```markdown
 ## Proposal
@@ -52,6 +52,7 @@ The users' spreadsheet locale reads it (ADR-0012); `,` lost because amounts use 
 ```
 
 - **Proposal**: why, then the intent in the source's words, every acceptance point of the source as `AC-n` with an id that never changes, what changes, what it leaves out and what it touches. Only the user changes an AC: a changed one keeps its id, its old text struck and the new text naming the scope log entry that changed it (`(SL-1)`). The scope log itself, `scope-log.md`, stays in the run directory.
+- **User experience** (only for a Change that touches the UI): one `### Flow: <name>` per changed flow, with what the user sees where it fails, one `### Screen: <name>` per screen with a line per state (loading, empty, error, success and any other) and its accessibility, the mockups it chose by their run file name (`design/ui/<file>.html`, which stays in the run directory), and `### Needs from the architecture`, the data and API needs the key decisions answer. Every state a screen can reach has a scenario.
 - **Acceptance scenarios**: one `###` heading per scenario with `WHEN` / `THEN` lines (`AND` continues either); a plan part names a scenario by its heading (`Scenario: Export skips void entries`), and the acceptance tests are written from them, test-first. A change with no behaviour to test, such as a refactor, says `None.` under the heading, and `## Key decisions` ends with a `### Acceptance` section naming the decision that meets each AC.
 - **Key decisions**: one `### D<n>` per choice a reviewer must know, with its reason and the options that lost; a decision taken by policy, a scope change and a kept deviation each carry a line saying so. A decision that meets the ADR bar links its ADR instead of repeating it. The section ends with `### Living documentation`: each ADR the design wrote as `proposed`, each module-map change and each glossary term the change brings, or `None.`; approving the design accepts those ADRs (`bdk adr accept`, with the issues that implement them), a rejected one is deleted (`bdk adr reject`), and the plan gives each map and glossary change to the part that makes it true.
 
@@ -73,7 +74,7 @@ With another tracker, the agent keeps the body in `issue.md` the same way and wr
 
 `issue.md` is a plain file: you, an editor or another tool (a grilling session, for one) can change it between two stages. Before the design stage starts a verifier, `bdk tracker check --run <id>` reads it without a model or a tracker call ([ADR-0031](../../adr/0031-stages-check-input-contracts-and-stale-by-input-hash.md)) and answers no (exit 1) for:
 
-- **A broken format**: no `## Proposal`, a level-2 heading twice or out of order, a bullet of `### Acceptance` without its `AC-<n>` id or an id twice, `## Acceptance scenarios` with no `###` scenario that does not say `None.` or `Split into sub-issues.`, a scenario named twice, one without a `WHEN` or a `THEN`, or with its `THEN` before its `WHEN`. The design fixes it before the paid check.
+- **A broken format**: no `## Proposal`, a level-2 heading twice or out of order (`## Proposal`, `## User experience`, `## Acceptance scenarios`, `## Key decisions`), a bullet of `### Acceptance` without its `AC-<n>` id or an id twice, `## Acceptance scenarios` with no `###` scenario that does not say `None.` or `Split into sub-issues.`, a scenario named twice, one without a `WHEN` or a `THEN`, or with its `THEN` before its `WHEN`. The design fixes it before the paid check.
 - **An AC changed outside BDK**: an `AC-<n>` whose text differs from the body of `issue.json`, the body last synced to the tracker, with no scope-log entry `By: user` after the one the last gate approved (`scope_log` of `design/gate.md`). Only you change an AC, so the design stage asks you once whether to keep the edit or restore the synced text, and records a kept edit as a scope-log entry `By: user`. When it cannot ask (`policy.questions: decide-and-record`, or no way to ask), it records the entry `By: needs-user` and stops, as for any AC question.
 
 With another tracker there is no `issue.json`, and the check covers the format only.
@@ -126,7 +127,7 @@ A large change splits into sub-issues at the design gate ([ADR-0028](../../adr/0
 
 Closing a sub-issue with `bdk tracker sync --state closed` closes the parent in the same write when every other sub-issue is closed.
 
-The designer (`/bdk:design-draft`) writes the split file as `.bdk/runs/<change>/design/split.json` when it proposes a split; when you approve it at the gate, `/bdk:design` runs the command and gives each sub-issue its own Change, the run directory `.bdk/runs/<change>-<key>/` with the sub-issue fetched. The designer marks each piece `light` or `full` by the rule of a light design, and you approve that with the split:
+The designer (`/bdk:design-architecture`) writes the split file as `.bdk/runs/<change>/design/split.json` when it proposes a split; when you approve it at the gate, `/bdk:design` runs the command and gives each sub-issue its own Change, the run directory `.bdk/runs/<change>-<key>/` with the sub-issue fetched. The designer marks each piece `light` or `full` by the rule of a light design, and you approve that with the split:
 
 - A `light` sub-issue gets a `design/gate.md` naming the parent (`parent: <change>`): its scenarios were approved with the parent's design, so its stages start at the plan and read the parent's key decisions.
 - A `full` sub-issue gets a `design/light.md` saying `design: full` and naming the parent, and no gate: it starts at design, as a module of a large refactor designed on its own. Its designer and verifier read the parent's key decisions as binding: the verifier fails a decision that contradicts one, and a departure from one is a scope change you approve. `/bdk:run` queues those Changes after the parent, in the order of their `blocked-by`, and counts the parent as done.

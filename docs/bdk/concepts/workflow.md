@@ -54,8 +54,8 @@ Points where the user decides, and the setting that skips them:
 | Point | Skill | Asked when | Skipped when |
 |---|---|---|---|
 | Open questions of the intent | `/bdk:propose` | two readings change the scope, or a conditional AC does not hold | `policy.questions: decide-and-record` (recorded under `### Decided without the user`), except a question that changes an AC |
-| A change of an acceptance criterion | `/bdk:propose`, `/bdk:design-draft` | an AC would be dropped, narrowed or reinterpreted | never: under `decide-and-record` it stays open as a scope-log entry `By: needs-user`, and `/bdk:run` goes on with the next Change |
-| Open design decisions, data-model changes | `/bdk:design-draft` | a decision the proposal, code or conventions do not settle | `policy.questions: decide-and-record` (recorded as `Decided without the user:`) |
+| A change of an acceptance criterion | `/bdk:propose`, `/bdk:design-architecture` | an AC would be dropped, narrowed or reinterpreted | never: under `decide-and-record` it stays open as a scope-log entry `By: needs-user`, and `/bdk:run` goes on with the next Change |
+| Open design decisions, data-model changes | `/bdk:design-architecture` | a decision the proposal, code or conventions do not settle | `policy.questions: decide-and-record` (recorded as `Decided without the user:`) |
 | Design gate | `/bdk:design` | after a passing `verify-N.md`; with the intent page when the scope changed since propose | `policy.gates.design: auto`, unless the scope changed since the last approved gate |
 | Retry blocked parts | `/bdk:execute` | the lead returns `Status: blocked` | never retried under `decide-and-record`: the stage stops |
 | Triage of findings | `/bdk:triage` | every round with undecided findings | `policy.gates.review: auto` (fixed policy table) |

@@ -28,7 +28,7 @@ Checks the uncommitted diff of one implemented plan part of a BDK Change against
 
 Model: `opus` · Tools: `Read`, `Write`, `Edit`, `Bash`, `Grep`, `Glob`, `Skill`
 
-Writes the acceptance scenarios and key decisions of one BDK Change into its issue body (issue.md in the run directory), or fixes them after a failed design verification, or revises them on a request, or writes the intent page of a scope change for the design gate. Started by /bdk:design or the design-draft block with a prompt naming the skill bdk:design-draft and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
+Writes the acceptance scenarios and key decisions of one BDK Change into its issue body (issue.md in the run directory), or fixes them after a failed design verification, or revises them on a request, or writes the intent page of a scope change for the design gate. Started by /bdk:design or the design-architecture block with a prompt naming the skill bdk:design-architecture and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
 
 ## `e2e-tester` {#e2e-tester}
 
@@ -40,7 +40,7 @@ Uses the product as a user would to confirm that one Change works as the proposa
 
 Model: `sonnet` · Tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Skill`, `TaskStop`
 
-Reads the code for a BDK block and writes what it found to the run file the block names - the code a Change touches (bdk:explore), how the product behaves today where a Change changes it (bdk:explore-product), whether the conditional acceptance criteria of a proposal hold (bdk:recon), or how a project builds, tests and runs (bdk:explore-project). Started by a BDK block or orchestrator with a prompt naming the skill to run; continue it with SendMessage to ask a follow-up question about the same code (bdk:explore writes each answer to explore/followup-NN.md).
+Reads the code for a BDK block and writes what it found to the run file the block names - the code a Change touches (bdk:explore), how the product behaves today where a Change changes it (bdk:explore-product), the screens a Change changes (bdk:explore-ui), whether the conditional acceptance criteria of a proposal hold (bdk:recon), or how a project builds, tests and runs (bdk:explore-project). Started by a BDK block or orchestrator with a prompt naming the skill to run; continue it with SendMessage to ask a follow-up question about the same code (bdk:explore writes each answer to explore/followup-NN.md).
 
 ## `implementer` {#implementer}
 
@@ -77,6 +77,12 @@ Writes the plan parts of one BDK Change and checks them with bdk plan check, or 
 Model: `sonnet` · Tools: `Read`, `Grep`, `Glob`, `Bash`
 
 Reviews one group of changed files of a BDK review round and appends its findings to the round log. Started by a review round lead with a round directory and a group id; follows the preloaded review-group skill.
+
+## `ui-designer` {#ui-designer}
+
+Model: `opus` · Tools: `Read`, `Write`, `Edit`, `Bash`, `Grep`, `Glob`, `Skill`
+
+Designs the user experience of one BDK Change that touches the UI - writes the
 
 ## `verifier` {#verifier}
 

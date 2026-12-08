@@ -92,15 +92,23 @@ Fixes a reported bug end to end - diagnose-bug reproduces it on the product and 
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the design stage of a BDK Change - maps the code with explore and the product as it behaves today with explore-product, explorers started in parallel, drafts the acceptance scenarios and key decisions of its issue with design-draft, which grills the user in the conversation (frontier after frontier, each question with its recommended answer, a Lavish page on request), checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a light design chosen at propose runs scenarios-draft only and gets its one gate after the plan; a call with a revision request before the gate runs design-draft only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
+Runs the design stage of a BDK Change - maps the code with explore and the product as it behaves today with explore-product, and the screens a UI Change touches with explore-ui, explorers started in parallel, designs the user experience of a Change that touches the UI with design-ui (flows, screen states, mockups) before the architecture, drafts the acceptance scenarios and key decisions of its issue with design-architecture, which grills the user in the conversation (frontier after frontier, each question with its recommended answer, a Lavish page on request), checks them with verify-design until a report passes or policy.budgets.verifier is spent, then applies the design gate of policy.gates.design; a light design chosen at propose runs scenarios-draft only and gets its one gate after the plan; a call with a revision request before the gate runs design-architecture only, and the verifier runs once a call without one asks for the gate. It shows the intent page when the scope changed since propose, syncs the issue to the tracker with a gate summary, creates the sub-issues of an approved split and accepts the ADRs the design proposed (bdk adr accept with the issues that implement them). Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
 
-## `/bdk:design-draft` {#design-draft}
+## `/bdk:design-architecture` {#design-architecture}
 
-`/bdk:design-draft [change-name] [what to focus on]`
+`/bdk:design-architecture [change-name] [what to focus on]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal and the code map - approaches with diagrams and self-critique, questions to the user by grilling in the conversation - frontier after frontier of the decisions whose prerequisites are settled, assumptions with their source, each with its recommended answer, a Lavish page only on request (or decided and recorded by policy), the living-documentation changes (proposed ADRs written with /bdk:adr, module map and glossary changes), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
+Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal, the code map and its user experience when design-ui wrote one - approaches with diagrams and self-critique, questions to the user by grilling in the conversation - frontier after frontier of the decisions whose prerequisites are settled, assumptions with their source, each with its recommended answer, a Lavish page only on request (or decided and recorded by policy), the living-documentation changes (proposed ADRs written with /bdk:adr, module map and glossary changes), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
+
+## `/bdk:design-ui` {#design-ui}
+
+`/bdk:design-ui [change-name] [what to focus on]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Designs the user experience of a BDK Change that touches the UI, before its architecture - writes the ## User experience of its issue body (issue.md in the run directory): each changed flow, the states of each screen (loading, empty, error, success), what the user sees on failure, the accessibility it keeps, and HTML mockups (design/ui/*.html) for decisions whose layout prose leaves open; asks its open decisions by grilling in the conversation (a Lavish page on request, or decided and recorded by policy), hands data and API needs to design-architecture, and fixes the section after a failed design verification. Use when a Change with a UI needs its screens designed, when asked to design the UX, the screens or the flows of a Change, or when /bdk:design runs the design-ui block.
 
 ## `/bdk:diagnose-bug` {#diagnose-bug}
 
@@ -165,6 +173,14 @@ Records how the product behaves today on the user processes a BDK Change changes
 Started by: you, or Claude when your request matches the description below.
 
 Maps how a project builds, tests, lints and runs - its rules and hooks, manifests, test and E2E suites with their wrappers and server setup, side effects, CI - each fact with file:line, into the run file .bdk/runs/setup/project-map.md, on the bdk:explorer agent. Any stack. Use when /bdk:setup needs the map, or when asked how a project runs its checks before configuring tooling.
+
+## `/bdk:explore-ui` {#explore-ui}
+
+`/bdk:explore-ui [change-name]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Maps the user interface a BDK Change changes - the screens and flows the proposal touches, the states each screen shows today, the components and design system they use and the accessibility facts, each with file:line or the observed screen - into the run file explore/design-ui.md, on the bdk:explorer agent. Writes nothing for a Change that touches no UI surface. Use when a Change that changes what a user sees on a screen is about to be designed, when asked which screens a proposal changes, or when /bdk:design maps a Change with a UI.
 
 ## `/bdk:glossary` {#glossary}
 
@@ -324,7 +340,7 @@ Decides what happens to each finding of a judged BDK review round - fix, accept 
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks the acceptance scenarios and key decisions of a BDK Change (its issue body, issue.md in the run directory) and a proposed split against the code, the proposal and the acceptance criteria of its source on the bdk:verifier agent, and writes the run file design/verify-N.md with a PASS or FAIL verdict. Use when a design is ready for review, before planning, when asked to check or verify a design, or when /bdk:design verifies an iteration.
+Checks the user experience, acceptance scenarios and key decisions of a BDK Change (its issue body, issue.md in the run directory) and a proposed split against the code, the proposal and the acceptance criteria of its source on the bdk:verifier agent, and writes the run file design/verify-N.md with a PASS or FAIL verdict. Use when a design is ready for review, before planning, when asked to check or verify a design, or when /bdk:design verifies an iteration.
 
 ## `/bdk:verify-plan` {#verify-plan}
 

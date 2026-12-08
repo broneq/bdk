@@ -259,6 +259,16 @@ policy:
 
 `/bdk:run` then takes a queue from intent to pull requests, deciding open questions with the recommended answer and recording each decision in the Change, which the final report lists. It still stops on a blocked part or a spent budget. What each setting skips is on [gates and budgets](/bdk/concepts/gates-and-budgets).
 
+### Design the user experience, or skip it
+
+```yaml
+policy:
+  design:
+    ux: auto # on: every Change; off: never
+```
+
+Under `auto` `/bdk:design` designs the screens of a Change that touches the UI (a `browser` item in `tools.e2e`, or a code map that finds components, views or pages the Change changes) with `/bdk:design-ui`, before its architecture. `on` designs them for every Change, also one whose UI the map misses; `off` never runs the UI explorer or `/bdk:design-ui`. The UI designer runs on `bdk:ui-designer`, whose model is `models.ui-designer`.
+
 ### Choose models
 
 Each agent runs on its own model and at your session's effort unless `models.<role>` sets another; the role is the agent's name (`explorer`, `designer`, `planner`, `verifier`, `implementer` and so on), and every stage that starts the agent uses it. A role takes `model` (a name or alias such as `opus`, `sonnet`, `haiku`) and `effort` (`low`, `medium`, `high`, `xhigh` or `max`), each optional:
@@ -276,7 +286,7 @@ models:
     model: sonnet
 ```
 
-`bdk config check` rejects a role that is not an agent (with a suggestion for a misspelt one) and an effort level Claude Code does not know. A role written as a plain model name (`implementer: opus`) is no longer valid: write `implementer: { model: opus }`. `/bdk:design-draft` runs on the agent `bdk:designer`, on opus unless `models.designer` sets another: in a measurement it kept the acceptance criteria and found more real alternatives than sonnet at about the same cost per design. `/bdk:plan-draft` runs on `bdk:planner`, on your session's model unless `models.planner` sets another.
+`bdk config check` rejects a role that is not an agent (with a suggestion for a misspelt one) and an effort level Claude Code does not know. A role written as a plain model name (`implementer: opus`) is no longer valid: write `implementer: { model: opus }`. `/bdk:design-architecture` runs on the agent `bdk:designer`, on opus unless `models.designer` sets another: in a measurement it kept the acceptance criteria and found more real alternatives than sonnet at about the same cost per design. `/bdk:plan-draft` runs on `bdk:planner`, on your session's model unless `models.planner` sets another.
 
 The roles and their default models are in the [agents reference](/bdk/reference/agents). [`policy.escalation.model`](/bdk/reference/settings#policy-escalation-model) and [`policy.escalation.effort`](/bdk/reference/settings#policy-escalation-effort) are the model and effort of the last attempt at a part that keeps failing.
 

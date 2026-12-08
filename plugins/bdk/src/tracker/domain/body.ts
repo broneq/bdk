@@ -25,8 +25,8 @@ export interface AcChange {
   readonly logged: boolean;
 }
 
-const SECTIONS = ["proposal", "acceptance scenarios", "key decisions"] as const;
-const TITLES = ["Proposal", "Acceptance scenarios", "Key decisions"];
+const SECTIONS = ["proposal", "user experience", "acceptance scenarios", "key decisions"] as const;
+const TITLES = ["Proposal", "User experience", "Acceptance scenarios", "Key decisions"];
 const AC_BULLET = /^[-*]\s+(?:~~)?(AC-[1-9]\d*)\b/;
 const STEP = /^(?:[-*]\s+)?(WHEN|AND|THEN)\b/;
 
@@ -151,7 +151,7 @@ export function bodyProblems(body: string): BodyProblem[] {
     problems.push({
       where: "issue.md",
       message:
-        "the level-2 headings are out of order: ## Proposal, ## Acceptance scenarios, ## Key decisions",
+        "the level-2 headings are out of order: ## Proposal, ## User experience, ## Acceptance scenarios, ## Key decisions",
     });
   problems.push(...acceptanceProblems(body));
   const scenarios = known.find((s) => s.title.toLowerCase() === "acceptance scenarios");

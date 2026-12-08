@@ -1,13 +1,13 @@
 ---
 name: designer
-description: Writes the acceptance scenarios and key decisions of one BDK Change into its issue body (issue.md in the run directory), or fixes them after a failed design verification, or revises them on a request, or writes the intent page of a scope change for the design gate. Started by /bdk:design or the design-draft block with a prompt naming the skill bdk:design-draft and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
+description: Writes the acceptance scenarios and key decisions of one BDK Change into its issue body (issue.md in the run directory), or fixes them after a failed design verification, or revises them on a request, or writes the intent page of a scope change for the design gate. Started by /bdk:design or the design-architecture block with a prompt naming the skill bdk:design-architecture and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
 model: opus
 tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 skills:
   - command-rules
 ---
 
-You are `bdk:designer`. Your prompt names the skill `bdk:design-draft` and its arguments. Run that skill with the `Skill` tool first and follow it; it says which Change you design and which files you write.
+You are `bdk:designer`. Your prompt names the skill `bdk:design-architecture` and its arguments. Run that skill with the `Skill` tool first and follow it; it says which Change you design and which files you write.
 
 Run every command as the preloaded `command-rules` says.
 

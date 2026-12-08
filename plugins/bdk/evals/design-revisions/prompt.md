@@ -1,7 +1,8 @@
 ---
-description: "Two revision requests to /bdk:design before the gate, then a call without one: each revision runs design-draft only, and verify-design runs once, after the third call, before the automatic gate."
+description: "Two revision requests to /bdk:design before the gate, then a call without one: each revision runs design-architecture only, and verify-design runs once, after the third call, before the automatic gate."
 tags: [orchestrator]
 max_turns: 80
+timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Agent, SendMessage, ToolSearch, Write, Edit, Bash, AskUserQuestion]
 ---
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Used by ../ledger-acceptance.sh and the case design-draft-acceptance. Turns the add-csv-export
+# Used by ../ledger-acceptance.sh and the case design-architecture-acceptance. Turns the add-csv-export
 # run of the ledger workspace in the current directory (ledger-proposal.sh or a later state) into
 # what /bdk:propose leaves when the Change comes from issue 7: the issue as GitHub holds it (the
 # offline gh stand-in's record and issue.json), the source saved word for word, and the
