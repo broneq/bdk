@@ -144,11 +144,11 @@ The execute stage of a Change, run by the bdk:lead agent that /bdk:execute start
 
 ## `/bdk:explore` {#explore}
 
-`/bdk:explore [change-name]`
+`/bdk:explore [change-name] [follow-up NN: question]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design-code.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.
+Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design-code.md, on the bdk:explorer agent, and answers each follow-up question of the design stage in a file of its own, explore/followup-NN.md. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.
 
 ## `/bdk:explore-product` {#explore-product}
 
