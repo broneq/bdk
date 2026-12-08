@@ -1,6 +1,6 @@
 ---
 name: explore
-description: 'Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.'
+description: 'Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design-code.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Read Grep Glob Write Agent
 ---
@@ -37,7 +37,7 @@ Note for every fact the file and line you saw it at. Done when you can say, for 
 
 ## 3. Write the map
 
-Write `.bdk/runs/<change>/explore/design.md` (create the directories): a front matter, then exactly these sections. The orchestrator builds `explore/index.md` from the front matter, so fill each field.
+Write `.bdk/runs/<change>/explore/design-code.md` (create the directories): a front matter, then exactly these sections. The orchestrator builds `explore/index.md` from the front matter, so fill each field.
 
 ```markdown
 ---

@@ -115,7 +115,7 @@ describe("household-book.sh: ready to plan", () => {
     };
     expect(meta.ref).toBe("acme/ledger#21");
     expect(meta.body).toBe(text);
-    for (const path of ["explore/design.md", "scope-log.md"]) {
+    for (const path of ["explore/design-code.md", "scope-log.md"]) {
       expect(existsSync(join(ready, RUN, path))).toBe(true);
     }
     expect(existsSync(join(ready, RUN, "plan"))).toBe(false);

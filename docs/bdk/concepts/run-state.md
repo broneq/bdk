@@ -35,7 +35,8 @@ A stage called without a Change name takes the `current` Change of `run.json`, e
     scope-log.md                      propose, /bdk:design-draft (append only)
     explore/index.md                  propose, /bdk:design
     explore/propose-recon.md          /bdk:recon (in propose)
-    explore/design.md                 explore
+    explore/design-code.md            explore
+    explore/design-product.md         explore-product
     design/light.md                   propose (a light design), /bdk:design (turned full; a full sub-issue)
     design/intent.html                /bdk:design-draft (intent page mode)
     design/verify-N.md                /bdk:verify-design
@@ -85,8 +86,9 @@ A stage called without a Change name takes the `current` Change of `run.json`, e
 | `issue.json`, `issue.remote.md` | `bdk tracker` only | `bdk tracker sync` and `bdk tracker split`, `/bdk:close` (the issue number) | what the tracker held at the last read or write, the base a write is compared against, and the tracker's body on a conflict ([tracker specs](./tracker-specs.md#the-local-copy)) | the next `bdk tracker sync` stops with `env/no-local-copy`: fetch the issue again |
 | `scope-log.md` | `/bdk:propose`, `/bdk:design-draft` (append only) | the drafters, every verifier, the design gate, `/bdk:run`, `/bdk:close` (the `Scope changes` part of the PR body) | every change of scope with its stage, AC, before and after, why, options and who decided; an AC changes only through an entry `By: user`, and an open `By: needs-user` entry stops the Change for you | a changed AC has no record, so every verifier reports it as dropped |
 | `explore/propose-recon.md` | `bdk:explorer` (`/bdk:recon`, in propose) | propose's decision round, `/bdk:explore`, `/bdk:design-draft` | whether each conditional or unclear AC holds in the code, with `file:line`, no recommendation | the decision round has no facts; recon runs again with the next `/bdk:propose` |
-| `explore/design.md` | `/bdk:explore` | `/bdk:design-draft`, `/bdk:verify-design` | the code map the design is grounded in, with front matter (question, summary, stage, files) | not regenerated once `issue.md` holds `## Key decisions`; the drafter reads the code itself |
-| `explore/index.md` | `/bdk:propose`, `/bdk:design` (rewritten whole) | the drafters | one line per explore file: its question and summary, so a reader opens only the one it needs | rebuilt by the next propose or design run |
+| `explore/design-code.md` | `/bdk:explore` | `/bdk:design-draft`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | the code map the design is grounded in, with front matter (question, summary, stage, files) | not regenerated once `issue.md` holds `## Key decisions`; the drafter reads the code itself |
+| `explore/design-product.md` | `/bdk:explore-product` (beside `/bdk:explore`, only with a `tools.e2e` item) | `/bdk:design-draft`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | how the product behaves today where the Change changes it: per process the commands or requests and what the product showed, with front matter (question, summary, stage, files); absent for a Change that only adds | written with the code map, never regenerated |
+| `explore/index.md` | `/bdk:propose`, `/bdk:design` (rewritten whole) | the drafters and verifiers | one line per file of `explore/` (propose, design and follow-up files): its question and summary, so a reader opens only the one it needs | rebuilt by the next propose or design run |
 | `design/intent.html` | `bdk:designer` (`/bdk:design-draft` in intent page mode) | you, at the design gate | every change of the intent and the AC since propose on one page: struck intent, the AC before and after, a card per change, the flow before and after; its `bdk-scope-log` meta names the last log entry it shows | written again at the next gate |
 | `design/verify-N.md`, `plan/verify-N.md` | `bdk:verifier` (a new number per pass) | `bdk run status` (the last one's `verdict`, and whether its `input` is current), the drafter (`verdict: fail` puts it in fix mode), `/bdk:plan` (needs the last design report to pass) | the check's verdict with evidence; their count is the `policy.budgets.verifier` budget | the previous report becomes the last one |
 | `design/light.md` | `/bdk:propose`, when you (or `decide-and-record`) chose a light design; `/bdk:design` rewrites it `design: full` when `/bdk:scenarios-draft` finds a decision open, and writes it `design: full` with `parent: <change>` for a sub-issue that gets a design of its own at its parent's split | `bdk run status` (the order of the stages), `/bdk:design`, `/bdk:plan`, `/bdk:verify-plan`, and with `parent` `/bdk:design-draft`, `/bdk:verify-design` and `/bdk:plan-draft` | that the Change needs no design loop, and who chose it; for a sub-issue, the parent whose key decisions bind its design | the full design runs |
@@ -186,7 +188,7 @@ flowchart TB
   PR -->|"/bdk:recon"| RE[("R/explore/<br/>propose-recon.md")]
   RE --> EX["/bdk:explore"]
   P --> EX
-  EX --> EM[("R/explore/design.md")]
+  EX --> EM[("R/explore/design-code.md,<br/>design-product.md")]
   EM --> DD["/bdk:design-draft"]
   DD --> SD[("R/issue.md: scenarios,<br/>key decisions;<br/>a split: R/design/split.json")]
   SD --> VD["/bdk:verify-design"]

@@ -159,7 +159,7 @@ Alternative: a parsing library - lost, one flag does not need one.
 - [An unknown option after `total` is ignored] -> out of scope; no scenario names it.
 MD
 
-cat > "$run/explore/design.md" <<'MD'
+cat > "$run/explore/design-code.md" <<'MD'
 ---
 question: What code does count-entries touch?
 summary: bin/tally.js is the only entry point; total and the usage line live there.

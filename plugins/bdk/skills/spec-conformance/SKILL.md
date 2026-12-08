@@ -49,7 +49,7 @@ Done when you know the Change, the base, the round if any, whether an earlier cl
    Also `R/scope-log.md` and `R/source/issue.md` when present.
 2. The code: `git diff --stat <base>...HEAD`, then the changed files and every file a scenario runs through from its entry point (a command's dispatch, a route, a page, a configuration loader).
 3. The latest E2E results, when there are any (skip this in a round check: the round's E2E tester runs after you and logs its own failures): of `R/e2e/verdict.md` and `R/review/round-*/e2e/verdict.md`, the file modified last (Glob lists the newest first); read its verdict and every path file next to it (`<process>--<path>.md`) whose first line is not `Result: pass`. When that verdict is a review round's (`review/round-<N>/e2e/verdict.md`) and a path failed, also run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings list .bdk/runs/<change>/review/round-<N>/findings.jsonl --json`: the round's judge levelled each `e2e-check` finding there, and its evidence starts with the path file it is about.
-4. In a round check, `R/explore/design.md` when present, as intent only: it says where a fix goes (step 5), never what the code does.
+4. In a round check, `R/explore/design-code.md` when present, as intent only: it says where a fix goes (step 5), never what the code does.
 5. In a round check, the fingerprint of the spec you read: `git hash-object R/issue.md` and, when `R/scope-log.md` exists, `git hash-object R/scope-log.md`, with `R` written out. Close compares them to decide whether your trace still holds (step 1).
 
 With a carried trace, read only `R/issue.md` (for the place of an item), the report of round `N`, item 3 and the files the E2E paths name; skip item 2.

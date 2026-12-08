@@ -38,9 +38,9 @@ Uses the product as a user would to confirm that one Change works as the proposa
 
 ## `explorer` {#explorer}
 
-Model: `sonnet` · Tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Skill`
+Model: `sonnet` · Tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Skill`, `TaskStop`
 
-Reads the code for a BDK block and writes what it found to the run file the block names - the code a Change touches (bdk:explore), whether the conditional acceptance criteria of a proposal hold (bdk:recon), or how a project builds, tests and runs (bdk:explore-project). Started by a BDK block or orchestrator with a prompt naming the skill to run; continue it with SendMessage to ask a follow-up question about the same code.
+Reads the code for a BDK block and writes what it found to the run file the block names - the code a Change touches (bdk:explore), how the product behaves today where a Change changes it (bdk:explore-product), whether the conditional acceptance criteria of a proposal hold (bdk:recon), or how a project builds, tests and runs (bdk:explore-project). Started by a BDK block or orchestrator with a prompt naming the skill to run; continue it with SendMessage to ask a follow-up question about the same code.
 
 ## `implementer` {#implementer}
 
