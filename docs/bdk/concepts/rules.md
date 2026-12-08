@@ -54,7 +54,7 @@ flowchart TB
 | review | `bdk:comment-auditor` in `/bdk:comment-audit` | judges each comment the round adds against `BDK-CQ-4` alone; switching `BDK-CQ-4` off, or narrowing its `paths`, switches the audit off for those files |
 | review | `bdk:judge` in `/bdk:judge` | reads the rule a finding cites before it sets the level |
 
-A design or a plan has no file set yet, so the drafts ask for the rules of their stage without files: every rule of the stage applies. The plan verifier knows each part's `files` and asks per part, so a rule for `src/**` holds only for the parts that touch `src/`.
+A design or a plan has no file set yet, so the drafts ask for the rules of their stage without files: every rule of the stage applies. Of the pack, a design reads only the rules that decide its shape: interface segregation, premature abstraction, where knowledge goes and replace conditional with polymorphism. A pack rule is given the `design` stage only when a measurement shows that it changes a design; the measurement is in [`evals/RULES.md`](https://github.com/broneq/bdk/blob/main/plugins/bdk/evals/RULES.md). The plan verifier knows each part's `files` and asks per part, so a rule for `src/**` holds only for the parts that touch `src/`.
 
 In the code stages a broken rule alone is never a blocker: the judge levels it `should-fix` at most, because a rule is a choice and the product still works. Triage then fixes it, or defers it in the last review round ([findings](./findings.md)). In the design and plan stages a broken rule fails the verification, which is cheap to fix before any code exists.
 
@@ -163,5 +163,5 @@ To reword a BDK rule, switch it off and add your own version with an id of your 
 
 ## Sources
 
-- `plugins/bdk/rules/` (the pack and its README), `plugins/bdk/src/rules/` (`bdk rules for`), `plugins/bdk/src/config/` (the `rules` settings)
+- `plugins/bdk/rules/` (the pack and its README), `plugins/bdk/evals/RULES.md` (the measurements), `plugins/bdk/src/rules/` (`bdk rules for`), `plugins/bdk/src/config/` (the `rules` settings)
 - `plugins/bdk/skills/design-draft/`, `verify-design/`, `plan-draft/`, `verify-plan/`, `implement-part/`, `conform-part/`, `review-group/`, `judge/`

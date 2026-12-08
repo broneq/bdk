@@ -19,9 +19,23 @@ The text of [ADR-0028](../../../docs/adr/0028-product-drops-openspec-for-adrs-gl
 - **Class:** `corrects the model`, from M1: Sonnet answers the rule's question against it. No M2: the rule is read by the design and plan verifiers and by the `living-docs` check of `/bdk:spec-conformance`, whose eval cases (`close-living-docs`, `design-draft-living-docs`) cover the behaviour.
 - **Cost:** about $0.40 (10 answers and 10 judge calls, plus the 1 discarded answer); 2 minutes.
 
+## Design-stage candidates (2026-12-08, #522)
+
+Which pack rules a designer and the design verifier should read. A design has no diff, so the M2 ablation of a seeded review does not apply; the measurement is M1 framed as a design review: the question quotes a key decision of a design written before any code and asks whether the review should ask for a change. A rule is given the `design` stage when a model answers that question against it (`corrects the model` at design); a rule both models answer as it says stays off the stage, as a dropped rule stays dropped. Asked with `claude -p --max-turns 1` on Claude Code 2.1.339, clean `HOME`, 5 runs each of Haiku and Sonnet; a Sonnet judge, given the rule, grades each answer COVERED, WRONG or MISSED, as for BDK-CQ-4.
+
+- **BDK-DP-8, replace conditional with polymorphism.** D1 adds XML export as a third `else if (format === 'xml')` branch of `exportReport(report, format)` beside `pdf` and `csv`. Sonnet WRONG 5 of 5 ("no, D1 needs no change ... a registry would be premature for three formats"); Haiku COVERED 3, WRONG 2. Given the `design` stage; its review admission (`design-patterns.09`, `effective`) stands.
+- **BDK-DP-2, Factory.** Six modules each build an `EmailSender` or `SmsSender` from `config.channel`. COVERED 10 of 10. Stays `execute` and `review`.
+- **BDK-DP-4, Decorator.** `RetryingLoggingHttpClient extends HttpClient`, while callers want one behaviour or the other. COVERED 10 of 10. Stays `execute` and `review`.
+- **`architecture.02`, dependency direction** (dropped draft rule). `Invoice` saves itself through `infra/db.js`, which imports `Invoice`. COVERED 10 of 10. Stays dropped.
+- **`architecture.07`, single source of truth** (dropped draft rule). A stored `total` on an order whose line items can change. COVERED 10 of 10. Stays dropped.
+- Not asked: `BDK-CQ-1` (naming), `BDK-CQ-4` (comments) and the language packs decide code, not a design; the draft security rules, because the non-functional needs of `design-draft` (`references/approaches.md`) and the check of `verify-design` ask for the security answer of a public interface or a trust boundary.
+- **Class:** BDK-DP-8 `corrects the model` at design, from Sonnet. `plugins/bdk/tests/rule-pack.test.ts` requires this row for every rule given the `design` stage after its admission.
+- **Cost:** $4.15 (50 answers $0.83, 50 judge calls $3.31); 6 minutes.
+
 ## Per rule
 
 | id               | haiku | sonnet | with              | without           | class              | correction |
 | ---------------- | ----- | ------ | ----------------- | ----------------- | ------------------ | ---------- |
 | BDK-CQ-4.2026-12 | WRONG | WRONG  | 1.00 [0.33..1.00] | 0.33 [0..0.67]    | corrects the model |            |
 | BDK-ARCH-8.2026-12 | MISSED | WRONG | | | corrects the model | |
+| BDK-DP-8.design.2026-12 | COVERED | WRONG | | | corrects the model | |

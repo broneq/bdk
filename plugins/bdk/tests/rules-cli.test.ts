@@ -110,6 +110,7 @@ describe("bdk rules for, built", () => {
       "BDK-ARCH-3",
       "BDK-ARCH-4",
       "BDK-ARCH-8",
+      "BDK-DP-8",
     ]);
   });
 
