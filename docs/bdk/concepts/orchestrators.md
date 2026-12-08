@@ -44,7 +44,16 @@ It never commits or branches. From an issue it writes nothing to the tracker: th
 
 ## `/bdk:design`
 
-Three blocks and a gate. The map comes from explorers started in one message: `/bdk:explore` maps the code, and, when `tools.e2e` has an item, `/bdk:explore-product` records how the product behaves today where the Change changes it (it writes nothing for a Change that only adds); the map then takes as long as the slowest explorer, and `R/explore/index.md` lists every file of `R/explore/`. The verifier is one agent continued with `SendMessage` across passes, so it keeps the context of what it checked. A revision, from `/bdk:design <change> <request>` or `Request changes` at the gate, runs the designer alone; the verifier runs once you ask for the gate.
+Three blocks and a gate. The map comes from explorers started in one message: `/bdk:explore` maps the code, and, when `tools.e2e` has an item, `/bdk:explore-product` records how the product behaves today where the Change changes it (it writes nothing for a Change that only adds); the map then takes as long as the slowest explorer, and `R/explore/index.md` lists every file of `R/explore/`. When the designer needs a fact of the code the map does not hold, it does not go reading for it: it ends its turn with `Needs explore: <question>`, `/bdk:design` sends the question to the code explorer (the same agent, continued with `SendMessage`, or a new one on resume), which writes the answer to `R/explore/followup-NN.md`, adds it to the index and hands the file to the designer; the fix after a failed verification asks the same way. So every fact the design rests on is in `R/explore/`, where the verifier and the plan read it.
+
+```mermaid
+flowchart TB
+  DR["/bdk:design-draft<br/>bdk:designer"] -->|"Needs explore:<br/>a question"| DS["/bdk:design"]
+  DS -->|"Follow-up NN,<br/>SendMessage"| EX["/bdk:explore<br/>bdk:explorer"]
+  EX --> FU[("R/explore/followup-NN.md,<br/>R/explore/index.md")]
+  FU -->|"Explored: the file,<br/>SendMessage"| DR
+```
+ The verifier is one agent continued with `SendMessage` across passes, so it keeps the context of what it checked. A revision, from `/bdk:design <change> <request>` or `Request changes` at the gate, runs the designer alone; the verifier runs once you ask for the gate.
 
 A **light design** takes none of this: `/bdk:design` calls `/bdk:scenarios-draft` in the main conversation, which writes the scenarios and `None.` as the key decisions, or hands back `Needs full design: <why>`, and the Change turns full. The gate of a light design comes after the plan and approves the scenarios and the plan together; there is no split and no ADR.
 

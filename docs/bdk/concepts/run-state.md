@@ -37,6 +37,7 @@ A stage called without a Change name takes the `current` Change of `run.json`, e
     explore/propose-recon.md          /bdk:recon (in propose)
     explore/design-code.md            explore
     explore/design-product.md         explore-product
+    explore/followup-NN.md            explore (a follow-up question of the designer)
     design/light.md                   propose (a light design), /bdk:design (turned full; a full sub-issue)
     design/grilling.md                /bdk:design-draft (each frontier and its answers)
     design/intent.html                /bdk:design-draft (intent page mode)
@@ -87,7 +88,8 @@ A stage called without a Change name takes the `current` Change of `run.json`, e
 | `issue.json`, `issue.remote.md` | `bdk tracker` only | `bdk tracker sync` and `bdk tracker split`, `/bdk:close` (the issue number) | what the tracker held at the last read or write, the base a write is compared against, and the tracker's body on a conflict ([tracker specs](./tracker-specs.md#the-local-copy)) | the next `bdk tracker sync` stops with `env/no-local-copy`: fetch the issue again |
 | `scope-log.md` | `/bdk:propose`, `/bdk:design-draft` (append only) | the drafters, every verifier, the design gate, `/bdk:run`, `/bdk:close` (the `Scope changes` part of the PR body) | every change of scope with its stage, AC, before and after, why, options and who decided; an AC changes only through an entry `By: user`, and an open `By: needs-user` entry stops the Change for you | a changed AC has no record, so every verifier reports it as dropped |
 | `explore/propose-recon.md` | `bdk:explorer` (`/bdk:recon`, in propose) | propose's decision round, `/bdk:explore`, `/bdk:design-draft` | whether each conditional or unclear AC holds in the code, with `file:line`, no recommendation | the decision round has no facts; recon runs again with the next `/bdk:propose` |
-| `explore/design-code.md` | `/bdk:explore` | `/bdk:design-draft`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | the code map the design is grounded in, with front matter (question, summary, stage, files) | not regenerated once `issue.md` holds `## Key decisions`; the drafter reads the code itself |
+| `explore/design-code.md` | `/bdk:explore` | `/bdk:design-draft`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | the code map the design is grounded in, with front matter (question, summary, stage, files) | not regenerated once `issue.md` holds `## Key decisions`; what the designer needs beyond it comes as a follow-up file |
+| `explore/followup-NN.md` | `/bdk:explore` (a follow-up: the designer ends with `Needs explore: <question>`, `/bdk:design` sends it to the explorer) | `/bdk:design-draft`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | the answer to one question the map left out, with `file:line`, and front matter (question, summary, stage, files); a key decision that rests on it names it | asked again by the next design run that needs the fact |
 | `explore/design-product.md` | `/bdk:explore-product` (beside `/bdk:explore`, only with a `tools.e2e` item) | `/bdk:design-draft`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | how the product behaves today where the Change changes it: per process the commands or requests and what the product showed, with front matter (question, summary, stage, files); absent for a Change that only adds | written with the code map, never regenerated |
 | `explore/index.md` | `/bdk:propose`, `/bdk:design` (rewritten whole) | the drafters and verifiers | one line per file of `explore/` (propose, design and follow-up files): its question and summary, so a reader opens only the one it needs | rebuilt by the next propose or design run |
 | `design/grilling.md` | `bdk:designer` (`/bdk:design-draft`), each frontier when it asks it and each answer when it comes | the designer on resume, `/bdk:verify-design`, the design gate | every question it asked you, numbered across the design: its kind (decision, assumption, term, edge case, scope entry), what it depends on, its source, the recommendation, your answer and whether you took the recommendation; `page:` whether you answer on a Lavish page | an answered question is never asked again ([ADR-0033](../../adr/0033-design-asks-by-grilling.md)) |
@@ -192,6 +194,8 @@ flowchart TB
   P --> EX
   EX --> EM[("R/explore/design-code.md,<br/>design-product.md")]
   EM --> DD["/bdk:design-draft"]
+  DD -.->|"Needs explore"| FU[("R/explore/<br/>followup-NN.md")]
+  FU -.-> DD
   DD --> SD[("R/issue.md: scenarios,<br/>key decisions;<br/>a split: R/design/split.json")]
   SD --> VD["/bdk:verify-design"]
   VD --> VR[("R/design/verify-N.md")]

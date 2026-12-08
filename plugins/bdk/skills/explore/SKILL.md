@@ -1,7 +1,7 @@
 ---
 name: explore
-description: 'Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design-code.md, on the bdk:explorer agent. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.'
-argument-hint: "[change-name]"
+description: 'Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design-code.md, on the bdk:explorer agent, and answers each follow-up question of the design stage in a file of its own, explore/followup-NN.md. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.'
+argument-hint: "[change-name] [follow-up NN: question]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Read Grep Glob Write Agent
 ---
 
@@ -17,13 +17,13 @@ When the block above says "BDK not configured: run /bdk:setup", stop: reply with
 
 ## 0. Run as `bdk:explorer`
 
-This block runs on the `bdk:explorer` agent, whose instructions start with "You are `bdk:explorer`". When you are not that agent (a user typed the command in the main conversation), do not map the code yourself: start the agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:explorer"`, prompt `Run the skill bdk:explore with the arguments: <the arguments above>`, `model` set to `models.explorer.model` and `effort` set to `models.explorer.effort`, each only when the configuration above sets it; wait for it, reply with its answer, and stop. Keep its agent ID: a follow-up question goes to the same agent with `SendMessage`.
+This block runs on the `bdk:explorer` agent, whose instructions start with "You are `bdk:explorer`". When you are not that agent (a user typed the command in the main conversation), do not map the code yourself: start the agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:explorer"`, prompt `Run the skill bdk:explore with the arguments: <the arguments above>`, `model` set to `models.explorer.model` and `effort` set to `models.explorer.effort`, each only when the configuration above sets it; wait for it, reply with its answer, and stop. Keep its agent ID: a follow-up question goes to the same agent with `SendMessage` (`Follow-up <NN>: <question>`).
 
 Done when you are `bdk:explorer`, or the agent has answered.
 
 ## 1. Find the Change
 
-The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to map, and stop.
+The argument names the Change. When the text after it is `follow-up <NN>: <question>`, read `explore/index.md` and the explore files it lists, then go to [Follow-up questions](#follow-up-questions): map nothing else. Without a Change name, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to map, and stop.
 
 Read `.bdk/runs/<change>/issue.md` whole; its `## Proposal` says what the Change adds or changes. When `.bdk/runs/<change>/explore/propose-recon.md` exists, read it too: its facts about the acceptance criteria are settled, so do not check them again; build on them. Done when you know the Change and what it adds or changes.
 
@@ -72,4 +72,22 @@ Reply with the path of the map and at most three lines: how many places it touch
 
 ## Follow-up questions
 
-When continued with a question, answer it from the code as in step 2 and append to the map a section `## Follow-up <n>` (n counts from 1) holding the answer with `file:line`. Leave the earlier sections as they are. Reply with the section's heading and a one-line answer.
+A follow-up is one question of the design stage that the explore files do not answer: `Follow-up <NN>: <question>` when you are continued with `SendMessage`, or `follow-up <NN>: <question>` after the Change name in the arguments. Answer that question only, from the code as in step 2: read what it needs and no more. Write the answer to `.bdk/runs/<change>/explore/followup-<NN>.md`, a file of its own, so the index lists it and the design, the verifier and the plan read it; never edit the map or an earlier follow-up:
+
+```markdown
+---
+question: <the question, as asked>
+summary: <one line: the answer>
+stage: design
+files: [<every project file you read for it>]
+---
+# Follow-up <NN>: <change>
+
+## Answer
+- `src/store.js:30` `listEntries` returns `[]` for a range with no entries; it never throws.
+
+## Unsure
+- <what you could not settle from the code; "None." when nothing>
+```
+
+Every bullet of `Answer` names `file:line`, or the help command for a tool's options. Facts, no recommendation; under 40 lines. Without a file named `NN` (a bare question), take the next free number. Reply with the path and a one-line answer.
