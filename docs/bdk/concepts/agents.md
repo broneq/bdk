@@ -50,7 +50,7 @@ flowchart TB
 | `/bdk:recon` | author (facts on AC) | `bdk:explorer` (sonnet) | `R/explore/propose-recon.md` | proposal, source, code |
 | `/bdk:explore` | author (map) | `bdk:explorer` (sonnet) | `R/explore/design-code.md` | proposal, recon, code |
 | `/bdk:explore-product` | author (product record) | `bdk:explorer` (sonnet) | `R/explore/design-product.md` | proposal, the product run as `tools.e2e` says |
-| `/bdk:design-draft` | author | `bdk:designer` (opus) | `## Acceptance scenarios` and `## Key decisions` of `R/issue.md`, a proposed split `R/design/split.json` | proposal, explore map and product record, ADRs, glossary, last `verify-N.md` |
+| `/bdk:design-draft` | author | `bdk:designer` (opus) | `## Acceptance scenarios` and `## Key decisions` of `R/issue.md`, a proposed split `R/design/split.json`, the grilling record `R/design/grilling.md` | proposal, explore map and product record, ADRs, glossary, last `verify-N.md` |
 | `/bdk:verify-design` | verifier | `bdk:verifier` (opus) | `R/design/verify-N.md` | the issue, explore map and product record, code |
 | `/bdk:plan-draft` | author | `bdk:planner` (session's model) | `R/plan/parts/NN.md` | the issue, explore map, code, last `verify-N.md` |
 | `/bdk:verify-plan` | verifier | `bdk:verifier` (opus) | `R/plan/verify-N.md` | parts, the issue, code |

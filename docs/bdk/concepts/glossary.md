@@ -18,6 +18,7 @@
 | **Gate** | A point where a stage waits for your approval: the design gate, the fix gate of `/bdk:debug` and the review gate, where `/bdk:triage` asks what to do with each finding (`policy.gates.review`) ([gates and budgets](./gates-and-budgets.md)). |
 | **Stale** | A verifier report or gate file whose input changed after it was written: the `input` hashes in its frontmatter no longer match `issue.md` or the plan parts, by any tool's edit. A stale file counts as missing, and so does every file after it, until its stage runs again ([run state](./run-state.md#input-hashes-and-stale-files)). |
 | **Budget** | The most passes or retries a loop may take, so a run always ends. |
+| **Grilling** | The conversation of the design stage in which the designer asks, round by round, every decision whose prerequisites are settled (the frontier), each with its recommended answer, until nothing is left silently assumed; recorded in `design/grilling.md` ([`/bdk:design`](./orchestrators.md#bdk-design)). _Avoid_: question round, interview. |
 | **Review round** | One pass of reviewers, checks, the E2E tester and the judge over the Change, or over the fixes of the round before. |
 | **Finding** | One problem a round found, with its evidence; judged to a level, then decided: fix, accept or defer ([findings](./findings.md)). |
 | **Triage** | Deciding what happens to each finding, by you or by policy. |

@@ -127,7 +127,7 @@ Done when the install ran or was not asked for, and you know which report line o
 
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" config show` and confirm it prints the configuration, not a "not configured" or "invalid" line.
 
-Then check which decision surface the project gets: run `npx -y lavish-axi --version` once. Exit 0 means BDK asks the user through a Lavish page; any other exit, or a command that cannot run, means `AskUserQuestion`. Never install Lavish and write nothing for it: `design-draft` and `triage` choose their surface again when they ask.
+Then check which decision surface the project gets: run `npx -y lavish-axi --version` once. Exit 0 means BDK asks the user through a Lavish page; any other exit, or a command that cannot run, means `AskUserQuestion`. Never install Lavish and write nothing for it: `triage` chooses its surface again when it asks, and `design-draft` asks in the conversation and opens a page only when the user asks for one.
 
 Report briefly:
 

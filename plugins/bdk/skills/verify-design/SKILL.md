@@ -37,6 +37,8 @@ Read `issue.md` whole, `scope-log.md`, `source/issue.md` when present, `design/s
 
 When `design/light.md` names a `parent:`, the Change is a sub-issue with a design of its own (ADR-0032): read `## Key decisions` of `.bdk/runs/<parent>/issue.md` too; they bind this design.
 
+When `design/grilling.md` exists, read it: the user's answers to the designer's questions. Each answered question binds the design as the proposal does: a key decision or scenario that contradicts an answer, or keeps an assumption the user rejected (`Accepted: no`), is a Must address item, and so is a question still `pending`.
+
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage design`, without files, and keep the rules it prints, each under its id.
 
 Done when you can list each claim the design makes about existing code, and the design rules.
