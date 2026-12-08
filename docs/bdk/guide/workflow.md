@@ -22,7 +22,7 @@ Read `issue.md`. If it is wrong, say what to change, or edit it yourself.
 /bdk:design add-csv-export
 ```
 
-Three blocks run in turn: `/bdk:explore` maps the code the Change touches (beside it, in parallel, `/bdk:explore-product` records how your product behaves today where the Change changes it, when `tools.e2e` has an item), `/bdk:design-draft` writes the `## Acceptance scenarios` and `## Key decisions` of `issue.md` (it asks you about decisions the code and the proposal do not settle), and `/bdk:verify-design` checks them against the proposal and the code on the `bdk:verifier` agent. A failing check sends the draft back, at most `policy.budgets.verifier` times (3).
+Three blocks run in turn: `/bdk:explore` maps the code the Change touches (beside it, in parallel, `/bdk:explore-product` records how your product behaves today where the Change changes it, when `tools.e2e` has an item), `/bdk:design-draft` writes the `## Acceptance scenarios` and `## Key decisions` of `issue.md` (it grills you in the conversation: each message asks every question whose prerequisites you have answered, with its recommended answer, also the assumptions it took from the code with their `file:line`, until nothing is left silently assumed; reply "yes" to take every recommendation, answer by number, or say "page" to answer on a Lavish page), and `/bdk:verify-design` checks them against the proposal and the code on the `bdk:verifier` agent. A failing check sends the draft back, at most `policy.budgets.verifier` times (3).
 
 To shape a draft before it is checked, add what you want changed:
 

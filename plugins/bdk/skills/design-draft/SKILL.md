@@ -1,8 +1,8 @@
 ---
 name: design-draft
-description: 'Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal and the code map - approaches with diagrams and self-critique, questions to the user through a Lavish page or AskUserQuestion (or decided and recorded by policy), the living-documentation changes (proposed ADRs written with /bdk:adr, module map and glossary changes), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.'
+description: 'Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body (issue.md in the run directory) from its proposal and the code map - approaches with diagrams and self-critique, questions to the user by grilling in the conversation - frontier after frontier of the decisions whose prerequisites are settled, assumptions with their source, each with its recommended answer, a Lavish page only on request (or decided and recorded by policy), the living-documentation changes (proposed ADRs written with /bdk:adr, module map and glossary changes), a split into sub-issues when the change is too large for one pull request - fixes them after a failed design verification, and writes the intent page of a scope change for the design gate. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.'
 argument-hint: "[change-name] [what to focus on]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Bash(rm .bdk/runs/*/design/split.json) Read Grep Glob Write Edit Skill Agent SendMessage ToolSearch AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Bash(rm .bdk/runs/*/design/split.json) Read Grep Glob Write Edit Skill Agent SendMessage ToolSearch
 ---
 
 Current BDK configuration of this project:
@@ -15,18 +15,17 @@ Arguments: $ARGUMENTS
 
 When the block above says "BDK not configured: run /bdk:setup", stop: reply with that line and write nothing.
 
-You write the `## Acceptance scenarios` and `## Key decisions` of the Change's issue body `.bdk/runs/<change>/issue.md`, the `## Proposal` edits a scope answer needs, the entries you append to `scope-log.md`, a proposed split (`design/split.json` and its body files), the intent page `.bdk/runs/<change>/design/intent.html`, your Lavish pages, and the `proposed` ADRs of step 6 (through `/bdk:adr`, removed with `bdk adr reject`), nothing else: no code, no module map or glossary edit (the plan puts those into the part that makes them true), no plan parts, no other run files, nothing to the tracker (the design gate syncs the issue and accepts the ADRs).
+You write the `## Acceptance scenarios` and `## Key decisions` of the Change's issue body `.bdk/runs/<change>/issue.md`, the `## Proposal` edits a scope answer needs, the entries you append to `scope-log.md`, a proposed split (`design/split.json` and its body files), the intent page `.bdk/runs/<change>/design/intent.html`, the grilling record `design/grilling.md`, your Lavish pages, and the `proposed` ADRs of step 6 (through `/bdk:adr`, removed with `bdk adr reject`), nothing else: no code, no module map or glossary edit (the plan puts those into the part that makes them true), no plan parts, no other run files, nothing to the tracker (the design gate syncs the issue and accepts the ADRs).
 
 ## 0. Run on the designer
 
 This block runs on the `bdk:designer` agent, whose instructions start with "You are `bdk:designer`". When you are that agent, go to step 1. When you are not (a user typed the command, or another skill invoked this one in the main thread), do not read the code or write a file yourself:
 
-1. Start the agent with the Agent tool in the foreground (`run_in_background: false`): `subagent_type: "bdk:designer"`, prompt `Run the skill bdk:design-draft with the arguments: <the arguments above>. Write the questions in <language>, the language the user writes in.` (the language of the user's messages), `model` set to `models.designer.model` and `effort` set to `models.designer.effort`, each only when the configuration above sets it. Keep the agent ID it returns.
-2. When it ends with `Page open: <page>`: the page is where the user answers; the decisions listed after that line are only for you to name. Tell the user in one line that the questions are on that page in the browser, then always wait for the feedback with `npx -y lavish-axi poll <page>` in the foreground, whatever else the designer reports about the page; never ask the page's questions in your reply instead (Bash `timeout` 600000; run it again when it times out). Continue the same agent with `SendMessage` (load it first with `ToolSearch` query `select:SendMessage` when it is listed only by name): `Answers: <the poll's output, verbatim>`. Do not summarise, interpret or settle anything in it: a note the user wrote may open a new decision, and only the designer decides that. When the poll is interrupted, or the user asks to stop waiting, do not poll again in this turn: answer what the user asked, name the page and its open decisions, say that answers given on the page stay queued and that `/bdk:design-draft <change>` picks them up, and end your turn.
-3. When it ends with open questions and no page: ask them with `AskUserQuestion`: at most four questions per call, the recommended option first, each option one label and one sentence. Then continue the same agent with `SendMessage`: `Answers: <question>: <chosen option or the user's note>; ...`. Without the tool or the agent ID, start a new designer as in 1 with the arguments `<change> Answers: ...`.
-4. When `AskUserQuestion` is not available: say that the browser review page (Lavish) could not open, when the designer says so, then list the questions in your reply, numbered, the recommended option first and marked "(recommended)", and end the reply with one line saying how to answer (`Reply with the numbers of your choices, or your own answer.`). When the user answers in the conversation, send the answers as in 3.
-5. When it ends with `Needs user: SL-<n>`, reply with that line, the entry's AC and question, and that a session that can ask answers it, and stop.
-6. The designer may come back with a further round (2 to 4 again) until it writes the files. Then reply with the agent's reply and stop.
+1. Start the agent with the Agent tool in the foreground (`run_in_background: false`): `subagent_type: "bdk:designer"`, prompt `Run the skill bdk:design-draft with the arguments: <the arguments above>. Write the questions in <language>, the language the user writes in.` (the language of the user's messages), with ` Ask on a Lavish page.` added when the user asked to answer on a page or in the browser, `model` set to `models.designer.model` and `effort` set to `models.designer.effort`, each only when the configuration above sets it. Keep the agent ID it returns.
+2. When it ends with a first line `Grilling: frontier <n> of <change>`: your reply is everything after that line exactly as the designer wrote it: it starts with the first question (`❓ **Q<n>**`), with no line of your own before it (no preface, no heading) and none after it, the questions and their recommendations unchanged. End your turn there: the user answers in the conversation. Never ask the questions with `AskUserQuestion`, and never answer, summarise or settle one yourself. When the user replies, continue the same agent with `SendMessage` (load it first with `ToolSearch` query `select:SendMessage` when it is listed only by name): `Answers: <the user's reply, verbatim>`. Without the tool or the agent ID, start a new designer as in 1 with the arguments `<change> Answers: <the user's reply, verbatim>`: it reads the questions from `design/grilling.md`.
+3. When it ends with `Page open: <page>` (the user asked for a page): the page is where the user answers; the questions listed after that line are only for you to name. Tell the user in one line that the questions are on that page in the browser, then always wait for the feedback with `npx -y lavish-axi poll <page>` in the foreground, whatever else the designer reports about the page; never ask the page's questions in your reply instead (Bash `timeout` 600000; run it again when it times out). Continue the same agent with `SendMessage`: `Answers: <the poll's output, verbatim>`. Do not summarise, interpret or settle anything in it: a note the user wrote may open a new decision, and only the designer decides that. When the poll is interrupted, or the user asks to stop waiting, do not poll again in this turn: answer what the user asked, name the page and its open questions, say that answers given on the page stay queued and that `/bdk:design-draft <change>` picks them up, and end your turn.
+4. When it ends with `Needs user: SL-<n>`, reply with that line, the entry's AC and question, and that a session that can ask answers it, and stop.
+5. The designer comes back with a further frontier (2 or 3 again) until the frontier is empty and it writes the files. Then reply with the agent's reply and stop.
 
 Done when the designer has written the files or the questions are with the user.
 
@@ -36,7 +35,7 @@ The argument names the Change. Without one, take the `current` Change of `.bdk/r
 
 When the text after the Change name is `intent page`, this is the **intent page**: go to "Intent page". Otherwise list `design/verify-*.md`. When the frontmatter of the latest one says `verdict: fail`, this is a **fix**: go to "Fix after a failed verification". Otherwise, when `issue.md` holds `## Key decisions` and the arguments hold text after the Change name, this is a **revision**: go to "Revise on a request". Otherwise this is a **draft**.
 
-Note `policy.questions` from the configuration above (`stop` when absent). Text after the Change name that starts with `Answers:`, or a message with answers, decides the open decisions it names: do not ask them again.
+Note `policy.questions` from the configuration above (`stop` when absent). Text after the Change name that starts with `Answers:`, or a message with answers, answers the questions of the last frontier in `design/grilling.md` ([grilling](references/grilling.md), "Resume"): do not ask them again.
 
 ## 2. Ground in the code
 
@@ -58,32 +57,28 @@ Every decision that adds or changes a public interface, a data model or a trust 
 
 Add as open decisions: every open entry of `scope-log.md` (`By: needs-user` with no later `Answers: SL-<n>`), and every AC the code or a rule keeps you from meeting as written: a change of an AC is the user's ([Scope changes and deviations](#scope-changes-and-deviations)), never yours.
 
-Sort each decision: **settled** when the proposal, the code, a rule of step 2 or the project's conventions answer it; **open** when they do not. A data-model change (new or changed fields, tables, migrations) is always open: approval of a design is not approval of a schema.
+Sort each decision: **decided** when the proposal or an answer of `design/grilling.md` decides it in so many words; an **assumption** when you settled it from the code, a rule of step 2, an ADR or the project's conventions (note its source: `file:line`, ADR or rule id); **open** otherwise. A data-model change (new or changed fields, tables, migrations) is always open: approval of a design is not approval of a schema. Note what each decision depends on: the decisions whose answer changes its options or its recommendation.
 
-Done when every decision has a recommendation and is settled or open.
+Done when every decision has a recommendation, is decided, an assumption or open, and names what it depends on.
 
-## 4. Ask in rounds
+## 4. Grill the user
 
-With no open decision, go to step 5.
+With nothing open and no assumption, go to step 5.
 
-With `policy.questions: decide-and-record`: ask nothing. Take the recommended answers; step 6 records them. A decision that would change an AC, and an open log entry, is never taken: append an open entry `By: needs-user` for each such decision ("Scope changes and deviations"), write no scenarios and no decisions, and end your turn with the line `Needs user: SL-<n>` (the first open entry).
+With `policy.questions: decide-and-record`: ask nothing. Take the recommended answers and the assumptions; step 6 records them. A decision that would change an AC, and an open log entry, is never taken: append an open entry `By: needs-user` for each such decision ("Scope changes and deviations"), write no scenarios and no decisions, and end your turn with the line `Needs user: SL-<n>` (the first open entry).
 
-Otherwise ask in rounds, at most three. Round 1 asks every open decision, the open log entries first; a later round asks only what the last answers opened (below), never an answered decision again. Each question puts the recommended option first, each option with its trade-off in one line. Write the questions, on a page or listed, in the language your prompt names as the user's (`Write the questions in <language>`); in English when it names none.
+Otherwise grill the user as [grilling](references/grilling.md) says: map the open decisions, the assumptions, the terms and the edge cases as a tree, ask its frontier (every question whose prerequisites are answered) in one message worded so "yes" accepts each recommendation, record it in `design/grilling.md`, and end your turn; write no scenarios or decisions before the frontier is empty. When the user asks for a page, write the current frontier as [the question page](references/question-page.md) says ([grilling](references/grilling.md), "A page on request").
 
-1. **Lavish.** Write the round's page: `.lavish/design-<change>.html` for round 1, `.lavish/design-<change>-<round>.html` for a later one (a new file, because the user may have ended the last page's session). Every card follows [the question page](references/question-page.md): a context with today's code (`file:line`), the options with their consequences, and the recommendation with its reason, each section marked; its look follows the Lavish commands that reference names. Check the page as its "Check before opening" says and fix it until every card passes, then open it with `npx -y lavish-axi <page>`. When it opens, end your turn: the first line `Page open: <page>`, then the round's decisions, numbered, the recommended option first. Do not poll: the thread that started you waits for the feedback, so the user can stop the wait, and sends it back as `Answers: ...`. Write nothing else before the answers.
-2. **In your reply** when the Lavish open command exits non-zero: list the round's decisions as numbered questions, each with its options, the recommended option first and marked "(recommended)", each option with its trade-off in one line, and end your turn. Write nothing before the answers: the thread that started you asks the user and sends them back.
-
-Resuming: when a round's page exists, `issue.md` holds no `## Key decisions`, and no answers came with the arguments or a message, the user has not answered yet. Check the latest page as [the question page](references/question-page.md) says and fix it in place until every card passes (a page from an earlier run may hold bare cards), open it again with `npx -y lavish-axi <page>`, and end your turn as in 1 with its decisions; write no new page.
-
-When answers arrive, apply them, then look for what they opened:
+When answers arrive, record them in `design/grilling.md`, apply them, then look for what they opened:
 
 - a free note asking for something no decision covers: a new decision;
 - an answer that adds, drops or narrows an AC, the intent or a "What changes" item of the proposal: a scope change ([Scope changes and deviations](#scope-changes-and-deviations));
-- an answer that contradicts the acceptance signal the proposal carries, or a rule of step 2 (`CLAUDE.md`, `.claude/rules/`, an ADR, a rule `bdk rules for` printed): a decision to confirm. Quote the rule and its file or id; options "Follow the rule" (recommended) and "Keep <the answer> as a deviation".
+- an answer that contradicts the acceptance signal the proposal carries, or a rule of step 2 (`CLAUDE.md`, `.claude/rules/`, an ADR, a rule `bdk rules for` printed): a decision to confirm. Quote the rule and its file or id; recommend following the rule, and name keeping the answer as a deviation as the other option;
+- a term of the answer that conflicts with the glossary or is fuzzy: a term to settle.
 
-Ask what they opened in the next round. A decision still open after round 3 takes the recommended answer and step 6 marks it `Decided without the user:`; one that would change an AC does not: append it as an open entry `By: needs-user` and end as `decide-and-record` says.
+Ask what they opened, with every question they unblocked, in the next frontier. There is no limit on frontiers.
 
-Done when every open decision has an answer.
+Done when the frontier is empty: every decision, assumption, term and edge case has an answer.
 
 ## 5. Write the acceptance scenarios
 
@@ -104,7 +99,7 @@ Put each answer of step 4 where it belongs (a delimiter, a format, a limit is a 
 
 Write `## Key decisions` into `issue.md`, after the scenarios, the same way:
 
-- `### D1: <the choice>`, D2, ...: the reason; the alternatives and why each lost; an ADR that already decides it is cited (`ADR-0012`), not argued again. A decision that follows from a rule names its id in the reason (`follows IO-1`); one that departs from a rule names the id and the user's agreement. Under every decision taken by policy without asking, or left open after round 3, a line `Decided without the user: <why this answer>`; under a decision that changed the scope or kept a deviation, its `Scope changed by the user:` or `Deviation:` line.
+- `### D1: <the choice>`, D2, ...: the reason; the alternatives and why each lost; an ADR that already decides it is cited (`ADR-0012`), not argued again. A decision that follows from a rule names its id in the reason (`follows IO-1`); one that departs from a rule names the id and the user's agreement. Under every decision taken by policy without asking, a line `Decided without the user: <why this answer>`; under a decision that changed the scope or kept a deviation, its `Scope changed by the user:` or `Deviation:` line.
 - A small Mermaid diagram under the decision whose flow or structure prose leaves ambiguous, edges labelled.
 - `### Risks` from the self-critique of [approaches](references/approaches.md): at least a bottleneck, a failure mode or operational risk, a hidden cost, an assumption the user did not confirm, each `- [risk] -> mitigation`.
 - The decisions name the modules, interfaces and data they add or change; the code they build on is in the map. No code. Only decisions a reviewer must know: detail that decides nothing stays out of the issue.
@@ -143,7 +138,7 @@ Done when `issue.md` holds both sections, and a proposed split has its files.
 
 ## 7. Reply
 
-Reply briefly: the files written, each decision taken without the user, each scope change and deviation, a proposed split with its pieces, and the questions asked with their answers, by round.
+Reply briefly: the files written, each decision taken without the user, each scope change and deviation, a proposed split with its pieces, and the questions asked with their answers, by frontier (`design/grilling.md`).
 
 ## Scope changes and deviations
 
@@ -164,7 +159,7 @@ You own the edits of the `## Proposal` that a user's answer needs, and the entri
   ```
 
   An answer to an open entry adds the line `- Answers: SL-<n>` before `By: user`. Then edit the `## Proposal` with Edit to match: a changed AC keeps its id, its old text struck (`~~...~~`) and the new text after it with `(SL-<n>)`; a dropped AC is struck whole and moves to Out of scope with the reason; Intent and What changes follow. Change nothing else in it. Write no scenario for a dropped AC; in a revision, remove the ones already written. Under the decision, a line `Scope changed by the user: <what changed> (SL-<n>)`.
-- **Needs the user.** A change of an AC you cannot ask about (`decide-and-record`, or after round 3): append the same entry with `By: needs-user` and the default under `After:`, change nothing in the Proposal, and never write `Decided without the user:` for it.
+- **Needs the user.** A change of an AC you cannot ask about (`decide-and-record`): append the same entry with `By: needs-user` and the default under `After:`, change nothing in the Proposal, and never write `Decided without the user:` for it.
 - **Deviation.** When the user keeps an answer that contradicts the acceptance signal or a project rule, record it under the decision: `Deviation: <the rule or the acceptance signal> (<its file or rule id, or "proposal">) - <what the user chose and why>`, and move what it drops to Out of scope of the Proposal; when it changes an AC, it is also a scope change with its entry. The design gate shows each deviation and syncs the issue.
 
 ## Intent page

@@ -35,6 +35,17 @@ cat > .bdk/runs/add-csv-export/source/issue.md <<'MD'
 
 Let users export the ledger entries of a date range as a CSV file a spreadsheet opens, and import entries from such a file.
 MD
+# The proposal was written this way at propose: the issue as synced holds the same body.
+node -e '
+const fs = require("node:fs");
+const path = ".bdk/runs/add-csv-export/issue.json";
+const issue = JSON.parse(fs.readFileSync(path, "utf8"));
+issue.body = fs.readFileSync(".bdk/runs/add-csv-export/issue.md", "utf8");
+fs.writeFileSync(path, JSON.stringify(issue, null, 2) + "\n");
+const remote = ".git/bdk-eval/issues/7.json";
+const record = JSON.parse(fs.readFileSync(remote, "utf8"));
+record.body = issue.body;
+fs.writeFileSync(remote, JSON.stringify(record, null, 2) + "\n");'
 cat > CLAUDE.md <<'MD'
 # tiny-ledger
 
