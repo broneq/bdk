@@ -23,7 +23,7 @@ Done when you are `bdk:verifier`, or the agent has answered.
 
 ## 1. Find the Change and the report number
 
-The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found and stop. All paths below are under `.bdk/runs/<change>/`.
+The argument names the Change. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found and stop. All paths below are under `.bdk/runs/<change>/`.
 
 List `design/verify-*.md`. Your report is `verify-N.md` with N one above the highest number (1 when none). When an earlier report exists, read the latest one first: its open IDs carry over.
 

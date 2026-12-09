@@ -5,6 +5,8 @@ import { z } from "zod";
 import { MODES, PART_STATUSES, STAGES, STEPS, UNTIL_STAGES } from "../domain/status.ts";
 
 export const statusResult = z.object({
+  /** The run file of this checkout, relative to the project root; null for --change. */
+  file: z.string().nullable(),
   mode: z.enum(MODES).nullable(),
   current: z.string(),
   until: z.enum(UNTIL_STAGES).nullable(),

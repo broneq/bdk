@@ -25,7 +25,7 @@ Done when you are `bdk:conformer`, or the agent has answered.
 
 ## 1. Find the part, the run directory and the implementer report
 
-- Change: the first argument when two are given. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
+- Change: the first argument when two are given. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
 - Part: `<part-id>.md` in `--parts <dir>` when given (the execute lead passes the absolute directory of a review round's fix parts), else in `.bdk/runs/<change>/plan/parts/`. Without a part id, or when the file is missing, list the parts there and stop. A fix part's tasks name the findings they fix; read each in the round's log `<parts dir>/../../findings.jsonl` (`bdk findings list <log>`) for its failure scenario.
 - Run directory: `--run-dir <path>` when given, else `.bdk/runs/<change>/`. Run `mkdir -p <run-dir>/execute`.
 - Implementer report: `<run-dir>/execute/part-<part-id>.md`. When it is missing or its first line is not `Status: done`, write the report of step 6 with `Verdict: FAIL` and one `Left` item naming that, change nothing, and reply.

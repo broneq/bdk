@@ -150,6 +150,7 @@ describe("bin/bdk", () => {
     rmSync(join(elsewhere, ".bdk"), { recursive: true });
     expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
     expect(JSON.parse(stdout)).toEqual({
+      file: ".bdk/runs/run.json",
       mode: "interactive",
       current: "v3-1-demo",
       until: null,

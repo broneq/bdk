@@ -25,7 +25,7 @@ Done when you are `bdk:explorer`, or the agent has answered.
 
 ## 1. Find the Change
 
-The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to map, and stop.
+The argument names the Change. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to map, and stop.
 
 Read `.bdk/runs/<change>/issue.md` whole, and `.bdk/runs/<change>/explore/propose-recon.md` when it exists. Note `policy.design.ux` (`auto` when absent) and whether `explore/design-code.md` exists with `ui: yes` in its front matter.
 

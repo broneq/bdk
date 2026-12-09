@@ -6,7 +6,7 @@ import { runGroup } from "../index.ts";
 import { inputsResult } from "../schema/inputs.ts";
 import { statusResult } from "../schema/status.ts";
 import type { StatusResult } from "../schema/status.ts";
-import { memoryFiles, ROOT } from "./files.ts";
+import { fakeGit, memoryFiles, ROOT } from "./files.ts";
 
 // Input hashes and stale files (ADR-0031, `docs/bdk/concepts/run-state.md`, "Input hashes"): a
 // verifier report or gate file whose recorded input no longer matches the run files counts as
@@ -85,7 +85,7 @@ async function bdk(
     argv,
     version: "0.0.0",
     nodeVersion: "24.0.0",
-    groups: [runGroup({ files: memoryFiles(tree), cwd: ROOT })],
+    groups: [runGroup({ files: memoryFiles(tree), cwd: ROOT, git: fakeGit() })],
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   });
@@ -317,7 +317,7 @@ describe("bdk run status --change", () => {
     expect(code).toBe(0);
     expect(stdout).toBe(
       [
-        `change: ${C}, read alone without run.json`,
+        `change: ${C}, read alone without a run file`,
         "changes:",
         `* ${C}  design (row 2): design/verify-1.md is stale: issue.md changed`,
         "    stale: design/verify-1.md (issue.md changed)",

@@ -30,7 +30,7 @@ Done when the agent has written the section or the questions are with the user.
 
 ## 1. Find the Change and the mode
 
-The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which one, and stop. All paths below are under `.bdk/runs/<change>/`.
+The argument names the Change. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which one, and stop. All paths below are under `.bdk/runs/<change>/`.
 
 List `design/verify-*.md`. When the latest one says `verdict: fail` and a `Must address` item of it names `"User experience"`, this is a **fix**: go to "Fix after a failed verification". Otherwise, when `issue.md` holds `## User experience` and the arguments hold text after the Change name that does not start with `Answers:`, this is a **revision**: go to "Revise on a request". Otherwise this is a **draft**.
 

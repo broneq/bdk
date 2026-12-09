@@ -1,4 +1,4 @@
-// The files `bdk run status` reads (`docs/bdk/concepts/run-state.md`): the schemas of `run.json`,
+// The files `bdk run status` reads (`docs/bdk/concepts/run-state.md`): the schemas of the run file,
 // `state.json` and the frontmatter of the gate files and verifier reports, and the snapshot of
 // each queued Change's run directory. Read only.
 
@@ -113,7 +113,9 @@ export interface QueueEntry {
 }
 
 export interface RunSnapshot {
-  /** Null when one Change is read alone, without `run.json`. */
+  /** The run file, relative to the project root; null when one Change is read alone. */
+  readonly file: string | null;
+  /** Null when one Change is read alone, without a run file. */
   readonly mode: Mode | null;
   readonly current: string;
   /** The stage `/bdk:run --until` stops each Change after; null without one. */
@@ -299,22 +301,34 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
   };
 }
 
-/** Reads `run.json` and every queued Change's files under `cwd`. */
-export function readRun(files: Files, cwd: string): RunSnapshot {
-  const runName = join(RUNS_DIR, "run.json");
+/** Reads the run file `runName` (relative to `cwd`) and every queued Change's files; undefined when it is missing. */
+export function readRun(files: Files, cwd: string, runName: string): RunSnapshot | undefined {
   const text = files.readText(join(cwd, runName));
-  if (text === undefined) {
-    throw new CliError("env/no-run", `no run: ${runName} is missing`, "Start a run with /bdk:run.");
-  }
+  if (text === undefined) return undefined;
   const run = parse(runFile, runName, text);
   const changes = new Map(run.queue.map(({ change }) => [change, changeFiles(files, cwd, change)]));
   return {
+    file: runName,
     mode: run.mode,
     current: run.current,
     until: run.until ?? null,
     queue: run.queue.map(({ change, issue }) => ({ change, issue: issue ?? null })),
     changes,
   };
+}
+
+/** The `current` of the run file `runName`, when it exists and names one; nothing else is checked. */
+export function currentOf(files: Files, cwd: string, runName: string): string | undefined {
+  const text = files.readText(join(cwd, runName));
+  if (text === undefined) return undefined;
+  try {
+    const value: unknown = JSON.parse(text);
+    const current =
+      typeof value === "object" && value !== null && "current" in value ? value.current : undefined;
+    return typeof current === "string" ? current : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Checks a Change name given on the command line; it is joined into paths. */
@@ -339,10 +353,11 @@ export function existingChange(files: Files, cwd: string, change: string): strin
   );
 }
 
-/** Reads one Change's files alone, without `run.json`: the stages run by hand read their state. */
+/** Reads one Change's files alone, without a run file: the stages run by hand read their state. */
 export function readChange(files: Files, cwd: string, change: string): RunSnapshot {
   const name = existingChange(files, cwd, change);
   return {
+    file: null,
     mode: null,
     current: name,
     until: null,

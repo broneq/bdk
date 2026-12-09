@@ -15,13 +15,22 @@ BDK keeps no memory between commands: everything a later step needs is a file. T
 
 The spec of a Change is its issue in the tracker ([tracker specs](./tracker-specs.md)); `issue.md` is the run's local copy of its body. Everything under `.bdk/runs/` is git-ignored, local to your checkout: nothing of the spec is committed, and the pull request carries the code.
 
-A stage called without a Change name takes the `current` Change of `run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`; with none or several, it names what it found and stops.
+A stage called without a Change name takes the `current` Change of the checkout's run file, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`; with none or several, it names what it found and stops.
+
+## One queue per checkout
+
+`/bdk:run` keeps its queue in the **run file** of the checkout it runs in: `.bdk/runs/run.json` in the main worktree, `.bdk/runs/run.<worktree>.json` in a linked git worktree, `<worktree>` the worktree's name in git (the last part of `git rev-parse --git-dir`). Worktrees that share `.bdk/runs/` (a symlink to the main checkout's) each run their own queue: a `/bdk:run` in one never refuses, waits for or overwrites the queue of another, and `bdk run status` shows the queue of the checkout it runs in, with the run file's path ([ADR-0035](../../adr/0035-one-run-file-per-checkout.md)).
+
+- **One writer per file.** Each checkout writes only its own run file, so no lock is needed.
+- **One queue per Change.** A Change has one run directory and one branch, so `/bdk:run` refuses to queue a Change that another checkout's run file holds and has not finished.
+- **Before this.** A `run.json` started in a linked worktree before each checkout had its own run file is the main worktree's now. `bdk run status` in that worktree finds no run and says so: its hint names the rename to `run.<worktree>.json` when `run.json`'s current Change is the branch checked out there.
 
 ## Where files live
 
 ```text
 .bdk/runs/                            git-ignored run state
-  run.json                            /bdk:run (only writer)
+  run.json                            /bdk:run of the main worktree (only writer)
+  run.<worktree>.json                 /bdk:run of a linked worktree (only writer)
   <change>/                           R
     state.json                        execute lead (only writer)
     issue.md                          bdk tracker; propose writes ## Proposal,
@@ -83,7 +92,7 @@ A stage called without a Change name takes the `current` Change of `run.json`, e
 
 | File | Written by | Read later by | Why it exists | If you delete it |
 |---|---|---|---|---|
-| `run.json` | `/bdk:run` only | `/bdk:run` to continue the queue, `bdk run status`, `/bdk:execute`, `/bdk:auto-review` and `/bdk:close` to check the queued stage | the queue, its current Change, and the stop point `until` of a `/bdk:run --until` call | `/bdk:run` without arguments asks what to run; the stages skip their queue check |
+| `run.json`, `run.<worktree>.json` (the run file) | `/bdk:run` of that checkout only | `/bdk:run` to continue the queue, `bdk run status`, `/bdk:execute`, `/bdk:auto-review` and `/bdk:close` to check the queued stage | the queue, its current Change, and the stop point `until` of a `/bdk:run --until` call | `/bdk:run` without arguments asks what to run; the stages skip their queue check |
 | `state.json` | the execute lead only | the lead on a restart, `bdk run status` | each part's status (`pending`, `done`, `blocked`) and attempts, and each started wave's base commit and wave check status | every part counts as pending again, so the next `/bdk:execute` builds the done parts again too |
 | `setup/project-map.md` | `/bdk:explore-project` | `/bdk:setup` | how the project builds, tests and runs: rules, hooks, wrappers, suite setup, side effects, CI | rewritten by the next `/bdk:setup` run |
 | `source/issue.md` | `/bdk:propose`, once | `/bdk:recon`, `/bdk:design-architecture`, every verifier (`/bdk:verify-design`, `/bdk:verify-plan`, `/bdk:review-integration`, `/bdk:spec-conformance`) | the issue or intent word for word: the reference the `### Acceptance` of `issue.md` is checked against | the verifiers check against `### Acceptance` and `scope-log.md` alone |
@@ -186,7 +195,7 @@ A stage checks only the contract of its input, never which path made it, so you 
 - **During the review.** Once a review round exists, a fix part may correct a scenario in `issue.md`, and the round's spec check judges it; from then on nothing before the review is checked for staleness.
 - **Files without an input.** A report or gate written before input hashes, or by hand without `input`, counts as current, as it did before.
 
-`bdk run status --change <change>` reads one Change alone, without `run.json`, so `/bdk:design` and `/bdk:plan` run by hand see the same stale files `/bdk:run` does.
+`bdk run status --change <change>` reads one Change alone, without a run file, so `/bdk:design` and `/bdk:plan` run by hand see the same stale files `/bdk:run` does.
 
 An implementer report has `## Acceptance tests` (each scenario, its test, red seen, green seen), `## Changed files`, `## Checks`, `## Decisions taken without the user`, and with `Status: blocker` a `## Blocker` (kind, evidence, proposal). A conformer report has `## Fixed`, `## Left` and `## Checks`.
 
@@ -332,7 +341,7 @@ flowchart TB
 | You changed `issue.md` by hand or with another tool after it was verified or approved | Run `/bdk:design <change>` (or `/bdk:run`): the report and gate are stale, so the verifier checks the edit, and the gate asks again. A plan part you edited: `/bdk:plan <change>` verifies it again. |
 | `bdk run status` names `stale-after-execute` | The design or plan changed after a part was committed. Revert the branch to its base and run `/bdk:run` again, or keep the branch and start a new Change for the edit. |
 | You want a review round again from scratch | Delete `review/round-N/review.md` of the last round, or the whole round directory, and run `/bdk:auto-review <change>`. |
-| `/bdk:run` was given a new queue while one is unfinished | It refuses and shows the queue: finish it with `/bdk:run`, or delete `run.json` to drop it. |
+| `/bdk:run` was given a new queue while one is unfinished | It refuses and shows the queue: finish it with `/bdk:run`, or delete the run file `bdk run status` names to drop it. A queue in another worktree never blocks this one. |
 | A part blocked in the main checkout left uncommitted files | Leave them: the next `/bdk:execute` continues the part from them, as long as every changed path is one of that part's `files`. |
 
 Approve a gate by running its command, not by writing `gate.md` yourself: the file records an approval, it does not grant one.

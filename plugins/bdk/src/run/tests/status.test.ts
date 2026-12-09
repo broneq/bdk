@@ -4,7 +4,7 @@ import { run } from "../../shared/cli/index.ts";
 import { runGroup } from "../index.ts";
 import { statusResult } from "../schema/status.ts";
 import type { StatusResult } from "../schema/status.ts";
-import { memoryFiles, ROOT } from "./files.ts";
+import { fakeGit, memoryFiles, ROOT } from "./files.ts";
 
 // `bdk run status` through the frame, on in-memory project trees (`docs/bdk/concepts/run-state.md`):
 // every row of the resume table from real file names, the state file schemas, and both output
@@ -80,7 +80,7 @@ async function bdk(
     argv,
     version: "0.0.0",
     nodeVersion: "24.0.0",
-    groups: [runGroup({ files: memoryFiles(files), cwd: ROOT })],
+    groups: [runGroup({ files: memoryFiles(files), cwd: ROOT, git: fakeGit() })],
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   });
@@ -346,7 +346,7 @@ describe("bdk run status: a queue", () => {
     expect({ code, stderr }).toEqual({ code: 0, stderr: "" });
     expect(stdout).toBe(
       [
-        `run: non-interactive, current ${C} (2 of 3)`,
+        `run .bdk/runs/run.json: non-interactive, current ${C} (2 of 3)`,
         "changes:",
         "  v3-11-bar #10  done: PR opened",
         `* ${C} #11  execute (row 4): 2 of 2 parts not done`,
@@ -370,7 +370,7 @@ describe("bdk run status: a queue", () => {
       argv: ["run", "status"],
       version: "0.0.0",
       nodeVersion: "24.0.0",
-      groups: [runGroup({ files: memory, cwd: ROOT })],
+      groups: [runGroup({ files: memory, cwd: ROOT, git: fakeGit() })],
       stdout: () => undefined,
       stderr: () => undefined,
     });
@@ -555,7 +555,7 @@ describe("bdk run status: errors", () => {
       argv: ["run", "status"],
       version: "0.0.0",
       nodeVersion: "24.0.0",
-      groups: [runGroup({ files: memory, cwd: ROOT })],
+      groups: [runGroup({ files: memory, cwd: ROOT, git: fakeGit() })],
       stdout: () => undefined,
       stderr: () => undefined,
     });
@@ -571,7 +571,9 @@ describe("bdk run status: errors", () => {
     expect((await status(files)).until).toBe("design");
     expect((await status(tree(C, []))).until).toBeNull();
     const { stdout } = await bdk(files, ["run", "status"]);
-    expect(stdout.split("\n")[0]).toBe(`run: non-interactive, current ${C} (1 of 1), until design`);
+    expect(stdout.split("\n")[0]).toBe(
+      `run .bdk/runs/run.json: non-interactive, current ${C} (1 of 1), until design`,
+    );
   });
 
   it("a Change stopped by until is derived from its files alone: a later run starts at the plan", async () => {
