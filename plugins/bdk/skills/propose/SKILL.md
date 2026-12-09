@@ -1,6 +1,6 @@
 ---
 name: propose
-description: 'Opens a BDK Change from an intent or a tracker issue - saves the source word for word, writes the `## Proposal` of the issue body (issue.md in the run directory) with the intent, the acceptance criteria (AC-1..n) and what changes, creates the issue from an intent or fetches it with bdk tracker, checks conditional criteria in the code with the recon block, asks every scope question in one round, opens the scope log, and proposes a light design (scenarios only, one gate after the plan) when nothing is left open. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.'
+description: 'Opens a BDK Change from an intent or a tracker issue - saves the source, writes the proposal of its issue with the intent, acceptance criteria (AC-1..n) and what changes, checks conditional criteria in the code, and asks every scope question in one round. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.'
 argument-hint: '"<intent>" | #<issue> | <issue URL> [--name <change>]'
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(gh issue view *) Read Write Edit Glob Grep Agent AskUserQuestion
 ---

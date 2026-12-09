@@ -1,6 +1,6 @@
 ---
 name: repair-wave
-description: 'Repairs a red wave check of a Change on the bdk:implementer agent, after every part of the wave is committed on the Change branch - reads the red checks and the parts of the wave, finds which part broke which, edits the parts'' files so both parts'' intent holds, runs the wave check again, and writes execute/wave-N.md, leaving the commit to the lead. Use when a wave check (checks/wave-N.json) is red, or when the execute lead hands one over.'
+description: 'Repairs a red wave check of a Change after every part of the wave is committed - finds which part broke which, edits so both parts'' intent holds, and runs the check again. Use when a wave check (checks/wave-N.json) is red, or when the execute lead hands one over.'
 argument-hint: "[<change>] <wave> --base <commit> [--run-dir <path>] [--parts <dir>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(mkdir -p *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git rev-parse *) Read Grep Glob Edit Write Agent
 ---

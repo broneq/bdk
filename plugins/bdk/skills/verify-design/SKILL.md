@@ -1,6 +1,6 @@
 ---
 name: verify-design
-description: 'Checks the user experience, acceptance scenarios and key decisions of a BDK Change (its issue body, issue.md in the run directory) and a proposed split against the code, the proposal and the acceptance criteria of its source on the bdk:verifier agent, and writes the run file design/verify-N.md with a PASS or FAIL verdict. Use when a design is ready for review, before planning, when asked to check or verify a design, or when /bdk:design verifies an iteration.'
+description: 'Checks the user experience, acceptance scenarios and key decisions of a BDK Change against the code, the proposal and its acceptance criteria, and writes a PASS or FAIL report. Use when a design is ready for review, before planning, when asked to check or verify a design, or when /bdk:design verifies an iteration.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Bash(git diff *) Read Grep Glob Write Agent
 ---

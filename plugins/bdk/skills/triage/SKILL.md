@@ -1,6 +1,6 @@
 ---
 name: triage
-description: 'Decides what happens to each finding of a judged BDK review round - fix, accept or defer - by the fixed policy when policy.gates.review is auto, otherwise by the user through a Lavish page or AskUserQuestion, and records every decision with bdk findings decide. Use when a judged round needs its decisions, when asked to triage or decide the findings of a review, or when /bdk:auto-review reaches triage.'
+description: 'Decides fix, accept or defer for each finding of a judged BDK review round - by policy when the review gate is auto, otherwise by the user - and records every decision. Use when a judged round needs its decisions, when asked to triage or decide the findings of a review, or when /bdk:auto-review reaches triage.'
 argument-hint: "[<round-dir> | <change>] [--last-round]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Bash(gh issue create *) Read Grep Glob Write AskUserQuestion
 ---

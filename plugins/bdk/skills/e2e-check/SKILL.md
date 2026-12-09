@@ -1,6 +1,6 @@
 ---
 name: e2e-check
-description: 'Uses the product as a user would to confirm that a Change works - lists the user processes the proposal of its issue adds or changes, starts the product from tools.e2e, drives up to 5 paths per process (main, variants, at least one that tries to break it) through its CLI, HTTP API or a browser, writes evidence per path and a verdict, and records each broken path as a finding at its proposal line in issue.md. Use when asked to check a change end to end, to test it manually or as a user, before a PR, or when a review round needs its E2E check.'
+description: 'Uses the product as a user would to confirm that a Change works - drives the main path, variants and a breaking attempt of each user process its proposal changes, with evidence per path and a verdict, and records each broken path as a finding. Use when asked to check a change end to end, to test it manually or as a user, before a PR, or when a review round needs its E2E check.'
 argument-hint: "<change> [<findings log>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(curl *) Bash(mktemp *) Bash(mkdir -p .bdk/runs/*) Bash(node *) Bash(npm install --prefix .bdk/runs/*) Bash(rm -rf .bdk/runs/*) Read Write Glob Grep
 ---

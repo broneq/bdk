@@ -1,6 +1,6 @@
 ---
 name: explore
-description: 'Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - into the run file explore/design-code.md, on the bdk:explorer agent, and answers each follow-up question of the design stage in a file of its own, explore/followup-NN.md. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.'
+description: 'Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - to explore/design-code.md, and answers follow-up questions of the design stage. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.'
 argument-hint: "[change-name] [follow-up NN: question]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Read Grep Glob Write Agent
 ---

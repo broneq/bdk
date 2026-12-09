@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Records one architecture decision as an ADR with BDK's frontmatter (status, date, supersedes, governs, issues) in the project's ADR directory - global/ or the module's directory, or the house directory and format when the project has its own - from a free-form description or a decision the design stage hands over, marks the record it replaces as superseded and regenerates the ADR index with bdk adr index. Use whenever the user asks to write, record or document an ADR, an architecture decision or a decision record, or when the design stage records a decision.
+description: 'Records one architecture decision as an ADR with BDK''s frontmatter in the project''s ADR directory (or its house format), supersedes the record it replaces and regenerates the ADR index. Use whenever the user asks to write, record or document an ADR, an architecture decision or a decision record, or when the design stage records a decision.'
 argument-hint: "<the decision, its options and reasons>"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Glob Grep Write Edit AskUserQuestion
 ---

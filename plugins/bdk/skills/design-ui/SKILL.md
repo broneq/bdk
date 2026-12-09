@@ -1,6 +1,6 @@
 ---
 name: design-ui
-description: 'Designs the user experience of a BDK Change that touches the UI, before its architecture - writes the ## User experience of its issue body (issue.md in the run directory): each changed flow, the states of each screen (loading, empty, error, success), what the user sees on failure, the accessibility it keeps, and HTML mockups (design/ui/*.html) for decisions whose layout prose leaves open; asks its open decisions by grilling in the conversation (a Lavish page on request, or decided and recorded by policy), hands data and API needs to design-architecture, and fixes the section after a failed design verification. Use when a Change with a UI needs its screens designed, when asked to design the UX, the screens or the flows of a Change, or when /bdk:design runs the design-ui block.'
+description: 'Designs the user experience of a BDK Change that touches the UI, before its architecture - the changed flows, the states of each screen, failures, accessibility and HTML mockups - grilling the user on open decisions, and fixes it after a failed design verification. Use when a Change with a UI needs its screens designed, when asked to design the UX, the screens or the flows of a Change, or when /bdk:design runs the design-ui block.'
 argument-hint: "[change-name] [what to focus on]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(npx -y lavish-axi *) Read Grep Glob Write Edit Skill Agent SendMessage ToolSearch
 ---

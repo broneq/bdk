@@ -1,6 +1,6 @@
 ---
 name: scenarios-draft
-description: 'Writes only the acceptance scenarios of a BDK Change into its issue body (issue.md in the run directory), without a design loop - from the acceptance criteria of a light design, adding None. as its key decisions, or from the reproduction of a bug fix for diagnose-bug; revises them on a request, and hands a Change with an open decision back to the full design. Use when a Change approved for a light design needs its scenarios, when /bdk:design runs a light design, or when /bdk:diagnose-bug writes the scenario of a fix.'
+description: 'Writes only the acceptance scenarios of a BDK Change into its issue body, without a design loop - for a light design or the reproduction of a bug fix - and hands a Change with an open decision back to the full design. Use when a Change approved for a light design needs its scenarios, when /bdk:design runs a light design, or when /bdk:diagnose-bug writes the scenario of a fix.'
 argument-hint: "<change> [--reproduction <file> | <revision request>]"
 allowed-tools: Read Grep Glob Edit
 ---

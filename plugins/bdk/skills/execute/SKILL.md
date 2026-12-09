@@ -1,6 +1,6 @@
 ---
 name: execute
-description: 'Runs the execute stage of a Change - starts one bdk:lead agent that builds every part of the verified plan one at a time in the main checkout, wave by wave (implement-part, conform-part, a commit per part, a wave check after each wave, state.json), waits for its result, and passes the result or a blocker on. Use when a whole Change or its whole plan should be built, when asked to "execute", "build" or "implement" a Change or its plan, or when /bdk:run reaches the execute stage. Not for one part (part 01, 02): implement-part builds a single part.'
+description: 'Runs the execute stage of a Change - one bdk:lead agent builds every part of the verified plan test-first, wave by wave, a commit per part - and passes its result or a blocker on. Use when a whole Change or its whole plan should be built, when asked to "execute", "build" or "implement" a Change or its plan, or when /bdk:run reaches the execute stage. Not for one part: implement-part builds a single part.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git rev-parse *) Read Glob Grep Agent SendMessage ToolSearch AskUserQuestion
 ---

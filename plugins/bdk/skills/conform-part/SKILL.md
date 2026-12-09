@@ -1,6 +1,6 @@
 ---
 name: conform-part
-description: 'Checks the uncommitted diff of one implemented plan part of a Change on the bdk:conformer agent - against the execute rules, the project instructions (CLAUDE.md, AGENTS.md, .claude/rules) and the part''s tasks - fixes each violation it can fix without changing behaviour, leaves the rest, runs the part checks, and writes execute/conform-NN.md. Use when a part is implemented and about to be committed, when asked to clean up or check a part against the rules, or when the execute lead conforms a part.'
+description: 'Checks the uncommitted diff of one implemented plan part against the execute rules, the project instructions and the part''s tasks, fixes what it can without changing behaviour, and writes the conform report. Use when a part is implemented and about to be committed, when asked to clean up or check a part against the rules, or when the execute lead conforms a part.'
 argument-hint: "[<change>] <part-id> [--run-dir <path>] [--parts <dir>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(mkdir -p *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git show *) Read Grep Glob Edit Write Agent
 ---

@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Commits the user's changes with a message in the project's own convention (commitlint, CONTRIBUTING.md, history; Conventional Commits otherwise), staging only what belongs to the change and keeping secrets and local files out. Use whenever the user asks to commit, to commit their changes or work, or for a commit message, and when another BDK skill needs a commit made.
+description: 'Commits the user''s changes with a message in the project''s own convention (commitlint, CONTRIBUTING.md, history; Conventional Commits otherwise), staging only what belongs to the change and keeping secrets and local files out. Use whenever the user asks to commit, to commit their changes or work, or for a commit message, and when another BDK skill needs a commit made.'
 argument-hint: "[paths, scope or intent, e.g. 'only src/auth' or 'one commit for the Change']"
 allowed-tools: Bash(git *) Read Glob Grep
 ---

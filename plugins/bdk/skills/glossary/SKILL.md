@@ -1,6 +1,6 @@
 ---
 name: glossary
-description: Keeps the project's domain glossary - one GLOSSARY.md, or a GLOSSARY-MAP.md with a glossary per context - at the path docs.glossary of the BDK configuration names. Records the terms a conversation settled, domain terms only with the words to avoid, creates the file only when the first term is resolved, and calls out a term used against the glossary before writing. Use when the user asks to add, define, rename or write down a domain term, to record the language a discussion agreed on, or to update or create the glossary, and when a request names a domain concept in a way the glossary may contradict.
+description: 'Keeps the project''s domain glossary at docs.glossary - records the terms a conversation settled with the words to avoid, and calls out a term used against the glossary. Use when the user asks to add, define, rename or write down a domain term, to record the language a discussion agreed on, or to update or create the glossary, and when a request names a domain concept in a way the glossary may contradict.'
 argument-hint: "[<the terms to record, or what was agreed>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Glob Grep Write Edit AskUserQuestion
 ---

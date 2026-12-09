@@ -1,6 +1,6 @@
 ---
 name: diagnose-bug
-description: 'Turns a bug report into a fix contract backed by evidence - reproduces the bug on the product as a user would (a tools.e2e item, or the public interface the report names), finds the root cause in the code, and writes a one-part fix Change under .bdk/runs (issue.md with the proposal, the reproduction as an acceptance scenario and the root cause as a key decision, created on the tracker when the report is not an issue; plan/parts/01.md) plus debug/diagnosis.md. Writes no Change when the bug does not reproduce, and no plan part when the fix is too large for one. Never edits code or tests. Use when asked to diagnose, reproduce or find the cause of a bug, to prepare a fix without making it, or when /bdk:debug reaches the diagnosis.'
+description: 'Turns a bug report into a fix contract backed by evidence - reproduces the bug on the product as a user would, finds the root cause in the code, and writes a one-part fix Change (its issue and plan part). Never edits code or tests. Use when asked to diagnose, reproduce or find the cause of a bug, to prepare a fix without making it, or when /bdk:debug reaches the diagnosis.'
 argument-hint: "[<bug report> | <issue>] [--name <change>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(mkdir -p *) Bash(cd *) Bash(curl *) Read Write Edit Glob Grep Skill AskUserQuestion
 ---

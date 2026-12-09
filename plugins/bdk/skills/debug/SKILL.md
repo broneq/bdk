@@ -1,6 +1,6 @@
 ---
 name: debug
-description: 'Fixes a reported bug end to end - diagnose-bug reproduces it on the product and writes a one-part fix Change (its issue and plan part), a gate (policy.gates.design) approves the fix and syncs the issue, the fix gets its own branch, /bdk:execute builds it test-first (the reproduction test red, the fix, green, conform), and /bdk:auto-review reviews the fix Change; writes debug/result.md under .bdk/runs and resumes from the files. Use when the user reports a bug, an error message, a traceback, steps to reproduce or unexpected behaviour and wants it fixed, or asks to debug something - also when the fix may turn out to be one line: a reported symptom is diagnosed and fixed with a test, not edited directly.'
+description: 'Fixes a reported bug end to end - reproduces it and finds the root cause (diagnose-bug), gets the fix approved, builds it test-first on its own branch and reviews it. Use when the user reports a bug, an error message, a traceback, steps to reproduce or unexpected behaviour and wants it fixed, or asks to debug something - also when the fix looks like one line: a reported symptom is diagnosed and fixed with a test, not edited directly.'
 argument-hint: "[<bug report> | <issue> | <change>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git branch *) Bash(git switch *) Bash(git log *) Read Write Edit Glob Grep Skill Agent SendMessage ToolSearch AskUserQuestion
 ---

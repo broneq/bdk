@@ -1,6 +1,6 @@
 ---
 name: plan-fixes
-description: 'Plans the fixes of a triaged BDK review round - turns every finding decided fix into fix parts review/round-N/fixes/parts/NN.md in the plan part format (one task per finding, acceptance scenarios from the issue, tests that reproduce each failure), checks them with bdk plan check, and writes fixes/index.md, naming findings that cannot be planned as a fix. Use when a round has fix decisions and needs a fix plan, when asked to plan the fixes of a review, or when /bdk:auto-review reaches the fix pass.'
+description: 'Plans the fixes of a triaged BDK review round - one fix part task per finding decided fix, with tests that reproduce each failure, checked with bdk plan check. Use when a round has fix decisions and needs a fix plan, when asked to plan the fixes of a review, or when /bdk:auto-review reaches the fix pass.'
 argument-hint: "[<round-dir> | <change>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Write Edit Glob Grep
 ---

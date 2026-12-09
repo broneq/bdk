@@ -1,6 +1,6 @@
 ---
 name: run
-description: 'Autopilot over a queue of Changes - builds the queue from an intent, an issue or a list of issues (ordered by "blocked by"), writes .bdk/runs/run.json, gives each Change its own branch from the base branch, and runs propose, design, plan, execute, auto-review and close in order until every Change has a pull request; a Change split into sub-issues at its design gate queues one Change per sub-issue. A Change whose blocker in the queue is not merged waits; a Change with a scope question only the user may answer is marked needs-user and the queue goes on. With --until STAGE it stops each Change after that stage (a design or a plan alone), and a later /bdk:run without it continues them. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.'
+description: 'Autopilot over a queue of Changes from an intent, an issue or a list of issues - each on its own branch through propose, design, plan, execute, auto-review and close until it has a pull request; --until STAGE stops after a stage. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.'
 argument-hint: '[--until <stage>] ["<intent>" | #<issue> [#<issue> ...]]'
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git *) Bash(gh *) Read Write Edit Glob Grep Skill Agent SendMessage ToolSearch AskUserQuestion
 ---
