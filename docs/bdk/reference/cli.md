@@ -850,7 +850,7 @@ Usage: bdk run <verb> [arguments] [flags]
 State of an autopilot run
 
 Commands:
-  status  Render the run, the parts of the current Change and the open stage of each Change
+  status  Render the run of this checkout (.bdk/runs/run.json, run.<worktree>.json in a linked worktree), the parts of the current Change and the open stage of each Change
   inputs  Print the input block (each input file of a Change with its hash) a verifier report or a gate file records
 
 Flags:
@@ -866,10 +866,10 @@ Run bdk run <verb> --help for the arguments and flags of a command.
 ```text
 Usage: bdk run status [flags]
 
-Render the run, the parts of the current Change and the open stage of each Change
+Render the run of this checkout (.bdk/runs/run.json, run.<worktree>.json in a linked worktree), the parts of the current Change and the open stage of each Change
 
 Flags:
-  --change <value>  Read this Change of .bdk/runs/ alone, without run.json: its open stage, stale files and parts
+  --change <value>  Read this Change of .bdk/runs/ alone, without a run file: its open stage, stale files and parts
   --help, -h        Show help
   --version         Print the bdk version
   --json            Print the result as one JSON document

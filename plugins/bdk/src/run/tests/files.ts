@@ -41,3 +41,22 @@ export function memoryFiles(tree: Readonly<Record<string, string>>): Files & {
     },
   };
 }
+
+/**
+ * A fake git for the run slice: `rev-parse` of the main worktree at `ROOT`, or of the linked
+ * worktree `worktree`; `branch --show-current` prints `branch`.
+ */
+export function fakeGit(
+  worktree: string | null = null,
+  branch = "main",
+): (cwd: string, args: readonly string[]) => string {
+  return (_cwd, args) => {
+    if (args[0] === "rev-parse") {
+      return worktree === null
+        ? `${ROOT}/.git\n${ROOT}/.git\n`
+        : `${ROOT}/.git/worktrees/${worktree}\n${ROOT}/.git\n`;
+    }
+    if (args.join(" ") === "branch --show-current") return `${branch}\n`;
+    throw new Error(`unexpected git ${args.join(" ")}`);
+  };
+}

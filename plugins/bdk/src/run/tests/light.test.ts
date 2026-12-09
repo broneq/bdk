@@ -5,7 +5,7 @@ import { hashText } from "../domain/inputs.ts";
 import { runGroup } from "../index.ts";
 import { statusResult } from "../schema/status.ts";
 import type { StatusResult } from "../schema/status.ts";
-import { memoryFiles, ROOT } from "./files.ts";
+import { fakeGit, memoryFiles, ROOT } from "./files.ts";
 
 // A light design (ADR-0032, `docs/bdk/concepts/run-state.md`): `design/light.md` says
 // `design: light`, so the Change goes from its scenarios to the plan without a design report, and
@@ -47,7 +47,7 @@ async function changeOf(tree: Tree): Promise<StatusResult["changes"][number]> {
     argv: ["run", "status", "--change", C, "--json"],
     version: "0.0.0",
     nodeVersion: "24.0.0",
-    groups: [runGroup({ files: memoryFiles(tree), cwd: ROOT })],
+    groups: [runGroup({ files: memoryFiles(tree), cwd: ROOT, git: fakeGit() })],
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   });
@@ -125,6 +125,7 @@ describe("bdk run status: a light design", () => {
             [`${DIR}/design/light.md`]: "---\ndesign: light\nby: user\nsize: small\n---\n",
           }),
           cwd: ROOT,
+          git: fakeGit(),
         }),
       ],
       stdout: (text) => (stdout += text),

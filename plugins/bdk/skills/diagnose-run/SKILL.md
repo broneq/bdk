@@ -23,7 +23,7 @@ Done when you are `bdk:analyst`, or the agent has answered.
 
 ## 1. Find the run
 
-The Change is the first argument when `.bdk/runs/<it>/` exists. A first argument that is a session id (a UUID) names one session; pass it as `--session <id>` below, and its Change is the one the command's sessions name under `.bdk/runs/`, if any. Without an argument, take `current` of `.bdk/runs/run.json`, else the only Change directory under `.bdk/runs/`; with several and no way to choose, name them and stop without writing.
+The Change is the first argument when `.bdk/runs/<it>/` exists. A first argument that is a session id (a UUID) names one session; pass it as `--session <id>` below, and its Change is the one the command's sessions name under `.bdk/runs/`, if any. Without an argument, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only Change directory under `.bdk/runs/`; with several and no way to choose, name them and stop without writing.
 
 Done when you know the Change (or the session) and its run directory `.bdk/runs/<change>/`.
 

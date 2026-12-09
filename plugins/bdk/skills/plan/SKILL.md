@@ -27,7 +27,7 @@ Before each block, tell the user in one line which block runs and which file it 
 
 When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: run no block and reply with that line. Otherwise note `policy.budgets.verifier` (3 when absent).
 
-The argument names the Change. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`. With none or several, name what you found, ask which Change to plan, and stop.
+The argument names the Change. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`. With none or several, name what you found, ask which Change to plan, and stop.
 
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --change <change>`. Each file it names on a `stale:` line was written against an input that changed since (an edit of `issue.md` or of a part, by hand or by another tool) and counts as missing (ADR-0031). When it names the step `stale-after-execute`, stop: run no block, quote its reason, and say that a plan changed after a committed part needs the branch reverted or a new Change.
 

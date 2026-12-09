@@ -64,17 +64,17 @@ Points where the user decides, and the setting that skips them:
 
 ## Autopilot: `/bdk:run` over a queue
 
-`/bdk:run` writes only `.bdk/runs/run.json`. It calls the same stage skills a user would, one Change at a time, each Change on its own branch from the base (no stacking, [ADR-0007](../../adr/0007-no-stacked-pull-requests.md)). It stops whenever a stage ends without moving its Change on, and it never answers a question or passes a gate for you: how much a stage decides alone is set by `policy.questions` and `policy.gates.*` ([ADR-0018](../../adr/0018-autopilot-adds-no-autonomy.md)).
+`/bdk:run` writes only the run file of its checkout: `.bdk/runs/run.json`, or `.bdk/runs/run.<worktree>.json` in a linked worktree, so worktrees that share `.bdk/runs/` each run their own queue ([run state](./run-state.md#one-queue-per-checkout)). It calls the same stage skills a user would, one Change at a time, each Change on its own branch from the base (no stacking, [ADR-0007](../../adr/0007-no-stacked-pull-requests.md)). It stops whenever a stage ends without moving its Change on, and it never answers a question or passes a gate for you: how much a stage decides alone is set by `policy.questions` and `policy.gates.*` ([ADR-0018](../../adr/0018-autopilot-adds-no-autonomy.md)).
 
 ```mermaid
 flowchart TB
   A["/bdk:run<br/>[--until stage]<br/>[intent | #issue ...]"] --> ARGS{{"arguments?"}}
-  ARGS -->|"none"| RJ{{"run.json?"}}
+  ARGS -->|"none"| RJ{{"run file<br/>of this checkout?"}}
   RJ -->|"no"| ASK["stop: ask what to run,<br/>write nothing"]
   RJ -->|"yes"| NEXT
   ARGS -->|"given"| UNF{{"a queue<br/>unfinished?"}}
   UNF -->|"yes"| STOP1["stop: show the queue"]
-  UNF -->|"no"| BUILD["build the queue<br/>bdk tracker,<br/>blocked-by<br/>write run.json"]
+  UNF -->|"no"| BUILD["build the queue<br/>bdk tracker,<br/>blocked-by<br/>write the run file"]
   BUILD --> NEXT
   NEXT{{"next Change<br/>not done?"}}
   NEXT -->|"none left"| FINAL["final report:<br/>PRs, decisions,<br/>needs-user<br/>Changes"]
@@ -99,8 +99,8 @@ flowchart TB
 - The stage stays `design` while `R/design/gate.md` is not approved: `bdk run status` never moves past it without that gate.
 - A stale file sends the Change back to the stage that wrote it: an `issue.md` edited after the gate puts it back to design verification, a plan part edited after its report back to plan verification. When the design or the plan changed after execute committed a part, `bdk run status` names the step `stale-after-execute` and `/bdk:run` stops with the two ways on: revert the branch, or start a new Change; BDK does not plan again on top of built parts.
 - Before `execute`, `/bdk:run` commits what the design left in the tree (an ADR, a doc) with `/bdk:commit`: the execute lead builds only on a clean tree.
-- A Change whose scope log holds an open entry `By: needs-user` (no later entry `Answers: SL-n`) is marked `"needs-user": "SL-n"` in `run.json`; what its design left in the tree is committed on its branch and the run goes on with the next Change. The final report names the entry; `/bdk:design <change>` in a session that can ask answers it, and the next `/bdk:run` continues the Change.
-- `/bdk:run --until <stage>` (`propose`, `design`, `plan`, `execute` or `auto-review`) stops each Change after that stage: a design or a plan alone is one command. The call writes the stop point into `run.json` as `"until"`, so a resume after a compaction keeps it; a Change past it gets no further stage call, what its design left in the tree is committed, and the queue goes on with the next Change. Gates and questions before the stop point reach you as `policy.*` says. A later `/bdk:run` without `--until` removes the key and continues each Change at its next stage, read from its files like any other.
+- A Change whose scope log holds an open entry `By: needs-user` (no later entry `Answers: SL-n`) is marked `"needs-user": "SL-n"` in the run file; what its design left in the tree is committed on its branch and the run goes on with the next Change. The final report names the entry; `/bdk:design <change>` in a session that can ask answers it, and the next `/bdk:run` continues the Change.
+- `/bdk:run --until <stage>` (`propose`, `design`, `plan`, `execute` or `auto-review`) stops each Change after that stage: a design or a plan alone is one command. The call writes the stop point into the run file as `"until"`, so a resume after a compaction keeps it; a Change past it gets no further stage call, what its design left in the tree is committed, and the queue goes on with the next Change. Gates and questions before the stop point reach you as `policy.*` says. A later `/bdk:run` without `--until` removes the key and continues each Change at its next stage, read from its files like any other.
 - A stage stops the run when it waits for the user: a gate or a question, a blocked part, a spent budget, a failing `/bdk:spec-conformance` report, a failed push.
 
 ## Sources

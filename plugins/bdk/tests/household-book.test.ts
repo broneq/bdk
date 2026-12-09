@@ -9,6 +9,7 @@ import { planGroup } from "../src/plan/index.ts";
 import { checkResult } from "../src/plan/schema/check.ts";
 import type { CheckResult } from "../src/plan/schema/check.ts";
 import { runGroup } from "../src/run/index.ts";
+import { git as sharedGit } from "../src/shared/git/index.ts";
 import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 
@@ -198,7 +199,7 @@ describe("household-book-queued.sh: ready for an unattended plan-to-PR run", () 
       argv: ["run", "status", "--json"],
       version: "0.0.0",
       nodeVersion: process.versions.node,
-      groups: [runGroup({ files, cwd: queued })],
+      groups: [runGroup({ files, cwd: queued, git: (cwd, args) => sharedGit(cwd, args) })],
       stdout: (text) => (stdout += text),
       stderr: () => undefined,
     });

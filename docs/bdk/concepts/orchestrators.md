@@ -419,7 +419,7 @@ A block you type after a run, not a stage: it reads how a run went and writes a 
 ```mermaid
 flowchart TB
   D0["/bdk:diagnose-run<br/>main thread, step 0"] --> D1["Agent bdk:analyst, sonnet<br/>foreground, models.analyst"]
-  D1 --> D2{{"which run?<br/>the change, a session id,<br/>run.json current, or<br/>the only run directory"}}
+  D1 --> D2{{"which run?<br/>the change, a session id,<br/>the run's current, or<br/>the only run directory"}}
   D2 -->|"several,<br/>none named"| DS["stop: name them,<br/>write nothing"]
   D2 -->|"found"| D3["bdk diagnostics report<br/>sessions, stages, agents:<br/>wall time, tokens, cost share,<br/>waste leads, cited"]
   D3 -->|"counts, or exit 3:<br/>no transcripts"| D4["read the run files<br/>results, verify reports,<br/>state.json, checks/"]

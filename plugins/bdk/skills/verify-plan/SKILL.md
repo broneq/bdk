@@ -24,7 +24,7 @@ The check runs on a fresh context in the agent `bdk:verifier`, so it reads the p
 
 ## 1. Find the plan
 
-- The Change is the argument. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding `plan/parts/01.md`; several: name them and stop.
+- The Change is the argument. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding `plan/parts/01.md`; several: name them and stop.
 - No `.bdk/runs/<change>/plan/parts/*.md`: write nothing, reply that the plan is missing and `/bdk:plan-draft` writes it, stop.
 - Glob `.bdk/runs/<change>/plan/verify-*.md`. Your report is `verify-N.md`, N one more than the highest existing number (1 when none). When one exists, read the last one now: its IDs carry over (your agent instructions, "The report").
 - Before you read the parts, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run inputs <change> --for plan` and keep its output, the `input:` block of `issue.md` and every part: it goes into your report's frontmatter as printed (step 4), so a later edit of one of them makes the report stale.

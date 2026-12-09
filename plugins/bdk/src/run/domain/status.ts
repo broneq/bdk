@@ -33,6 +33,15 @@ export type PartStatus = (typeof PART_STATUSES)[number];
 export const MODES = ["interactive", "non-interactive"] as const;
 export type Mode = (typeof MODES)[number];
 
+/**
+ * The run file of a checkout, relative to `.bdk/runs/` (ADR-0035): `run.json` in the main
+ * worktree, `run.<name>.json` in a linked worktree, `name` the worktree's name in git's admin
+ * directory, unique in its repository. Worktrees that share `.bdk/runs/` keep one queue each.
+ */
+export function runFileName(worktree: string | null): string {
+  return worktree === null ? "run.json" : `run.${worktree}.json`;
+}
+
 export interface Part {
   readonly id: string;
   readonly status: PartStatus;

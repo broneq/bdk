@@ -18,7 +18,7 @@ Act as a manual tester. Start the product, use it the way its user would, and co
 ## 1. Inputs
 
 - The block above says `BDK not configured` or `BDK configuration invalid`: reply with that line and stop. Run nothing, write nothing.
-- Change: the first argument. Without one, take the `current` Change of `.bdk/runs/run.json`, else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with several, ask which Change and stop.
+- Change: the first argument. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with several, ask which Change and stop.
 - Findings log and `E2E`, the directory of your evidence: with a second argument, that is the log, and `E2E` is `e2e/` next to it (a review round passes `.bdk/runs/<change>/review/round-N/findings.jsonl`, so `E2E` is `.bdk/runs/<change>/review/round-N/e2e/`). Without one, `E2E` is `.bdk/runs/<change>/e2e/` and the log is `E2E/findings.jsonl`.
 
 Done when you know the Change, the log, `E2E` and the `tools.e2e` items of the configuration.

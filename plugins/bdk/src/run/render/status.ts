@@ -15,9 +15,9 @@ function where(change: Change): string {
 export function renderStatus(result: StatusResult): string {
   const index = result.changes.findIndex((change) => change.current);
   const lines = [
-    result.mode === null
-      ? `change: ${result.current}, read alone without run.json`
-      : `run: ${result.mode}, current ${result.current} (${String(index + 1)} of ${String(result.changes.length)})${result.until === null ? "" : `, until ${result.until}`}`,
+    result.file === null || result.mode === null
+      ? `change: ${result.current}, read alone without a run file`
+      : `run ${result.file}: ${result.mode}, current ${result.current} (${String(index + 1)} of ${String(result.changes.length)})${result.until === null ? "" : `, until ${result.until}`}`,
     "changes:",
   ];
   const label = (change: Change): string =>

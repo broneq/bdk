@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { runGroup } from "../src/run/index.ts";
+import { git as sharedGit } from "../src/shared/git/index.ts";
 import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 
@@ -76,7 +77,7 @@ async function status(tree: Record<string, string>): Promise<{ code: number; std
     argv: ["run", "status", "--json"],
     version: "0.0.0",
     nodeVersion: "24.0.0",
-    groups: [runGroup({ files, cwd: root })],
+    groups: [runGroup({ files, cwd: root, git: (cwd, args) => sharedGit(cwd, args) })],
     stdout: () => undefined,
     stderr: (text) => (stderr += text),
   });

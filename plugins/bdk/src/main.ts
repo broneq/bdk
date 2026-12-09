@@ -43,7 +43,7 @@ const GROUPS: readonly Group[] = [
   archGroup(deps),
   configGroup(deps),
   findingsGroup({ files }),
-  runGroup(deps),
+  runGroup({ ...deps, git: (cwd, args) => git(cwd, args) }),
   diagnosticsGroup(deps),
   // The bundle is `dist/bdk.mjs`, so the rule pack is `rules/` next to `dist/`.
   rulesGroup({ ...deps, pack: fileURLToPath(new URL("../rules", import.meta.url)) }),
