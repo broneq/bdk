@@ -27655,6 +27655,7 @@ var MODEL_ROLES = [
   "e2e-tester",
   "judge",
   "designer",
+  "ui-designer",
   "planner",
   "analyst"
 ];
@@ -27860,7 +27861,7 @@ var SettingsSchema = external_exports.strictObject({
   }),
   models: external_exports.partialRecord(external_exports.enum(MODEL_ROLES), RoleModel).default({}).meta({
     ...about(
-      "Model and effort per agent role, each role named after its agent: `lead`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort."
+      "Model and effort per agent role, each role named after its agent: `lead`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `designer`, `ui-designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort."
     ),
     entry: "role",
     examples: [
@@ -27880,6 +27881,13 @@ var SettingsSchema = external_exports.strictObject({
         "`manual`: you decide fix, accept or defer for each finding of a review round; `auto`: triage decides by each finding's level."
       )
     }).prefault({}).meta(about("Where a run stops for your decision.")),
+    design: external_exports.strictObject({
+      ux: external_exports.enum(["auto", "on", "off"]).default("auto").meta(
+        about(
+          "Whether `/bdk:design` designs the user experience of a Change (the UI explorer and the `design-ui` block) before its architecture: `auto` when the Change touches a UI surface, `on` for every Change, `off` never."
+        )
+      )
+    }).prefault({}).meta(about("What the design stage covers besides the architecture.")),
     questions: external_exports.enum(["decide-and-record", "stop"]).default("stop").meta(
       about(
         "What a skill does with an open question: `stop` asks you; `decide-and-record` takes the recommended answer and records it."
@@ -27904,7 +27912,9 @@ var SettingsSchema = external_exports.strictObject({
       )
     }).prefault({}).meta(about("What a run does before it gives up on a part."))
   }).prefault({}).meta({
-    ...about("How autonomous a run is: gates, questions, budgets and escalation."),
+    ...about(
+      "How autonomous a run is: gates, design coverage, questions, budgets and escalation."
+    ),
     examples: [
       {
         gates: { design: "auto", review: "auto" },
@@ -36868,8 +36878,8 @@ function renderCheck5(result) {
 }
 
 // src/tracker/domain/body.ts
-var SECTIONS = ["proposal", "acceptance scenarios", "key decisions"];
-var TITLES = ["Proposal", "Acceptance scenarios", "Key decisions"];
+var SECTIONS = ["proposal", "user experience", "acceptance scenarios", "key decisions"];
+var TITLES = ["Proposal", "User experience", "Acceptance scenarios", "Key decisions"];
 var AC_BULLET = /^[-*]\s+(?:~~)?(AC-[1-9]\d*)\b/;
 var STEP = /^(?:[-*]\s+)?(WHEN|AND|THEN)\b/;
 function lines(body) {
@@ -36971,7 +36981,7 @@ function bodyProblems(body) {
   if (twice.length === 0 && order2.some((each, i) => i > 0 && each < (order2[i - 1] ?? 0)))
     problems.push({
       where: "issue.md",
-      message: "the level-2 headings are out of order: ## Proposal, ## Acceptance scenarios, ## Key decisions"
+      message: "the level-2 headings are out of order: ## Proposal, ## User experience, ## Acceptance scenarios, ## Key decisions"
     });
   problems.push(...acceptanceProblems(body));
   const scenarios = known.find((s) => s.title.toLowerCase() === "acceptance scenarios");
@@ -38171,7 +38181,7 @@ var GROUPS = [
 ];
 process.exitCode = await run({
   argv: process.argv.slice(2),
-  version: "3.1.0",
+  version: "4.0.0",
   nodeVersion: process.versions.node,
   groups: GROUPS,
   stdout: (text8) => process.stdout.write(text8),

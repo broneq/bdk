@@ -166,7 +166,7 @@ Done when every open question is answered, recorded by the setting, or open as `
 
 A Change with nothing open needs no design loop: a **light design** writes only its acceptance scenarios, `verify-plan` checks them, and one gate after the plan approves scenarios and plan together (ADR-0032). Propose it when all of these hold, judged from the source, the proposal, the recon and step 4:
 
-- the proposal leaves no product or architecture decision open: no two behaviours a user would notice between which the source does not choose (a format, a limit, a default, what a failure shows), no choice of where the logic lives beyond the existing pattern;
+- the proposal leaves no product or architecture decision open: no two behaviours a user would notice between which the source does not choose (a format, a limit, a default, what a failure shows), no choice of where the logic lives beyond the existing pattern; a change of a screen whose layout or states (loading, empty, error) the source does not settle is such a decision;
 - it changes no data model: no new or changed field, table, file format or migration;
 - it touches no public interface something outside the Change uses (an exported API, a command's flags, an HTTP endpoint, a config key);
 - no scope question of this step stays open as `By: needs-user`.

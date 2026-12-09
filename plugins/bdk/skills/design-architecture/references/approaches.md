@@ -1,6 +1,6 @@
 # Approaches and self-critique
 
-How `design-draft` weighs a branching decision before it recommends one answer.
+How `design-architecture` weighs a branching decision before it recommends one answer.
 
 ## One approach
 
@@ -11,6 +11,18 @@ How `design-draft` weighs a branching decision before it recommends one answer.
 - **Diagram**: a Mermaid diagram when the approaches differ in shape; the same diagram type for each, so they compare side by side.
 
 Then one recommendation with its reason, tied to what the proposal, the code or the user said.
+
+## Non-functional needs of the recommendation
+
+Go through each need below. Skip a need that does not apply, and write nothing about it. For one that applies, the key decision of the recommendation states its answer, concrete and in the project's terms ("`GET /budgets/:month/expenses` sits behind `requireUser` and lists only the caller's rows"), or the answer is an open decision for the user:
+
+- **Security and data exposure**, when the decision adds or changes a public interface, reads input from outside, or moves data across a trust boundary: who may call it and how that is checked, which input is validated where, which data leaves the system and who may see it.
+- **Performance at ten times today's load**, when the decision adds work on a path that grows with users or data: what it costs per call at that load and what bounds it (a page size, a limit, an index, a cache).
+- **Observability**, when the decision adds a path that can fail in production without a user seeing why: what is logged or measured so the failure can be found.
+- **Data migration**, when the decision changes stored data or its format: what happens to the data that exists, and whether the change can be rolled back.
+- **Compatibility**, when the decision changes a public interface (an API, a command, an exported function) or a file format others read: whether existing callers and files keep working, and if not, how they move (a new version, a deprecation, a migration).
+
+A need whose answer is a risk also lands in `### Risks`.
 
 ## Self-critique of the recommendation
 

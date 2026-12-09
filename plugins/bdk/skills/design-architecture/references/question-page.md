@@ -1,6 +1,6 @@
 # Question page
 
-What a round's Lavish page of `design-draft` must say, so a developer can decide every question from the page alone, without the proposal, the code or this conversation at hand. A card with only a question and bare options is invalid: the user cannot weigh options whose consequences they are not shown.
+What the Lavish page of a grilling frontier of `design-architecture` must say, when the user asked to answer on a page ([grilling](grilling.md)), so a developer can decide every question from the page alone, without the proposal, the code or this conversation at hand. A card with only a question and bare options is invalid: the user cannot weigh options whose consequences they are not shown.
 
 ## Look
 
@@ -12,10 +12,10 @@ Write every word a reader sees (title, headings, context, options, consequences,
 
 ## A card
 
-One card per open decision: the `data-lavish-question` wrapper of the `input` playbook, with the decision as its heading and three sections, each an element marked `data-bdk-section` with a heading in the page's language:
+One card per question of the frontier: the `data-lavish-question` wrapper of the `input` playbook, with `Q<n>` and the question's title as its heading and three sections, each an element marked `data-bdk-section` with a heading in the page's language:
 
 1. `data-bdk-section="context"`: why this is a question. What the proposal (or the source issue) says about it, or that it says nothing, and what the code does today, with at least one `file:line` of code the decision touches. When the project has no code for it yet, say so and name the nearest code it will sit next to.
-2. `data-bdk-section="options"`: every option, the recommended one first and checked, each as a radio input with a label and its consequences: what it costs, what it risks, what it leaves uncovered and what it breaks. Name each of the four, or say "none" for it. Concrete, in the project's terms ("one more file read per export", "every caller of `formatCents` changes"), never "could be a concern".
+2. `data-bdk-section="options"`: every option, the recommended one first and checked, each as a radio input with a label and its consequences: what it costs, what it risks, what it leaves uncovered and what it breaks. Name each of the four, or say "none" for it. An assumption's options are keeping it and the alternative its source rules out. Concrete, in the project's terms ("one more file read per export", "every caller of `formatCents` changes"), never "could be a concern".
 3. `data-bdk-section="recommendation"`: the recommended option and the reason, tied to the proposal, the code or a project rule (name the rule's id).
 
 Then the free-text note and the card's Submit control, as the `input` playbook shows.
