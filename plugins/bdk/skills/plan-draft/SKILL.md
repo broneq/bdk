@@ -1,6 +1,6 @@
 ---
 name: plan-draft
-description: 'Writes the plan of a BDK Change - plan parts .bdk/runs/CHANGE/plan/parts/NN.md with depends-on, files, the acceptance scenarios of its issue and tasks as contracts (File, Interface, Verified by) - cut into few waves and checked with bdk plan check; after a failed plan verification, fixes what its Must address names. Use when a Change has its acceptance scenarios and key decisions and needs an implementation plan, or when plan/verify-N.md failed.'
+description: 'Writes the plan parts of a BDK Change - files, scenarios and tasks as contracts, cut into few waves and checked with bdk plan check - and fixes them after a failed plan verification. Use when a Change has its acceptance scenarios and key decisions and needs an implementation plan, or when plan/verify-N.md failed.'
 argument-hint: "[change name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Write Edit Glob Grep Agent
 ---

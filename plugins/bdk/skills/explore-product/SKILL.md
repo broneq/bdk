@@ -1,6 +1,6 @@
 ---
 name: explore-product
-description: 'Records how the product behaves today on the user processes a BDK Change changes - starts the product as tools.e2e says, uses each changed process as a user would, and writes what it shows, with the command or request as evidence, into the run file explore/design-product.md, on the bdk:explorer agent. Writes nothing for a Change that only adds, or without a tools.e2e item. Use when a Change that changes existing behaviour is about to be designed, when asked how the product behaves today before a change, or when /bdk:design maps a Change.'
+description: 'Records how the product behaves today on the user processes a BDK Change changes - uses each as a user would and writes what it shows, with evidence, to explore/design-product.md. Use when a Change that changes existing behaviour is about to be designed, when asked how the product behaves today before a change, or when /bdk:design maps a Change.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(curl *) Bash(mktemp *) Bash(mkdir -p .bdk/runs/*) Bash(node *) Bash(npm install --prefix .bdk/runs/*) Bash(rm -rf .bdk/runs/*) Read Grep Glob Write Agent TaskStop
 ---

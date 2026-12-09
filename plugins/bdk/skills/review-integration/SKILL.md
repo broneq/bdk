@@ -1,6 +1,6 @@
 ---
 name: review-integration
-description: 'Reviews a whole BDK Change top down after its group reviews - every spec scenario reached by the product and proven by a test, behaviour no scenario names, and the seams between plan parts (units, fields, empty values, error contracts) - and appends each problem to the round findings log with bdk findings add; with --with-spec-conformance (a review round, whose spec-conformance traces each scenario and acceptance criterion) it checks only tests, seams and behaviour outside the plan. Use when a review round or a user asks to check a Change or branch as a whole, whether it does what its spec says, or how its parts fit together.'
+description: 'Reviews a whole BDK Change top down after its group reviews - every scenario reached and proven by a test, behaviour no scenario names, the seams between plan parts - and logs each problem as a finding. Use when a review round or a user asks to check a Change or branch as a whole, whether it does what its spec says, or how its parts fit together.'
 argument-hint: "[<round-dir>] [--base <ref>] [--workdir <path>] [--change <path>|none] [--intent <file>] [--with-spec-conformance]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git -C *) Bash(cd *) Read Grep Glob
 ---

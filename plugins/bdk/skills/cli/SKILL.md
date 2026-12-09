@@ -1,6 +1,6 @@
 ---
 name: cli
-description: Answers questions about the state of a BDK project with the bdk command line - the resolved configuration and where a value comes from, where an autopilot run stands, the findings of a review round, plan part limits, check results, the rules for a stage, the ADRs that bind a path - and routes work to the right /bdk:* skill. Use when asked to show a BDK setting, why a run or review stopped, what a round holds, or which bdk command does something.
+description: 'Answers questions about a BDK project with the bdk command line - configuration, where a run stands, review findings, check results, rules, the ADRs that bind a path - and routes work to the right /bdk:* skill. Use when asked to show a BDK setting, why a run or review stopped, what a round holds, or which bdk command does something.'
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Glob Grep
 metadata:
   fronts-cli: bdk

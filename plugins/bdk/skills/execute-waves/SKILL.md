@@ -1,6 +1,6 @@
 ---
 name: execute-waves
-description: 'The execute stage of a Change, run by the bdk:lead agent that /bdk:execute starts (and /bdk:auto-review for the fix parts of a review round) - takes the waves of the plan parts from bdk plan check, builds the parts one at a time in plan order in the main checkout through implement-part and conform-part, retries and escalates within the budget, commits each part on the Change branch, stops at the first blocked part, runs the wave check after each wave and has repair-wave repair a red one, and writes state.json and execute/result.md. Use when the bdk:lead agent is started with a prompt naming bdk:execute-waves and a Change. Not for users: /bdk:execute is the command.'
+description: 'The execute stage of a Change as the bdk:lead agent runs it - builds the plan parts wave by wave in the main checkout, commits each part, runs and repairs the wave checks, and writes the stage state. Not for users: /bdk:execute is the command. Use when the bdk:lead agent is started with a prompt naming bdk:execute-waves.'
 argument-hint: "<change> --run-dir <absolute path> [--parts <absolute dir>]"
 user-invocable: false
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(mkdir -p *) Bash(git *) Read Write Grep Glob Agent

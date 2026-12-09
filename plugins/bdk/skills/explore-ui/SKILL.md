@@ -1,6 +1,6 @@
 ---
 name: explore-ui
-description: 'Maps the user interface a BDK Change changes - the screens and flows the proposal touches, the states each screen shows today, the components and design system they use and the accessibility facts, each with file:line or the observed screen - into the run file explore/design-ui.md, on the bdk:explorer agent. Writes nothing for a Change that touches no UI surface. Use when a Change that changes what a user sees on a screen is about to be designed, when asked which screens a proposal changes, or when /bdk:design maps a Change with a UI.'
+description: 'Maps the screens and flows a BDK Change changes - their states today, components, design system and accessibility, each with file:line - to explore/design-ui.md. Use when a Change that changes what a user sees on a screen is about to be designed, when asked which screens a proposal changes, or when /bdk:design maps a Change with a UI.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Bash(curl *) Bash(mktemp *) Bash(node *) Bash(npm install --prefix .bdk/runs/*) Bash(rm -rf .bdk/runs/*) Read Grep Glob Write Agent TaskStop
 ---

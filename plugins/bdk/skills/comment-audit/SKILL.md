@@ -1,6 +1,6 @@
 ---
 name: comment-audit
-description: 'Audits the comments a BDK review round adds - lists them with bdk git comments, judges each against the rule BDK-CQ-4 (a new comment is allowed only as a tool directive with a reason, a doc comment of a public library API, a licence header or an ADR pointer) and appends each other comment to the round findings log with its fix: functions named after the steps, a better name, a design pattern or an ADR. Use when the bdk:comment-auditor agent is started with a round directory. Not for users: /bdk:auto-review runs it in every round.'
+description: 'Audits the comments a BDK review round adds against the rule BDK-CQ-4 and logs each disallowed one with its fix (a name, an extracted function, a pattern or an ADR). Not for users: run by the bdk:comment-auditor agent in every round of /bdk:auto-review. Use when that agent is started with a round directory.'
 argument-hint: "<round-dir>"
 user-invocable: false
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Grep Glob

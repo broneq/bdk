@@ -1,6 +1,6 @@
 ---
 name: command-rules
-description: 'The form every Bash command of a BDK agent takes - each command alone with its arguments written out, free text without backtick or $, files read with Read, Grep and Glob - and what a denied command means. Preloaded into every bdk agent; not for users. Use when a BDK agent runs a command.'
+description: 'The form every Bash command of a BDK agent takes, and what a denied command means. Preloaded into every BDK agent; not for users. Use when a BDK agent runs a command.'
 user-invocable: false
 ---
 

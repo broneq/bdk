@@ -1,6 +1,6 @@
 ---
 name: plan
-description: 'Runs the plan stage of a BDK Change - drafts the plan parts with plan-draft on bdk:planner, checks them with bdk plan check, and verifies them with verify-plan on bdk:verifier, fixing and verifying again until a report passes or policy.budgets.verifier is spent. Stops on an unfinished design or a gap of the design. Resumes from the run files. Use when a Change has its acceptance scenarios and key decisions and needs a plan, when asked to "plan" a Change, or when /bdk:run reaches the plan stage.'
+description: 'Runs the plan stage of a BDK Change - drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on a gap of the design. Resumes from the run files. Use when a Change has its acceptance scenarios and key decisions and needs a plan, when asked to "plan" a Change, or when /bdk:run reaches the plan stage.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Glob Grep Agent SendMessage ToolSearch
 ---

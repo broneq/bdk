@@ -1,6 +1,6 @@
 ---
 name: verify-plan
-description: 'Checks the plan parts of a BDK Change against the code and the acceptance scenarios and key decisions of its issue before execute, in a bdk:verifier agent, and writes .bdk/runs/CHANGE/plan/verify-N.md with verdict pass or fail. Use when a Change has plan/parts and they should be checked before implementing, or when bdk:verifier is asked to run bdk:verify-plan.'
+description: 'Checks the plan parts of a BDK Change against the code and the scenarios and key decisions of its issue before execute, and writes a PASS or FAIL report. Use when a Change has plan parts and they should be checked before implementing, or when asked to check or verify a plan.'
 argument-hint: "[change name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Write Glob Grep Agent
 ---

@@ -1,6 +1,6 @@
 ---
 name: recon
-description: 'Checks the conditional or unclear acceptance criteria of a BDK proposal against the code - does the condition hold, does a named symbol or file exist, how many copies of a thing exist - and writes the facts with file:line, no recommendation, to explore/propose-recon.md, on the bdk:explorer agent. Use when /bdk:propose names AC to check before its decision round, or when asked whether a condition of a proposal holds in the code.'
+description: 'Checks the conditional or unclear acceptance criteria of a BDK proposal against the code and writes the facts with file:line, no recommendation, to explore/propose-recon.md. Use when /bdk:propose names AC to check before its decision round, or when asked whether a condition of a proposal holds in the code.'
 argument-hint: "<change-name> <AC ids>"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Read Grep Glob Write Agent
 ---

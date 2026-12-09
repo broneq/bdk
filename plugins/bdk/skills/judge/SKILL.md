@@ -1,6 +1,6 @@
 ---
 name: judge
-description: 'Judges the findings of a BDK review round - checks each unleveled finding against the code and the rule or project instruction it cites, and sets its level (blocker, should-fix, nice-to-have, not-a-problem) by what the product does, with bdk findings level - then writes the round report with bdk findings report. Use when a review round or a user asks to judge, level, rate or triage the findings of a round, or to finish a review round.'
+description: 'Judges the findings of a BDK review round - checks each against the code and the rule it cites, sets its level by what the product does, and writes the round report. Use when a review round or a user asks to judge, level, rate or triage the findings of a round, or to finish a review round.'
 argument-hint: "[<round-dir>] [--workdir <path>] [--change <path>|none] [--intent <file>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git diff *) Bash(git show *) Bash(git -C *) Bash(cd *) Read Grep Glob
 ---

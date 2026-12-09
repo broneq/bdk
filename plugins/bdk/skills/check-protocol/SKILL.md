@@ -1,6 +1,6 @@
 ---
 name: check-protocol
-description: 'How a BDK agent runs a check point - bdk check prepare, each printed line as its own Bash call, bdk check record. Preloaded into bdk:implementer, bdk:conformer and bdk:lead; not for users. Use when a BDK block says to run a check.'
+description: 'How a BDK agent runs a check point with bdk check prepare and bdk check record. Preloaded into BDK agents; not for users. Use when a BDK block says to run a check.'
 user-invocable: false
 ---
 

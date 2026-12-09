@@ -1,6 +1,6 @@
 ---
 name: explore-project
-description: 'Maps how a project builds, tests, lints and runs - its rules and hooks, manifests, test and E2E suites with their wrappers and server setup, side effects, CI - each fact with file:line, into the run file .bdk/runs/setup/project-map.md, on the bdk:explorer agent. Any stack. Use when /bdk:setup needs the map, or when asked how a project runs its checks before configuring tooling.'
+description: 'Maps how a project builds, tests, lints and runs - rules, hooks, test and E2E suites with their wrappers, side effects, CI - each fact with file:line. Any stack. Use when /bdk:setup needs the map, or when asked how a project runs its checks before configuring tooling.'
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git ls-files *) Read Grep Glob Write Agent
 ---
 

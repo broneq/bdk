@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: 'Reviews GitHub pull requests with the BDK review blocks - starts one bdk:lead agent per pull request that reviews its head in its own worktree (a reviewer per group, an integration reviewer, a judge), renders one GitHub review each with inline comments and a verdict, shows them, and posts them with gh only after the user confirms. --verify re-checks the previous review: which blocker and should-fix findings the author fixed, resolving their threads, and reviews the commits added since it. Use when asked to review one or several pull requests (URLs or numbers, or "the PR of this branch"), or to verify, re-review or re-check a pull request after the author answered a review.'
+description: 'Reviews GitHub pull requests with the BDK review blocks and posts one review each with inline comments and a verdict after the user confirms; --verify re-checks a previous review and the commits since. Use when asked to review one or several pull requests (URLs or numbers, or "the PR of this branch"), or to verify, re-review or re-check a pull request after the author answered a review.'
 argument-hint: "[<pr-url> | <number>]... [--verify]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(gh pr view *) Bash(gh repo view *) Bash(gh api *) Bash(git rev-parse *) Bash(git diff *) Read Write Glob Grep Agent SendMessage ToolSearch AskUserQuestion
 ---

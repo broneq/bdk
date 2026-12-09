@@ -1,6 +1,6 @@
 ---
 name: auto-review
-description: 'Runs the review stage of a Change - review rounds in a bdk:lead (group reviews, checks, E2E, integration, judge), triage of the findings, fix parts and a fix pass through the execute lead, then a next round on the fix scope only - until a round leaves nothing to fix or the round budget is spent, and writes review/result.md. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean, or when /bdk:run reaches the review stage.'
+description: 'Runs the review stage of a Change - review rounds (group reviews, checks, E2E, integration, judge), triage, a fix pass, then a next round on the fixes - until nothing is left to fix or the round budget is spent. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean, or when /bdk:run reaches the review stage.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git rev-parse *) Read Write Glob Grep Skill Agent SendMessage ToolSearch AskUserQuestion
 ---
