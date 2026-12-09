@@ -20,7 +20,7 @@ JS
 chmod +x bin/upload.js
 
 p=.bdk/runs/add-csv-export/issue.md
-awk '{ print } /and a header row\.$/ { print "- After the export, the file is uploaded to the accounting folder of the team share with the `node bin/upload.js` CLI of the project." }' "$p" > "$p.new"
+awk '{ print } /and a header row\.$/ { print "- After the export, the file is uploaded to the `accounting` folder of the team share with the `node bin/upload.js` CLI of the project." }' "$p" > "$p.new"
 mv "$p.new" "$p"
 git add .
 git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: upload cli"
