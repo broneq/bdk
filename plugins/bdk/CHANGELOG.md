@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.0.0](https://github.com/broneq/bdk/compare/bdk--v3.1.0...bdk--v4.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **design:** /bdk:design-draft is renamed /bdk:design-architecture.
+
+### Features
+
+* **design:** design asks by grilling, frontier after frontier in the conversation ([98f95e2](https://github.com/broneq/bdk/commit/98f95e2f5e4d4fb272dfdb6fcced37e37a4c30a2)), closes [#525](https://github.com/broneq/bdk/issues/525)
+* **design:** design the user experience before the architecture with design-ui ([9c45258](https://github.com/broneq/bdk/commit/9c45258f8e2abbc0ec18770c3a3de07a0a065799)), closes [#524](https://github.com/broneq/bdk/issues/524)
+* **design:** map a Change with parallel explorers and index every explore file ([9100334](https://github.com/broneq/bdk/commit/9100334265af0bccfd17ce75de45fc009057ffb3))
+* **design:** the designer asks an explorer for a follow-up, answered in explore/ ([9d85cf3](https://github.com/broneq/bdk/commit/9d85cf35478650c59ddb5af7597685b3fc406c27)), closes [#523](https://github.com/broneq/bdk/issues/523)
+* **design:** weigh non-functional needs and give BDK-DP-8 the design stage ([913f5c7](https://github.com/broneq/bdk/commit/913f5c7459bc25b363882243015666c372af6c53)), closes [#522](https://github.com/broneq/bdk/issues/522)
+
 ## [3.1.0](https://github.com/broneq/bdk/compare/bdk--v3.0.0...bdk--v3.1.0) (2026-12-07)
 
 
