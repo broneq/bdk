@@ -20,7 +20,7 @@ Command groups:
   hooks        Hook commands of the bdk plugin (SessionStart, PreToolUse)
   plan         Check the plan parts of a Change
   rules        The rules a role reads for its stage and files
-  run          State of an autopilot run
+  run          State of a Change from its run files
   tracker      Read and write the change's issue on GitHub with few calls
 
 Flags:
@@ -847,10 +847,10 @@ Exit codes:
 ```text
 Usage: bdk run <verb> [arguments] [flags]
 
-State of an autopilot run
+State of a Change from its run files
 
 Commands:
-  status  Render the run of this checkout (.bdk/runs/run.json, run.<worktree>.json in a linked worktree), the parts of the current Change and the open stage of each Change
+  status  Render the open stage of a Change, its stale reports and gates and its parts, derived from its run directory
   inputs  Print the input block (each input file of a Change with its hash) a verifier report or a gate file records
 
 Flags:
@@ -864,15 +864,17 @@ Run bdk run <verb> --help for the arguments and flags of a command.
 ### `bdk run status` {#run-status}
 
 ```text
-Usage: bdk run status [flags]
+Usage: bdk run status [<change>] [flags]
 
-Render the run of this checkout (.bdk/runs/run.json, run.<worktree>.json in a linked worktree), the parts of the current Change and the open stage of each Change
+Render the open stage of a Change, its stale reports and gates and its parts, derived from its run directory
+
+Arguments:
+  <change>  The Change, a directory of .bdk/runs/; without it, the only one holding an issue.md
 
 Flags:
-  --change <value>  Read this Change of .bdk/runs/ alone, without a run file: its open stage, stale files and parts
-  --help, -h        Show help
-  --version         Print the bdk version
-  --json            Print the result as one JSON document
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
 
 Exit codes:
   0  success

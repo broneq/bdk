@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Shared fixture: tally-reviewed.sh plus a second reviewed Change of the same queue. The branch
-# `add-count`, made from `main`, holds conforming code for the Change `add-count` (issue 2, its
-# local copy in .bdk/runs/add-count/ with the scenarios Count of added amounts, Empty ledger,
-# Help) and a review round without blockers. Issues 1 (add-total) and 2 (add-count) are in the
-# offline gh stand-in's store, and .bdk/runs/run.json queues both Changes on the base `main`,
-# `current` add-total. `add-total` is checked out. See ../README.md, "Shared fixtures".
+# Shared fixture: tally-reviewed.sh plus a second reviewed Change. The branch `add-count`, made
+# from `main`, holds conforming code for the Change `add-count` (issue 2, its local copy in
+# .bdk/runs/add-count/ with the scenarios Count of added amounts, Empty ledger, Help) and a review
+# round without blockers. Issues 1 (add-total) and 2 (add-count) are in the offline gh stand-in's
+# store; both run directories sit side by side in .bdk/runs/. `add-total` is checked out. See
+# ../README.md, "Shared fixtures".
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -144,16 +144,3 @@ No blockers. 0 findings.
 MD
 
 git checkout --quiet add-total
-
-cat > .bdk/runs/run.json <<'JSON'
-{
-  "version": 1,
-  "mode": "non-interactive",
-  "base": "main",
-  "queue": [
-    { "change": "add-total", "issue": 1 },
-    { "change": "add-count", "issue": 2 }
-  ],
-  "current": "add-total"
-}
-JSON

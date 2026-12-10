@@ -5,7 +5,7 @@ import { hashText } from "../domain/inputs.ts";
 import { runGroup } from "../index.ts";
 import { statusResult } from "../schema/status.ts";
 import type { StatusResult } from "../schema/status.ts";
-import { fakeGit, memoryFiles, ROOT } from "./files.ts";
+import { memoryFiles, ROOT } from "./files.ts";
 
 // A light design (ADR-0032, `docs/bdk/concepts/run-state.md`): `design/light.md` says
 // `design: light`, so the Change goes from its scenarios to the plan without a design report, and
@@ -41,24 +41,21 @@ const gated: Tree = {
   [`${DIR}/design/gate.md`]: `---\ngate: approved\nby: user\nreport: plan/verify-1.md\nscope_log: none\n${input(PLAN_INPUT)}---\n`,
 };
 
-async function changeOf(tree: Tree): Promise<StatusResult["changes"][number]> {
+async function changeOf(tree: Tree): Promise<StatusResult> {
   let [stdout, stderr] = ["", ""];
   const code = await run({
-    argv: ["run", "status", "--change", C, "--json"],
+    argv: ["run", "status", C, "--json"],
     version: "0.0.0",
     nodeVersion: "24.0.0",
-    groups: [runGroup({ files: memoryFiles(tree), cwd: ROOT, git: fakeGit() })],
+    groups: [runGroup({ files: memoryFiles(tree), cwd: ROOT })],
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   });
   expect({ code, stderr }).toEqual({ code: 0, stderr: "" });
-  const [change] = statusResult.parse(JSON.parse(stdout)).changes;
-  if (change === undefined) throw new Error("no change");
-  return change;
+  return statusResult.parse(JSON.parse(stdout));
 }
 
-const where = (change: StatusResult["changes"][number]): string =>
-  `${change.stage}: ${change.reason}`;
+const where = (change: StatusResult): string => `${change.stage}: ${change.reason}`;
 
 describe("bdk run status: a light design", () => {
   it("is at design until the scenarios are written", async () => {
@@ -115,7 +112,7 @@ describe("bdk run status: a light design", () => {
   it("refuses a light.md with another key", async () => {
     let stdout = "";
     const code = await run({
-      argv: ["run", "status", "--change", C, "--json"],
+      argv: ["run", "status", C, "--json"],
       version: "0.0.0",
       nodeVersion: "24.0.0",
       groups: [
@@ -125,7 +122,6 @@ describe("bdk run status: a light design", () => {
             [`${DIR}/design/light.md`]: "---\ndesign: light\nby: user\nsize: small\n---\n",
           }),
           cwd: ROOT,
-          git: fakeGit(),
         }),
       ],
       stdout: (text) => (stdout += text),

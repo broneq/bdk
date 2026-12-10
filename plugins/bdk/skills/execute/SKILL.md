@@ -1,6 +1,6 @@
 ---
 name: execute
-description: 'Runs the execute stage of a Change - one bdk:lead agent builds every part of the verified plan test-first, wave by wave, a commit per part - and passes its result or a blocker on. Use when a whole Change or its whole plan should be built, when asked to "execute", "build" or "implement" a Change or its plan, or when /bdk:run reaches the execute stage. Not for one part: implement-part builds a single part.'
+description: 'Runs the execute stage of a Change - one bdk:lead agent builds every part of the verified plan test-first, wave by wave, a commit per part - and passes its result or a blocker on. Use when a whole Change or its whole plan should be built, when asked to "execute", "build" or "implement" a Change or its plan. Not for one part: implement-part builds a single part.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git rev-parse *) Read Glob Grep Agent SendMessage ToolSearch AskUserQuestion
 ---
@@ -19,10 +19,9 @@ You start the execute lead and pass its result on; the lead does the stage. You 
 
 When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: start nothing and reply with that line.
 
-- **Change**: the first argument. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
+- **Change**: the first argument. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
 - **Plan**: `.bdk/runs/<change>/plan/parts/` must hold at least one part file (Glob `.bdk/runs/<change>/plan/parts/*.md`); otherwise stop and name `/bdk:plan <change>` as the stage to run first.
 - **One part**: this stage takes no part id; it builds every part. When a second argument names a part (`01`), or you were asked to build one part, start nothing: list the part files of the plan, and when the part is among them, reply that `/bdk:execute` builds the whole plan, name `/bdk:implement-part <change> <part-id>` as the command that builds and checks that one part (uncommitted, on `bdk:implementer`), and `/bdk:execute <change>` for the whole plan; when it is not, name the parts you found. Stop.
-- **Queue**: when `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json` exits 0 and its queue (the run of this checkout) holds the Change, read the Change's entry. Stage `execute`: go on. Any earlier stage: stop, naming the stage, its reason and its command (`/bdk:<stage> <change>`). A later stage: reply that the parts are built and name that stage's command.
 - **Run directory**: `.bdk/runs/<change>` under the path `git rev-parse --show-toplevel` prints, as an absolute path.
 
 Done when you hold the Change and the absolute run directory, or stopped.

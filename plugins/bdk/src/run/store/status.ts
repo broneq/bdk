@@ -1,6 +1,6 @@
-// The files `bdk run status` reads (`docs/bdk/concepts/run-state.md`): the schemas of the run file,
-// `state.json` and the frontmatter of the gate files and verifier reports, and the snapshot of
-// each queued Change's run directory. Read only.
+// The files `bdk run status` reads (`docs/bdk/concepts/run-state.md`): the schemas of
+// `state.json` and the frontmatter of the gate files and verifier reports, and the snapshot of a
+// Change's run directory. Read only.
 
 import { join } from "node:path";
 import { z } from "zod";
@@ -10,44 +10,14 @@ import { readFrontmatter } from "../../shared/frontmatter/index.ts";
 import type { Entry, Files } from "../../shared/fs/index.ts";
 import { staleBy } from "../domain/inputs.ts";
 import type { Input, InputKind } from "../domain/inputs.ts";
-import { mergeParts, MODES, PART_STATUSES, sections, UNTIL_STAGES } from "../domain/status.ts";
-import type {
-  ChangeSnapshot,
-  Gate,
-  Mode,
-  Part,
-  Report,
-  Round,
-  UntilStage,
-  Wave,
-} from "../domain/status.ts";
+import { mergeParts, PART_STATUSES, sections } from "../domain/status.ts";
+import type { ChangeSnapshot, Gate, Part, Report, Round, Wave } from "../domain/status.ts";
 import { currentInput, inputSchema, RUNS_DIR } from "./inputs.ts";
 
 export { RUNS_DIR };
 
 /** A name is joined into paths: lower case, no dots, no separators. */
 const changeName = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "must match ^[a-z0-9][a-z0-9-]*$");
-
-const runFile = z
-  .object({
-    version: z.literal(1),
-    mode: z.enum(MODES),
-    queue: z
-      .array(z.object({ change: changeName, issue: z.number().int().positive().optional() }))
-      .min(1),
-    current: changeName,
-    until: z.enum(UNTIL_STAGES).optional(),
-  })
-  .superRefine((run, ctx) => {
-    const seen = new Set<string>();
-    run.queue.forEach(({ change }, i) => {
-      if (seen.has(change))
-        ctx.addIssue({ code: "custom", path: ["queue", i, "change"], message: "named twice" });
-      seen.add(change);
-    });
-    if (!seen.has(run.current))
-      ctx.addIssue({ code: "custom", path: ["current"], message: "names no queue entry" });
-  });
 
 const stateFile = z.object({
   version: z.literal(1),
@@ -105,23 +75,6 @@ function light(files: Files, cwd: string, change: string): boolean {
   const name = join(RUNS_DIR, change, "design", "light.md");
   const text = files.readText(join(cwd, name));
   return text !== undefined && parseFrontmatter(lightFile, name, text).design === "light";
-}
-
-export interface QueueEntry {
-  readonly change: string;
-  readonly issue: number | null;
-}
-
-export interface RunSnapshot {
-  /** The run file, relative to the project root; null when one Change is read alone. */
-  readonly file: string | null;
-  /** Null when one Change is read alone, without a run file. */
-  readonly mode: Mode | null;
-  readonly current: string;
-  /** The stage `/bdk:run --until` stops each Change after; null without one. */
-  readonly until: UntilStage | null;
-  readonly queue: readonly QueueEntry[];
-  readonly changes: ReadonlyMap<string, ChangeFiles>;
 }
 
 function invalid(file: string, why: string): CliError {
@@ -301,43 +254,13 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
   };
 }
 
-/** Reads the run file `runName` (relative to `cwd`) and every queued Change's files; undefined when it is missing. */
-export function readRun(files: Files, cwd: string, runName: string): RunSnapshot | undefined {
-  const text = files.readText(join(cwd, runName));
-  if (text === undefined) return undefined;
-  const run = parse(runFile, runName, text);
-  const changes = new Map(run.queue.map(({ change }) => [change, changeFiles(files, cwd, change)]));
-  return {
-    file: runName,
-    mode: run.mode,
-    current: run.current,
-    until: run.until ?? null,
-    queue: run.queue.map(({ change, issue }) => ({ change, issue: issue ?? null })),
-    changes,
-  };
-}
-
-/** The `current` of the run file `runName`, when it exists and names one; nothing else is checked. */
-export function currentOf(files: Files, cwd: string, runName: string): string | undefined {
-  const text = files.readText(join(cwd, runName));
-  if (text === undefined) return undefined;
-  try {
-    const value: unknown = JSON.parse(text);
-    const current =
-      typeof value === "object" && value !== null && "current" in value ? value.current : undefined;
-    return typeof current === "string" ? current : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /** Checks a Change name given on the command line; it is joined into paths. */
 function checkChangeName(change: string): string {
   const result = changeName.safeParse(change);
   if (result.success) return result.data;
   throw new CliError(
     "usage/invalid-argument",
-    `--change ${change}: a Change name must match ^[a-z0-9][a-z0-9-]*$`,
+    `${change}: a Change name must match ^[a-z0-9][a-z0-9-]*$`,
     "Name the directory of the Change under .bdk/runs/.",
   );
 }
@@ -353,15 +276,32 @@ export function existingChange(files: Files, cwd: string, change: string): strin
   );
 }
 
-/** Reads one Change's files alone, without a run file: the stages run by hand read their state. */
-export function readChange(files: Files, cwd: string, change: string): RunSnapshot {
-  const name = existingChange(files, cwd, change);
-  return {
-    file: null,
-    mode: null,
-    current: name,
-    until: null,
-    queue: [{ change: name, issue: null }],
-    changes: new Map([[name, changeFiles(files, cwd, name)]]),
-  };
+/** The files of one Change whose run directory exists. */
+export function readChange(files: Files, cwd: string, change: string): ChangeFiles {
+  return changeFiles(files, cwd, existingChange(files, cwd, change));
+}
+
+/**
+ * The Change a call without one names: the only directory under `.bdk/runs/` holding an
+ * `issue.md`, a pull request review (`pr-<N>/`) and the manual review (`manual/`) aside.
+ */
+export function onlyChange(files: Files, cwd: string): string {
+  const found = (files.list(join(cwd, RUNS_DIR)) ?? [])
+    .filter((entry) => entry.dir && entry.name !== "manual" && !/^pr-\d+$/.test(entry.name))
+    .filter((entry) => changeName.safeParse(entry.name).success)
+    .filter((entry) => files.readText(join(cwd, RUNS_DIR, entry.name, "issue.md")) !== undefined)
+    .map((entry) => entry.name);
+  const [only] = found;
+  if (only !== undefined && found.length === 1) return only;
+  if (only === undefined)
+    throw new CliError(
+      "env/no-change",
+      `no Change: no directory under ${RUNS_DIR}/ holds an issue.md`,
+      "Start a Change with /bdk:propose.",
+    );
+  throw new CliError(
+    "usage/missing-argument",
+    `name the Change: ${RUNS_DIR}/ holds ${found.join(", ")}`,
+    "Run bdk run status <change>.",
+  );
 }

@@ -25,7 +25,7 @@ Done when you are `bdk:implementer`, or the agent has answered.
 
 ## 1. Find the wave
 
-- Change: the first argument when two positional arguments are given. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
+- Change: the first argument when two positional arguments are given. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
 - Wave: the positional number `<n>`. Base: `--base <commit>`, the Change branch's commit before the wave's first part ran (`waves.<n>.base` in the lead's `state.json`). Without either, stop and name what is missing.
 - Parts directory: `--parts <dir>` when given (the execute lead passes the fix parts of a review round), else `.bdk/runs/<change>/plan/parts/`.
 - Run directory: `--run-dir <path>` when given, else `.bdk/runs/<change>/`. Run `mkdir -p <run-dir>/execute`.

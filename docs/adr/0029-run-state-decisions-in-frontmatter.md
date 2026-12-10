@@ -6,7 +6,6 @@ enforced-by:
   - plugins/bdk/src/run/tests/status.test.ts
   - plugins/bdk/tests/run-templates.test.ts
 measured-by:
-  - plugins/bdk/evals/run-resume
   - plugins/bdk/evals/close-reviewed-change
   - plugins/bdk/evals/close-conformance-fail
 ---

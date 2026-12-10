@@ -1,4 +1,4 @@
-// `bdk run status [--change <change>]`: the run of this checkout's run file, or one Change alone.
+// `bdk run status [<change>]`: the open stage of one Change, from its run files.
 
 import type { Command } from "../../shared/cli/index.ts";
 import { renderStatus } from "../render/status.ts";
@@ -9,16 +9,16 @@ export function statusCommand(deps: RunDeps): Command {
   return {
     verb: "status",
     summary:
-      "Render the run of this checkout (.bdk/runs/run.json, run.<worktree>.json in a linked worktree), the parts of the current Change and the open stage of each Change",
-    flags: {
-      change: {
-        type: "string",
+      "Render the open stage of a Change, its stale reports and gates and its parts, derived from its run directory",
+    arguments: [
+      {
+        name: "change",
         description:
-          "Read this Change of .bdk/runs/ alone, without a run file: its open stage, stale files and parts",
+          "The Change, a directory of .bdk/runs/; without it, the only one holding an issue.md",
       },
-    },
-    run({ flags }) {
-      const result = status(deps, typeof flags.change === "string" ? flags.change : undefined);
+    ],
+    run({ args }) {
+      const result = status(deps, typeof args.change === "string" ? args.change : undefined);
       return { data: result, text: renderStatus(result) };
     },
   };

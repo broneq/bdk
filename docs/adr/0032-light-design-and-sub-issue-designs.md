@@ -8,7 +8,6 @@ enforced-by:
 measured-by:
   - plugins/bdk/evals/scenarios-draft-light
   - plugins/bdk/evals/propose-light
-  - plugins/bdk/evals/run-light-design
   - plugins/bdk/evals/design-revisions
   - plugins/bdk/evals/design-split-sub-design
 ---

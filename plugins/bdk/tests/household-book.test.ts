@@ -9,7 +9,6 @@ import { planGroup } from "../src/plan/index.ts";
 import { checkResult } from "../src/plan/schema/check.ts";
 import type { CheckResult } from "../src/plan/schema/check.ts";
 import { runGroup } from "../src/run/index.ts";
-import { git as sharedGit } from "../src/shared/git/index.ts";
 import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 
@@ -192,26 +191,23 @@ describe("household-book-planned.sh: ready to execute", () => {
   });
 });
 
-describe("household-book-queued.sh: ready for an unattended plan-to-PR run", () => {
-  it("puts add-household-book at execute in the run's queue", async () => {
+describe("household-book-queued.sh: ready for execute, review and close", () => {
+  it("puts add-household-book at execute", async () => {
     let stdout = "";
     const code = await run({
-      argv: ["run", "status", "--json"],
+      argv: ["run", "status", "add-household-book", "--json"],
       version: "0.0.0",
       nodeVersion: process.versions.node,
-      groups: [runGroup({ files, cwd: queued, git: (cwd, args) => sharedGit(cwd, args) })],
+      groups: [runGroup({ files, cwd: queued })],
       stdout: (text) => (stdout += text),
       stderr: () => undefined,
     });
     expect(code).toBe(0);
-    const status = JSON.parse(stdout) as {
-      mode: string;
-      changes: { change: string; stage: string }[];
-    };
-    expect(status.mode).toBe("non-interactive");
-    expect(status.changes.map(({ change, stage }) => ({ change, stage }))).toEqual([
-      { change: "add-household-book", stage: "execute" },
-    ]);
+    const status = JSON.parse(stdout) as { change: string; stage: string };
+    expect({ change: status.change, stage: status.stage }).toEqual({
+      change: "add-household-book",
+      stage: "execute",
+    });
   });
 
   it("keeps the planned commit, a clean tree and main pushed to origin", () => {
@@ -268,7 +264,7 @@ describe("household-book-uncorrected.sh: queued as run 1 of the B1 measurement f
     expect(git(uncorrected, "rev-parse", "origin/main")).toBe(
       git(uncorrected, "rev-parse", "main"),
     );
-    expect(existsSync(join(uncorrected, ".bdk/runs/run.json"))).toBe(true);
+    expect(existsSync(join(uncorrected, ".bdk/runs/run.json"))).toBe(false);
     expect(existsSync(join(uncorrected, ".bdk/settings.local.yaml"))).toBe(true);
   });
 });

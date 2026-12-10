@@ -1,14 +1,8 @@
 ---
-status: accepted
+status: superseded by ADR-0036
 date: 2026-10-29
 decision-makers: broneq
 enforced-by: none
-measured-by:
-  - plugins/bdk/evals/run-two-prs
-  - plugins/bdk/evals/run-resume
-  - plugins/bdk/evals/run-waiting-blocker
-  - plugins/bdk/evals/run-queue-from-issues
-  - plugins/bdk/evals/run-needs-user
 ---
 
 # ADR-0018: `/bdk:run` adds no autonomy - it never answers for the user, and a stage that does not reach its end stops the whole queue

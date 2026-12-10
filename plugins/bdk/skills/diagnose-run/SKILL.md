@@ -1,6 +1,6 @@
 ---
 name: diagnose-run
-description: 'Analyses how a finished BDK run went - stages, agents, time, tokens, cost, retries and waste - from its run files and session transcripts, and writes a cited diagnostics report. Use when the user asks why a run was slow or expensive, what a run cost, what went wrong in a run, or wants a diagnostics report or post-mortem of a Change, a session or /bdk:run.'
+description: 'Analyses how a finished BDK run went - stages, agents, time, tokens, cost, retries and waste - from its run files and session transcripts, and writes a cited diagnostics report. Use when the user asks why a run was slow or expensive, what a run cost, what went wrong in a run, or wants a diagnostics report or post-mortem of a Change or a session.'
 argument-hint: "[<change> | <session-id>] [--transcripts <dir>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Grep Glob Write Agent
 ---
@@ -23,7 +23,7 @@ Done when you are `bdk:analyst`, or the agent has answered.
 
 ## 1. Find the run
 
-The Change is the first argument when `.bdk/runs/<it>/` exists. A first argument that is a session id (a UUID) names one session; pass it as `--session <id>` below, and its Change is the one the command's sessions name under `.bdk/runs/`, if any. Without an argument, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only Change directory under `.bdk/runs/`; with several and no way to choose, name them and stop without writing.
+The Change is the first argument when `.bdk/runs/<it>/` exists. A first argument that is a session id (a UUID) names one session; pass it as `--session <id>` below, and its Change is the one the command's sessions name under `.bdk/runs/`, if any. Without an argument, take the only Change directory under `.bdk/runs/`; with several and no way to choose, name them and stop without writing.
 
 Done when you know the Change (or the session) and its run directory `.bdk/runs/<change>/`.
 

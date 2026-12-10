@@ -2,27 +2,17 @@
 
 import { z } from "zod";
 
-import { MODES, PART_STATUSES, STAGES, STEPS, UNTIL_STAGES } from "../domain/status.ts";
+import { PART_STATUSES, STAGES, STEPS } from "../domain/status.ts";
 
 export const statusResult = z.object({
-  /** The run file of this checkout, relative to the project root; null for --change. */
-  file: z.string().nullable(),
-  mode: z.enum(MODES).nullable(),
-  current: z.string(),
-  until: z.enum(UNTIL_STAGES).nullable(),
-  changes: z.array(
-    z.object({
-      change: z.string(),
-      issue: z.number().int().positive().nullable(),
-      current: z.boolean(),
-      stage: z.enum(STAGES),
-      step: z.enum(STEPS).nullable(),
-      row: z.number().int().min(1).max(9).nullable(),
-      round: z.number().int().positive().nullable(),
-      reason: z.string(),
-      stale: z.array(z.object({ file: z.string(), why: z.string() })),
-    }),
-  ),
+  /** The Change, a directory of `.bdk/runs/`. */
+  change: z.string(),
+  stage: z.enum(STAGES),
+  step: z.enum(STEPS).nullable(),
+  row: z.number().int().min(1).max(9).nullable(),
+  round: z.number().int().positive().nullable(),
+  reason: z.string(),
+  stale: z.array(z.object({ file: z.string(), why: z.string() })),
   parts: z.array(
     z.object({
       id: z.string(),

@@ -15,10 +15,10 @@ Restart Claude Code, then:
 
 ```text
 /bdk:setup
-/bdk:run "users can export the order list as CSV"
+/bdk:propose "users can export the order list as CSV"
 ```
 
-`/bdk:setup` configures the project once. `/bdk:run` takes the intent through every stage to a pull request, and stops where it needs your decision: the design gate and each review triage, by default. The rest of this Guide explains each step; new words are in the [glossary](/bdk/concepts/glossary).
+`/bdk:setup` configures the project once. `/bdk:propose` opens a Change from the intent; each stage ends by naming the next command (`/bdk:design`, `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close`), and you start it when you are happy with what the stage produced. The rest of this Guide explains each step; new words are in the [glossary](/bdk/concepts/glossary).
 
 ## The other plugins
 
@@ -37,7 +37,7 @@ flowchart TB
   C --> PR(["pull request"])
 ```
 
-Each box is a command you can run yourself, one at a time, or let `/bdk:run` run them all. The [workflow page](./workflow.md) walks through one change; [Concepts](/bdk/concepts/workflow) explains what happens inside each stage.
+Each box is a command you run yourself, one at a time: running the next one is your approval of the one before. The [workflow page](./workflow.md) walks through one change; [Concepts](/bdk/concepts/workflow) explains what happens inside each stage.
 
 ## What makes it different
 

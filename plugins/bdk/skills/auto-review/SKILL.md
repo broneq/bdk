@@ -1,6 +1,6 @@
 ---
 name: auto-review
-description: 'Runs the review stage of a Change - review rounds (group reviews, checks, E2E, integration, judge), triage, a fix pass, then a next round on the fixes - until nothing is left to fix or the round budget is spent. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean, or when /bdk:run reaches the review stage.'
+description: 'Runs the review stage of a Change - review rounds (group reviews, checks, E2E, integration, judge), triage, a fix pass, then a next round on the fixes - until nothing is left to fix or the round budget is spent. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git rev-parse *) Read Write Glob Grep Skill Agent SendMessage ToolSearch AskUserQuestion
 ---
@@ -19,8 +19,7 @@ Review a built Change in rounds until no finding is left to fix. Each round and 
 
 When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: start nothing and reply with that line.
 
-- **Change**: the argument. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
-- **Queue**: when `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json` exits 0 and its queue (the run of this checkout) holds the Change, read the Change's entry. Stage `auto-review`: go on. An earlier stage: stop, naming the stage, its reason and its command (`/bdk:<stage> <change>`). `close` or `done`: reply that the review is done and name `/bdk:close <change>`.
+- **Change**: the argument. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
 - **Run directory**: `.bdk/runs/<change>` under the path `git rev-parse --show-toplevel` prints, as an absolute path.
 - **Settings**: `policy.budgets.review-rounds` (default 3), `policy.gates.review`, `execution.lead` (`background` by default) and `models.lead.model` and `models.lead.effort` when set.
 

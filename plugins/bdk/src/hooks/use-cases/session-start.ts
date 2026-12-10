@@ -13,7 +13,7 @@ const INVALID = "BDK configuration invalid: run bdk config check";
 const PROCESS = [
   "Work with behaviour to specify runs as a Change, specified in its tracker issue, through the BDK stages: " +
     "/bdk:propose, /bdk:design, /bdk:plan, /bdk:execute, /bdk:auto-review, /bdk:close.",
-  "/bdk:run carries an intent or a list of issues through every stage to a pull request; " +
+  "You start each stage; a stage ends naming the next command. " +
     "/bdk:debug fixes a reported bug that needs diagnosis; /bdk:pr-review reviews a pull request.",
   "A stage that stopped resumes from its files in .bdk/runs/: " +
     "run the same command again to continue it.",

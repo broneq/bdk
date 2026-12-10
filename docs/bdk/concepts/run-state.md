@@ -8,29 +8,19 @@ Notation in the diagrams: see the [glossary](./glossary.md#notation-in-the-diagr
 
 BDK keeps no memory between commands: everything a later step needs is a file. That buys four things:
 
-- **Resume.** A stage starts at its first missing file, so a break, a crash, a closed laptop or a stop for your decision costs nothing: run the same command again. `/bdk:run` resumes a whole queue the same way.
+- **Resume.** A stage starts at its first missing file, so a break, a crash, a closed laptop or a stop for your decision costs nothing: run the same command again.
 - **Hand-off.** Each agent starts on a fresh context and gets its input from files the previous one wrote: the explorer's map feeds the design, the implementer's report feeds the conformer, the findings log feeds the judge and triage. Nothing depends on a conversation that is gone.
 - **One writer per file.** Every file has one writer (the findings log has many, but each only appends), so parallel agents never overwrite each other, and the state of a Change is never the guess of one agent.
-- **A record of why.** Verifier reports, gate files, the findings log and the results keep what was checked, what was decided and by whom (you, or a setting); `/bdk:run`'s final report and the pull request body are built from them.
+- **A record of why.** Verifier reports, gate files, the findings log and the results keep what was checked, what was decided and by whom (you, or a setting); the pull request body is built from them.
 
 The spec of a Change is its issue in the tracker ([tracker specs](./tracker-specs.md)); `issue.md` is the run's local copy of its body. Everything under `.bdk/runs/` is git-ignored, local to your checkout: nothing of the spec is committed, and the pull request carries the code.
 
-A stage called without a Change name takes the `current` Change of the checkout's run file, else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`; with none or several, it names what it found and stops.
-
-## One queue per checkout
-
-`/bdk:run` keeps its queue in the **run file** of the checkout it runs in: `.bdk/runs/run.json` in the main worktree, `.bdk/runs/run.<worktree>.json` in a linked git worktree, `<worktree>` the worktree's name in git (the last part of `git rev-parse --git-dir`). Worktrees that share `.bdk/runs/` (a symlink to the main checkout's) each run their own queue: a `/bdk:run` in one never refuses, waits for or overwrites the queue of another, and `bdk run status` shows the queue of the checkout it runs in, with the run file's path ([ADR-0035](../../adr/0035-one-run-file-per-checkout.md)).
-
-- **One writer per file.** Each checkout writes only its own run file, so no lock is needed.
-- **One queue per Change.** A Change has one run directory and one branch, so `/bdk:run` refuses to queue a Change that another checkout's run file holds and has not finished.
-- **Before this.** A `run.json` started in a linked worktree before each checkout had its own run file is the main worktree's now. `bdk run status` in that worktree finds no run and says so: its hint names the rename to `run.<worktree>.json` when `run.json`'s current Change is the branch checked out there.
+A stage called without a Change name takes the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`; with none or several, it names what it found and stops. You start each stage yourself; there is no queue and no run file ([ADR-0036](../../adr/0036-stages-are-started-by-the-user.md)). Worktrees that share `.bdk/runs/` (a symlink to the main checkout's) never collide: each Change has its own run directory and its own branch.
 
 ## Where files live
 
 ```text
 .bdk/runs/                            git-ignored run state
-  run.json                            /bdk:run of the main worktree (only writer)
-  run.<worktree>.json                 /bdk:run of a linked worktree (only writer)
   <change>/                           R
     state.json                        execute lead (only writer)
     issue.md                          bdk tracker; propose writes ## Proposal,
@@ -92,13 +82,12 @@ A stage called without a Change name takes the `current` Change of the checkout'
 
 | File | Written by | Read later by | Why it exists | If you delete it |
 |---|---|---|---|---|
-| `run.json`, `run.<worktree>.json` (the run file) | `/bdk:run` of that checkout only | `/bdk:run` to continue the queue, `bdk run status`, `/bdk:execute`, `/bdk:auto-review` and `/bdk:close` to check the queued stage | the queue, its current Change, and the stop point `until` of a `/bdk:run --until` call | `/bdk:run` without arguments asks what to run; the stages skip their queue check |
 | `state.json` | the execute lead only | the lead on a restart, `bdk run status` | each part's status (`pending`, `done`, `blocked`) and attempts, and each started wave's base commit and wave check status | every part counts as pending again, so the next `/bdk:execute` builds the done parts again too |
 | `setup/project-map.md` | `/bdk:explore-project` | `/bdk:setup` | how the project builds, tests and runs: rules, hooks, wrappers, suite setup, side effects, CI | rewritten by the next `/bdk:setup` run |
 | `source/issue.md` | `/bdk:propose`, once | `/bdk:recon`, `/bdk:design-architecture`, every verifier (`/bdk:verify-design`, `/bdk:verify-plan`, `/bdk:review-integration`, `/bdk:spec-conformance`) | the issue or intent word for word: the reference the `### Acceptance` of `issue.md` is checked against | the verifiers check against `### Acceptance` and `scope-log.md` alone |
 | `issue.md` | `bdk tracker fetch` or `bdk tracker create`; then `/bdk:propose` (`## Proposal`), `/bdk:design-ui` (`## User experience`), `/bdk:design-architecture` (`## Acceptance scenarios`, `## Key decisions`), a fix part that corrects a scenario | every stage after propose, `bdk run status` (which sections exist), `bdk tracker sync` (the body it writes back) | the spec of the Change: the issue body the run works from and edits in place ([tracker specs](./tracker-specs.md)) | `bdk run status` puts the Change back to propose; `bdk tracker fetch` brings back the body the tracker holds, without the edits not synced yet |
 | `issue.json`, `issue.remote.md` | `bdk tracker` only | `bdk tracker sync` and `bdk tracker split`, `/bdk:close` (the issue number) | what the tracker held at the last read or write, the base a write is compared against, and the tracker's body on a conflict ([tracker specs](./tracker-specs.md#the-local-copy)) | the next `bdk tracker sync` stops with `env/no-local-copy`: fetch the issue again |
-| `scope-log.md` | `/bdk:propose`, `/bdk:design-architecture` (append only) | the drafters, every verifier, the design gate, `/bdk:run`, `/bdk:close` (the `Scope changes` part of the PR body) | every change of scope with its stage, AC, before and after, why, options and who decided; an AC changes only through an entry `By: user`, and an open `By: needs-user` entry stops the Change for you | a changed AC has no record, so every verifier reports it as dropped |
+| `scope-log.md` | `/bdk:propose`, `/bdk:design-architecture` (append only) | the drafters, every verifier, the design gate, `/bdk:close` (the `Scope changes` part of the PR body) | every change of scope with its stage, AC, before and after, why, options and who decided; an AC changes only through an entry `By: user`, and an open `By: needs-user` entry stops the Change for you | a changed AC has no record, so every verifier reports it as dropped |
 | `explore/propose-recon.md` | `bdk:explorer` (`/bdk:recon`, in propose) | propose's decision round, `/bdk:explore`, `/bdk:design-architecture` | whether each conditional or unclear AC holds in the code, with `file:line`, no recommendation | the decision round has no facts; recon runs again with the next `/bdk:propose` |
 | `explore/design-code.md` | `/bdk:explore` | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | the code map the design is grounded in, with front matter (question, summary, stage, files) | not regenerated once `issue.md` holds `## Key decisions`; what the designer needs beyond it comes as a follow-up file |
 | `explore/followup-NN.md` | `/bdk:explore` (a follow-up: the designer ends with `Needs explore: <question>`, `/bdk:design` sends it to the explorer) | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | the answer to one question the map left out, with `file:line`, and front matter (question, summary, stage, files); a key decision that rests on it names it | asked again by the next design run that needs the fact |
@@ -111,9 +100,9 @@ A stage called without a Change name takes the `current` Change of the checkout'
 | `design/intent.html` | `bdk:designer` (`/bdk:design-architecture` in intent page mode) | you, at the design gate | every change of the intent and the AC since propose on one page: struck intent, the AC before and after, a card per change, the flow before and after; its `bdk-scope-log` meta names the last log entry it shows | written again at the next gate |
 | `design/verify-N.md`, `plan/verify-N.md` | `bdk:verifier` (a new number per pass) | `bdk run status` (the last one's `verdict`, and whether its `input` is current), the drafter (`verdict: fail` puts it in fix mode), `/bdk:plan` (needs the last design report to pass) | the check's verdict with evidence; their count is the `policy.budgets.verifier` budget | the previous report becomes the last one |
 | `design/light.md` | `/bdk:propose`, when you (or `decide-and-record`) chose a light design; `/bdk:design` rewrites it `design: full` when `/bdk:scenarios-draft` finds a decision open, and writes it `design: full` with `parent: <change>` for a sub-issue that gets a design of its own at its parent's split | `bdk run status` (the order of the stages), `/bdk:design`, `/bdk:plan`, `/bdk:verify-plan`, and with `parent` `/bdk:design-architecture`, `/bdk:verify-design` and `/bdk:plan-draft` | that the Change needs no design loop, and who chose it; for a sub-issue, the parent whose key decisions bind its design | the full design runs |
-| `design/gate.md` | `/bdk:design` only, on approval, after the tracker sync (for a `light` sub-issue, at the parent's split, naming `parent: <change>`) | `/bdk:design` (nothing left to run), `bdk run status` (the design is done only when it, or `debug/gate.md` of a bug fix, exists with `gate: approved`), `/bdk:run`, `/bdk:plan` and the plan blocks (`parent` names the issue whose key decisions bind a sub-issue) | the record of who approved which verified design, and with `scope_log` the last scope change approved with it | the gate is asked again |
+| `design/gate.md` | `/bdk:design` only, on approval, after the tracker sync (for a `light` sub-issue, at the parent's split, naming `parent: <change>`) | `/bdk:design` (nothing left to run), `bdk run status` (the design is done only when it, or `debug/gate.md` of a bug fix, exists with `gate: approved`), `/bdk:plan` and the plan blocks (`parent` names the issue whose key decisions bind a sub-issue) | the record of who approved which verified design, and with `scope_log` the last scope change approved with it | the gate is asked again |
 | `design/gate-comment.md`, `debug/gate-comment.md` | `/bdk:design`, `/bdk:debug`, on approval | `bdk tracker sync` (the gate summary comment on the issue) | what the gate approved, for the issue's audit trail | nothing reads it again |
-| `design/split.json` and `design/sub-<key>.md` per sub-issue | `bdk:designer` (`/bdk:design-architecture`), when it proposes a split | `/bdk:verify-design`, the design gate, `bdk tracker split` on approval, `bdk run status` (once the gate approves: done, split into sub-issues), `/bdk:plan` (names the sub-issues instead), `/bdk:run` (queues them) | the sub-issues of a change too large for one pull request, with their blockers ([sub-issues](./tracker-specs.md#sub-issues)) | `bdk run status` puts the Change back to plan |
+| `design/split.json` and `design/sub-<key>.md` per sub-issue | `bdk:designer` (`/bdk:design-architecture`), when it proposes a split | `/bdk:verify-design`, the design gate, `bdk tracker split` on approval, `bdk run status` (once the gate approves: done, split into sub-issues), `/bdk:plan` (names the sub-issues instead) | the sub-issues of a change too large for one pull request, with their blockers ([sub-issues](./tracker-specs.md#sub-issues)) | `bdk run status` puts the Change back to plan |
 | `plan/parts/NN.md` | `/bdk:plan-draft` (`/bdk:diagnose-bug` writes `01`) | `bdk plan check`, `/bdk:verify-plan`, the execute lead, `bdk run status` | the work in parts, one agent each ([how a plan is cut](./stages.md#how-a-plan-is-cut)) | `bdk run status` puts the Change back to plan |
 | `execute/part-NN.md` | `bdk:implementer` | the lead, `/bdk:conform-part`, the implementer's retry | what was built, the checks, a blocker with its evidence | the conformer refuses the part; a retry starts without the hint |
 | `execute/conform-NN.md` | `bdk:conformer` | the lead (commits only on `PASS`), the implementer's retry | the gate before a part's commit | the part is conformed again |
@@ -129,10 +118,10 @@ A stage called without a Change name takes the `current` Change of the checkout'
 | `review/result.md` | `/bdk:auto-review` only | `/bdk:close` (the review's decisions taken without the user, and deferred findings, in the PR), `/bdk:debug` | the review's outcome | the pull request body and the final report lose the review's decisions, and the body its deferred findings |
 | `close/spec-conformance.md` | `bdk:verifier` (replaced per pass) | `bdk run status`, `/bdk:close` | the check that the issue's spec matches the product before the pull request | the check runs again |
 | `close/pr-body.md`, `close/comment.md` | `/bdk:close` | `gh pr create`, `bdk tracker sync` (the closing comment on the issue) | the pull request body and the issue's closing summary | written again by the next `/bdk:close` |
-| `close/pr.md` | `/bdk:close`, last | `bdk run status` (the Change is done), `/bdk:run` (done; a blocker merged) | the pull request's URL, base and branch | the Change is not done; `/bdk:close` finds the open PR again |
+| `close/pr.md` | `/bdk:close`, last | `bdk run status` (the Change is done) | the pull request's URL, base and branch | the Change is not done; `/bdk:close` finds the open PR again |
 | `diagnostics.md` | `bdk:analyst` (replaced per run of `/bdk:diagnose-run`) | you | where the run's time and cost went, and its waste, each cited | nothing reads it; run `/bdk:diagnose-run` again |
 
-Once a Change's pull request is merged and no `/bdk:run` queue still holds it, nothing reads its directory any more: keep it as the record of why, or delete it.
+Once a Change's pull request is merged, nothing reads its directory any more: keep it as the record of why, or delete it.
 
 ## How a report reads
 
@@ -191,11 +180,11 @@ A stage checks only the contract of its input, never which path made it, so you 
 - **Stale.** `bdk run status` hashes the same files again. A file whose input no longer matches (a file changed, gone or new) is stale and counts as missing; its `stale` list names it with the first difference (`design/verify-2.md (issue.md changed)`).
 - **Cascade.** A stale file makes every file after it stale: the design report, then the gate, then the plan report; for a light design the plan report, then the gate after it. A changed `issue.md` puts a planned Change back to design verification; a changed part only back to plan verification.
 - **Nothing is deleted.** Running the stage again writes a new, current file: `/bdk:design` and `/bdk:plan` run their verifier first on a stale report, and their drafter only when it fails. The gate is asked again after a new passing design report.
-- **After a committed part.** When a design or plan file is stale and `state.json` holds a `done` part, the stage is the one of the stale file with the step `stale-after-execute`: revert the branch or start a new Change, since BDK does not plan again on top of built parts. `/bdk:run`, `/bdk:design` and `/bdk:plan` stop on it.
+- **After a committed part.** When a design or plan file is stale and `state.json` holds a `done` part, the stage is the one of the stale file with the step `stale-after-execute`: revert the branch or start a new Change, since BDK does not plan again on top of built parts. `/bdk:design` and `/bdk:plan` stop on it.
 - **During the review.** Once a review round exists, a fix part may correct a scenario in `issue.md`, and the round's spec check judges it; from then on nothing before the review is checked for staleness.
 - **Files without an input.** A report or gate written before input hashes, or by hand without `input`, counts as current, as it did before.
 
-`bdk run status --change <change>` reads one Change alone, without a run file, so `/bdk:design` and `/bdk:plan` run by hand see the same stale files `/bdk:run` does.
+`bdk run status <change>` reads one Change: its stage, its stale files and its parts. Without an argument it takes the only Change under `.bdk/runs/`, as the stages do.
 
 An implementer report has `## Acceptance tests` (each scenario, its test, red seen, green seen), `## Changed files`, `## Checks`, `## Decisions taken without the user`, and with `Status: blocker` a `## Blocker` (kind, evidence, proposal). A conformer report has `## Fixed`, `## Left` and `## Checks`.
 
@@ -229,7 +218,7 @@ flowchart TB
   PV -->|"FAIL: Must address"| PD
 ```
 
-Cylinders are files, boxes are the blocks that write or read them. `bdk run status` reads the last `verify-N.md` of both loops and `gate.md`; `/bdk:run` reads `gate.md`. On approval the gate writes `gate-comment.md`, writes the issue back to the tracker with `bdk tracker sync`, creates the sub-issues of an approved split, and writes `gate.md` last, so a failed sync leaves the design unapproved. Each sub-issue gets its own run directory `.bdk/runs/<change>-<key>/`, fetched, with an approved `design/gate.md` naming `parent: <change>`, so it starts at the plan. `source/issue.md` and `scope-log.md` are also read by `/bdk:verify-plan`, `/bdk:review-integration` and `/bdk:spec-conformance`, which check every AC against them. `design/intent.html` is written only when the log holds a change after propose.
+Cylinders are files, boxes are the blocks that write or read them. `bdk run status` reads the last `verify-N.md` of both loops and `gate.md`. On approval the gate writes `gate-comment.md`, writes the issue back to the tracker with `bdk tracker sync`, creates the sub-issues of an approved split, and writes `gate.md` last, so a failed sync leaves the design unapproved. Each sub-issue gets its own run directory `.bdk/runs/<change>-<key>/`, fetched, with an approved `design/gate.md` naming `parent: <change>`, so it starts at the plan. `source/issue.md` and `scope-log.md` are also read by `/bdk:verify-plan`, `/bdk:review-integration` and `/bdk:spec-conformance`, which check every AC against them. `design/intent.html` is written only when the log holds a change after propose.
 
 ## Execute
 
@@ -283,7 +272,7 @@ flowchart TB
 
 `/bdk:plan-fixes` writes `round-N/fixes/parts/NN.md` and `fixes/index.md`; the execute lead builds those parts (`fixes/state.json`, `fixes/result.md`), and `bdk git groups` of round N+1 groups the review by the same fix parts.
 
-`/bdk:auto-review` sums up every round in `R/review/result.md`; `/bdk:close` copies its decisions taken without the user into the pull request body, where `/bdk:run`'s final report reads them, and its `## Deferred` findings into the body's `Deferred` part.
+`/bdk:auto-review` sums up every round in `R/review/result.md`; `/bdk:close` copies its decisions taken without the user into the pull request body, and its `## Deferred` findings into the body's `Deferred` part.
 
 ## Close
 
@@ -310,7 +299,7 @@ sequenceDiagram
 
 ## How `bdk run status` derives the stage
 
-`/bdk:run`, `/bdk:execute`, `/bdk:auto-review` and `/bdk:close` read the stage of a queued Change from `bdk run status`, and `/bdk:design` and `/bdk:plan` its stale files from `bdk run status --change`. The rows are checked in order and the first match wins (`src/run/domain/status.ts`). A light design (`design/light.md` says `design: light`) takes another order before its gate: design until `issue.md` holds its scenarios and key decisions, then the plan rows, then design again for the one gate, which records the plan's input; after the gate the rows below apply. A [stale](#input-hashes-and-stale-files) report or gate counts as missing; before the rows, a stale file with a committed part gives the step `stale-after-execute`.
+`bdk run status <change>` tells you, or a stage, where a Change stands; `/bdk:design` and `/bdk:plan` read its stale files from it. The rows are checked in order and the first match wins (`src/run/domain/status.ts`). A light design (`design/light.md` says `design: light`) takes another order before its gate: design until `issue.md` holds its scenarios and key decisions, then the plan rows, then design again for the one gate, which records the plan's input; after the gate the rows below apply. A [stale](#input-hashes-and-stale-files) report or gate counts as missing; before the rows, a stale file with a committed part gives the step `stale-after-execute`.
 
 ```mermaid
 flowchart TB
@@ -336,12 +325,11 @@ flowchart TB
 
 | Situation | What to do |
 |---|---|
-| A stage stopped for your decision, or after a break | Run the same command again (`/bdk:design <change>`, `/bdk:execute <change>`, ...) or `/bdk:run`: it starts at the first missing file. |
+| A stage stopped for your decision, or after a break | Run the same command again (`/bdk:design <change>`, `/bdk:execute <change>`, ...): it starts at the first missing file. `bdk run status <change>` names the stage to run. |
 | A part is blocked | Read `## Blockers` in `execute/result.md` and the part's `execute/part-NN.md`. Fix the cause (a plan defect: `/bdk:plan <change>`; a missing tool: install it), then run `/bdk:execute <change>`: each part gets a fresh attempt budget per run. |
-| You changed `issue.md` by hand or with another tool after it was verified or approved | Run `/bdk:design <change>` (or `/bdk:run`): the report and gate are stale, so the verifier checks the edit, and the gate asks again. A plan part you edited: `/bdk:plan <change>` verifies it again. |
-| `bdk run status` names `stale-after-execute` | The design or plan changed after a part was committed. Revert the branch to its base and run `/bdk:run` again, or keep the branch and start a new Change for the edit. |
+| You changed `issue.md` by hand or with another tool after it was verified or approved | Run `/bdk:design <change>`: the report and gate are stale, so the verifier checks the edit, and the gate asks again. A plan part you edited: `/bdk:plan <change>` verifies it again. |
+| `bdk run status` names `stale-after-execute` | The design or plan changed after a part was committed. Revert the branch to its base and run the stage `bdk run status` names, or keep the branch and start a new Change for the edit. |
 | You want a review round again from scratch | Delete `review/round-N/review.md` of the last round, or the whole round directory, and run `/bdk:auto-review <change>`. |
-| `/bdk:run` was given a new queue while one is unfinished | It refuses and shows the queue: finish it with `/bdk:run`, or delete the run file `bdk run status` names to drop it. A queue in another worktree never blocks this one. |
 | A part blocked in the main checkout left uncommitted files | Leave them: the next `/bdk:execute` continues the part from them, as long as every changed path is one of that part's `files`. |
 
 Approve a gate by running its command, not by writing `gate.md` yourself: the file records an approval, it does not grant one.

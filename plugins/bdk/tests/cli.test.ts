@@ -127,20 +127,11 @@ describe("bin/bdk", () => {
     expect(code).toBe(0);
   });
 
-  it("renders a run from the project files", () => {
+  it("renders a Change from the project files", () => {
     const write = (path: string, text: string): void => {
       mkdirSync(join(elsewhere, path, ".."), { recursive: true });
       writeFileSync(join(elsewhere, path), text);
     };
-    write(
-      ".bdk/runs/run.json",
-      JSON.stringify({
-        version: 1,
-        mode: "interactive",
-        queue: [{ change: "v3-1-demo", issue: 1 }],
-        current: "v3-1-demo",
-      }),
-    );
     write(
       ".bdk/runs/v3-1-demo/issue.md",
       "## Proposal\n\n## Acceptance scenarios\n\nNone.\n\n## Key decisions\n",
@@ -150,23 +141,13 @@ describe("bin/bdk", () => {
     rmSync(join(elsewhere, ".bdk"), { recursive: true });
     expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
     expect(JSON.parse(stdout)).toEqual({
-      file: ".bdk/runs/run.json",
-      mode: "interactive",
-      current: "v3-1-demo",
-      until: null,
-      changes: [
-        {
-          change: "v3-1-demo",
-          issue: 1,
-          current: true,
-          stage: "design",
-          step: null,
-          row: 2,
-          round: null,
-          reason: "design/verify-1.md does not pass",
-          stale: [],
-        },
-      ],
+      change: "v3-1-demo",
+      stage: "design",
+      step: null,
+      row: 2,
+      round: null,
+      reason: "design/verify-1.md does not pass",
+      stale: [],
       parts: [],
       warnings: [],
     });

@@ -6,12 +6,11 @@ import { runGroup } from "../index.ts";
 import { inputsResult } from "../schema/inputs.ts";
 import { statusResult } from "../schema/status.ts";
 import type { StatusResult } from "../schema/status.ts";
-import { fakeGit, memoryFiles, ROOT } from "./files.ts";
+import { memoryFiles, ROOT } from "./files.ts";
 
 // Input hashes and stale files (ADR-0031, `docs/bdk/concepts/run-state.md`, "Input hashes"): a
 // verifier report or gate file whose recorded input no longer matches the run files counts as
-// missing, and so does every file after it; `bdk run inputs` prints the input to record, and
-// `bdk run status --change` reads one Change without `run.json`.
+// missing, and so does every file after it; `bdk run inputs` prints the input to record.
 
 type Tree = Record<string, string>;
 
@@ -50,18 +49,6 @@ function planned(issue = ISSUE): Tree {
   };
 }
 
-function withRun(tree: Tree): Tree {
-  return {
-    ".bdk/runs/run.json": JSON.stringify({
-      version: 1,
-      mode: "interactive",
-      queue: [{ change: C, issue: 7 }],
-      current: C,
-    }),
-    ...tree,
-  };
-}
-
 /** `tree` without the run files whose run-directory-relative path `gone` matches. */
 function without(tree: Tree, gone: RegExp): Tree {
   return Object.fromEntries(
@@ -85,19 +72,17 @@ async function bdk(
     argv,
     version: "0.0.0",
     nodeVersion: "24.0.0",
-    groups: [runGroup({ files: memoryFiles(tree), cwd: ROOT, git: fakeGit() })],
+    groups: [runGroup({ files: memoryFiles(tree), cwd: ROOT })],
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   });
   return { code, stdout, stderr };
 }
 
-async function changeOf(tree: Tree): Promise<StatusResult["changes"][number]> {
-  const { code, stdout, stderr } = await bdk(withRun(tree), ["run", "status", "--json"]);
+async function changeOf(tree: Tree): Promise<StatusResult> {
+  const { code, stdout, stderr } = await bdk(tree, ["run", "status", "--json"]);
   expect({ code, stderr }).toEqual({ code: 0, stderr: "" });
-  const [change] = statusResult.parse(JSON.parse(stdout)).changes;
-  if (change === undefined) throw new Error("no change");
-  return change;
+  return statusResult.parse(JSON.parse(stdout));
 }
 
 describe("staleBy", () => {
@@ -250,10 +235,10 @@ describe("bdk run status: stale by input hash", () => {
 
   it("rejects an input hash that is not 16 hex digits", async () => {
     const { code, stdout } = await bdk(
-      withRun({
+      {
         ...planned(),
         [`${DIR}/plan/verify-1.md`]: "---\nverdict: pass\ninput:\n  issue.md: abc\n---\n",
-      }),
+      },
       ["run", "status", "--json"],
     );
     expect(code).toBe(3);
@@ -301,29 +286,27 @@ describe("manual steps in any order reach the stage of the default path", () => 
   });
 });
 
-describe("bdk run status --change", () => {
-  it("reads one Change without run.json", async () => {
-    const { code, stdout } = await bdk(planned(EDITED), ["run", "status", "--change", C, "--json"]);
+describe("bdk run status <change>", () => {
+  it("reads the Change it names", async () => {
+    const { code, stdout } = await bdk(planned(EDITED), ["run", "status", C, "--json"]);
     expect(code).toBe(0);
-    const result = statusResult.parse(JSON.parse(stdout));
-    expect(result).toMatchObject({ mode: null, current: C, warnings: [] });
-    expect(result.changes).toEqual([
-      expect.objectContaining({ change: C, issue: null, current: true, stage: "design" }),
-    ]);
+    expect(statusResult.parse(JSON.parse(stdout))).toMatchObject({
+      change: C,
+      stage: "design",
+      warnings: [],
+    });
   });
 
   it("prints the stale files in the text form", async () => {
-    const { code, stdout } = await bdk(planned(EDITED), ["run", "status", "--change", C]);
+    const { code, stdout } = await bdk(planned(EDITED), ["run", "status", C]);
     expect(code).toBe(0);
     expect(stdout).toBe(
       [
-        `change: ${C}, read alone without a run file`,
-        "changes:",
-        `* ${C}  design (row 2): design/verify-1.md is stale: issue.md changed`,
-        "    stale: design/verify-1.md (issue.md changed)",
-        "    stale: design/gate.md (issue.md changed)",
-        "    stale: plan/verify-1.md (issue.md changed)",
-        `parts of ${C}:`,
+        `change ${C}: design (row 2): design/verify-1.md is stale: issue.md changed`,
+        "  stale: design/verify-1.md (issue.md changed)",
+        "  stale: design/gate.md (issue.md changed)",
+        "  stale: plan/verify-1.md (issue.md changed)",
+        "parts:",
         "  01  pending  attempts 0",
         "  02  pending  attempts 0",
         "",
@@ -332,10 +315,8 @@ describe("bdk run status --change", () => {
   });
 
   it("usage/invalid-argument for an unsafe name, env/no-change for a missing directory", async () => {
-    expect(await bdk({}, ["run", "status", "--change", "../x", "--json"])).toMatchObject({
-      code: 2,
-    });
-    const missing = await bdk({}, ["run", "status", "--change", C, "--json"]);
+    expect(await bdk({}, ["run", "status", "../x", "--json"])).toMatchObject({ code: 2 });
+    const missing = await bdk({}, ["run", "status", C, "--json"]);
     expect(missing.code).toBe(3);
     expect(JSON.parse(missing.stdout)).toMatchObject({ error: { code: "env/no-change" } });
   });

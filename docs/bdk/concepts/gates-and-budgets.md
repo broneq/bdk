@@ -12,9 +12,9 @@ Two kinds of settings decide how autonomous a run is. **Gates and questions** ar
 
 The design gate shows the intent page `R/design/intent.html` whenever the scope log holds a change after propose that no earlier gate approved, under `manual` and `auto` alike: a changed scope is always put to you before the plan. Without such a change, `manual` asks as before and `auto` approves. The gate file's `scope_log: SL-n` names the last entry approved with the design. When the design proposes to split a change too large for one pull request into sub-issues, the gate asks that too; `auto` takes the recommended answer and records it ([sub-issues](./tracker-specs.md#sub-issues)).
 
-An acceptance criterion changes only through a scope-log entry `By: user`. Under `decide-and-record`, `/bdk:propose` and `/bdk:design-architecture` leave such a question open as `By: needs-user`; `/bdk:design` stops on it, and `/bdk:run` marks the Change `needs-user` in its run file, commits what its design left in the tree and goes on with the next Change. `/bdk:design <change>` in a session that can ask answers it, and the next `/bdk:run` continues the Change.
+An acceptance criterion changes only through a scope-log entry `By: user`. Under `decide-and-record`, `/bdk:propose` and `/bdk:design-architecture` leave such a question open as `By: needs-user`; `/bdk:design` stops on it, and `/bdk:design <change>` in a session that can ask answers it.
 
-With everything on `auto` and `decide-and-record`, `/bdk:run` goes from an intent to pull requests without asking, except for an acceptance criterion it would change. Every decision it took is recorded (`### Decided without the user` in the proposal, `Decided without the user:` in the key decisions, `by: policy.gates.design auto` in the gate file, `## Decisions taken without the user` in `review/result.md`). Each pull request body lists the decisions of its Change, the review's included, and every entry of the scope log under `Scope changes`; the final report repeats them.
+With everything on `auto` and `decide-and-record`, each stage runs to its end without asking, except for an acceptance criterion it would change; you still start each stage. Every decision a stage took is recorded (`### Decided without the user` in the proposal, `Decided without the user:` in the key decisions, `by: policy.gates.design auto` in the gate file, `## Decisions taken without the user` in `review/result.md`). Each pull request body lists the decisions of its Change, the review's included, and every entry of the scope log under `Scope changes`.
 
 ## Budgets
 
@@ -30,7 +30,7 @@ A part that the plan made too large never gets an attempt: `bdk plan check` hold
 
 ## What a stop looks like
 
-A stage that stops writes why in its result file and names the command that continues: `/bdk:execute <change>` after you fixed the cause of a blocked part, `/bdk:design <change>` after a spent verifier budget, and so on. `/bdk:run` stops the whole queue at that Change and continues from it when you run `/bdk:run` again. Nothing is lost: every stage resumes from its files ([run state](./run-state.md)).
+A stage that stops writes why in its result file and names the command that continues: `/bdk:execute <change>` after you fixed the cause of a blocked part, `/bdk:design <change>` after a spent verifier budget, and so on. Nothing is lost: every stage resumes from its files ([run state](./run-state.md)).
 
 ## Sources
 

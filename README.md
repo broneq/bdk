@@ -19,10 +19,10 @@ Restart Claude Code, then:
 
 ```text
 /bdk:setup
-/bdk:run "users can export the order list as CSV"
+/bdk:propose "users can export the order list as CSV"
 ```
 
-`/bdk:setup` configures the project once. `/bdk:run` takes the intent through every stage to a pull request and stops where it needs your decision: the design gate and each review triage, by default. Each stage is also a command of its own: `/bdk:propose`, `/bdk:design`, `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close`.
+`/bdk:setup` configures the project once. `/bdk:propose` opens a Change from the intent. Each stage is a command of its own, `/bdk:propose`, `/bdk:design`, `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close`, and each ends by naming the next one: you read what it produced and start the next stage yourself.
 
 ## The plugins
 

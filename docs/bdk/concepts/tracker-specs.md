@@ -130,7 +130,7 @@ Closing a sub-issue with `bdk tracker sync --state closed` closes the parent in 
 The designer (`/bdk:design-architecture`) writes the split file as `.bdk/runs/<change>/design/split.json` when it proposes a split; when you approve it at the gate, `/bdk:design` runs the command and gives each sub-issue its own Change, the run directory `.bdk/runs/<change>-<key>/` with the sub-issue fetched. The designer marks each piece `light` or `full` by the rule of a light design, and you approve that with the split:
 
 - A `light` sub-issue gets a `design/gate.md` naming the parent (`parent: <change>`): its scenarios were approved with the parent's design, so its stages start at the plan and read the parent's key decisions.
-- A `full` sub-issue gets a `design/light.md` saying `design: full` and naming the parent, and no gate: it starts at design, as a module of a large refactor designed on its own. Its designer and verifier read the parent's key decisions as binding: the verifier fails a decision that contradicts one, and a departure from one is a scope change you approve. `/bdk:run` queues those Changes after the parent, in the order of their `blocked-by`, and counts the parent as done.
+- A `full` sub-issue gets a `design/light.md` saying `design: full` and naming the parent, and no gate: it starts at design, as a module of a large refactor designed on its own. Its designer and verifier read the parent's key decisions as binding: the verifier fails a decision that contradicts one, and a departure from one is a scope change you approve. You start those Changes after the parent, in the order of their `blocked-by`; `bdk run status` counts the parent as done.
 
 ## Errors
 

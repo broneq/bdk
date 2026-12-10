@@ -4,7 +4,7 @@ import { run } from "../../shared/cli/index.ts";
 import { runGroup } from "../index.ts";
 import { statusResult } from "../schema/status.ts";
 import type { StatusResult } from "../schema/status.ts";
-import { fakeGit, memoryFiles, ROOT } from "./files.ts";
+import { memoryFiles, ROOT } from "./files.ts";
 
 // `bdk run status` through the frame, on in-memory project trees (`docs/bdk/concepts/run-state.md`):
 // every row of the resume table from real file names, the state file schemas, and both output
@@ -13,18 +13,6 @@ import { fakeGit, memoryFiles, ROOT } from "./files.ts";
 type Tree = Record<string, string>;
 
 const RUN = ".bdk/runs";
-
-function runJson(changes: readonly string[], current = changes[0], extra = {}): Tree {
-  return {
-    [`${RUN}/run.json`]: JSON.stringify({
-      version: 1,
-      mode: "non-interactive",
-      queue: changes.map((change, i) => ({ change, issue: 10 + i })),
-      current,
-      ...extra,
-    }),
-  };
-}
 
 const ISSUE =
   "## Proposal\n\nWhy.\n\n## Acceptance scenarios\n\n### S\n- WHEN a\n- THEN b\n\n## Key decisions\n\n### D1: x\n";
@@ -65,7 +53,7 @@ function finished(change: string): Tree {
 
 /** `finished(change)` without the given files, plus the given overrides. */
 function tree(change: string, without: readonly string[], add: Tree = {}): Tree {
-  const files = { ...runJson([change]), ...finished(change), ...add };
+  const files = { ...finished(change), ...add };
   return Object.fromEntries(
     Object.entries(files).filter(([path]) => !without.some((gone) => path.includes(gone))),
   );
@@ -73,14 +61,14 @@ function tree(change: string, without: readonly string[], add: Tree = {}): Tree 
 
 async function bdk(
   files: Tree,
-  argv: readonly string[] = ["run", "status", "--json"],
+  argv: readonly string[] = ["run", "status", "v3-12-foo", "--json"],
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   let [stdout, stderr] = ["", ""];
   const code = await run({
     argv,
     version: "0.0.0",
     nodeVersion: "24.0.0",
-    groups: [runGroup({ files: memoryFiles(files), cwd: ROOT, git: fakeGit() })],
+    groups: [runGroup({ files: memoryFiles(files), cwd: ROOT })],
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   });
@@ -93,19 +81,12 @@ async function status(files: Tree): Promise<StatusResult> {
   return statusResult.parse(JSON.parse(stdout));
 }
 
-async function stageOf(files: Tree): Promise<StatusResult["changes"][number]> {
-  const result = await status(files);
-  const [first] = result.changes;
-  if (first === undefined) throw new Error("no change");
-  return first;
-}
-
 const C = "v3-12-foo";
 const DIR = `${RUN}/${C}`;
 
 describe("bdk run status: the resume table from files", () => {
   it("row 1: no issue.md", async () => {
-    expect(await stageOf(tree(C, ["issue.md"]))).toMatchObject({
+    expect(await status(tree(C, ["issue.md"]))).toMatchObject({
       stage: "propose",
       row: 1,
       reason: "no issue.md",
@@ -114,13 +95,13 @@ describe("bdk run status: the resume table from files", () => {
 
   it("row 1: issue.md without its proposal", async () => {
     expect(
-      await stageOf(tree(C, ["gate.md"], { [`${DIR}/issue.md`]: "Original body of the issue.\n" })),
+      await status(tree(C, ["gate.md"], { [`${DIR}/issue.md`]: "Original body of the issue.\n" })),
     ).toMatchObject({ stage: "propose", row: 1, reason: "issue.md has no ## Proposal" });
   });
 
   it("row 2: issue.md without its key decisions", async () => {
     expect(
-      await stageOf(
+      await status(
         tree(C, ["gate.md"], { [`${DIR}/issue.md`]: ISSUE.replace("## Key decisions", "Notes") }),
       ),
     ).toMatchObject({ stage: "design", row: 2, reason: "issue.md has no ## Key decisions" });
@@ -128,12 +109,12 @@ describe("bdk run status: the resume table from files", () => {
 
   it("row 2: the last design report fails", async () => {
     expect(
-      await stageOf(tree(C, ["gate.md"], { [`${DIR}/design/verify-10.md`]: FAIL })),
+      await status(tree(C, ["gate.md"], { [`${DIR}/design/verify-10.md`]: FAIL })),
     ).toMatchObject({ stage: "design", row: 2, reason: "design/verify-10.md does not pass" });
   });
 
   it("row 2: a passing design without a gate file", async () => {
-    expect(await stageOf(tree(C, ["gate.md"]))).toMatchObject({
+    expect(await status(tree(C, ["gate.md"]))).toMatchObject({
       stage: "design",
       row: 2,
       reason: "no gate file approves the design",
@@ -142,7 +123,7 @@ describe("bdk run status: the resume table from files", () => {
 
   it("row 2 passes on the fix gate of a bug fix", async () => {
     expect(
-      await stageOf(
+      await status(
         tree(C, ["design/"], {
           [`${DIR}/debug/gate.md`]:
             "---\ngate: approved\nby: user\ndiagnosis: debug/diagnosis.md\n---\n",
@@ -153,7 +134,7 @@ describe("bdk run status: the resume table from files", () => {
 
   it("done: a Change split into sub-issues at its gate", async () => {
     expect(
-      await stageOf(
+      await status(
         tree(C, ["plan/", "state.json", "review/", "close/"], {
           [`${DIR}/design/split.json`]: '{"sub-issues":[]}',
         }),
@@ -163,7 +144,7 @@ describe("bdk run status: the resume table from files", () => {
 
   it("ignores report and round names with leading zeros", async () => {
     expect(
-      await stageOf(
+      await status(
         tree(C, [], {
           [`${DIR}/design/verify-03.md`]: FAIL,
           [`${DIR}/review/round-03/notes.md`]: "x",
@@ -173,11 +154,11 @@ describe("bdk run status: the resume table from files", () => {
   });
 
   it("row 3: no plan part", async () => {
-    expect(await stageOf(tree(C, ["plan/parts"]))).toMatchObject({ stage: "plan", row: 3 });
+    expect(await status(tree(C, ["plan/parts"]))).toMatchObject({ stage: "plan", row: 3 });
   });
 
   it("row 3: the last plan report fails", async () => {
-    expect(await stageOf(tree(C, [], { [`${DIR}/plan/verify-2.md`]: FAIL }))).toMatchObject({
+    expect(await status(tree(C, [], { [`${DIR}/plan/verify-2.md`]: FAIL }))).toMatchObject({
       stage: "plan",
       row: 3,
       reason: "plan/verify-2.md does not pass",
@@ -196,7 +177,7 @@ describe("bdk run status: the resume table from files", () => {
         }),
       }),
     );
-    expect(result.changes[0]).toMatchObject({
+    expect(result).toMatchObject({
       stage: "execute",
       row: 4,
       reason: "1 of 2 parts not done, 1 blocked",
@@ -223,7 +204,7 @@ describe("bdk run status: the resume table from files", () => {
         }),
       }),
     );
-    expect(result.changes[0]).toMatchObject({
+    expect(result).toMatchObject({
       stage: "execute",
       row: 4,
       reason: "wave 2 not done",
@@ -232,7 +213,7 @@ describe("bdk run status: the resume table from files", () => {
 
   it("row 4: no state.json means every part is pending", async () => {
     const result = await status(tree(C, ["state.json"]));
-    expect(result.changes[0]).toMatchObject({ stage: "execute", row: 4 });
+    expect(result).toMatchObject({ stage: "execute", row: 4 });
     expect(result.parts).toEqual([
       { id: "01", status: "pending", attempts: 0, reason: null },
       { id: "02", status: "pending", attempts: 0, reason: null },
@@ -240,7 +221,7 @@ describe("bdk run status: the resume table from files", () => {
   });
 
   it("row 5: no review round", async () => {
-    expect(await stageOf(tree(C, ["review/"]))).toMatchObject({
+    expect(await status(tree(C, ["review/"]))).toMatchObject({
       stage: "auto-review",
       step: "first-round",
       row: 5,
@@ -249,7 +230,7 @@ describe("bdk run status: the resume table from files", () => {
   });
 
   it("row 6: a round without review.md", async () => {
-    expect(await stageOf(tree(C, ["round-2/review.md"]))).toMatchObject({
+    expect(await status(tree(C, ["round-2/review.md"]))).toMatchObject({
       stage: "auto-review",
       step: "repeat-round",
       row: 6,
@@ -259,7 +240,7 @@ describe("bdk run status: the resume table from files", () => {
 
   it("row 7: a blocker without a decision in the last round", async () => {
     expect(
-      await stageOf(
+      await status(
         tree(C, [], {
           [`${DIR}/review/round-2/findings.jsonl`]: [
             JSON.stringify({ type: "finding", id: "f-000000000002", source: "r", summary: "x" }),
@@ -272,7 +253,7 @@ describe("bdk run status: the resume table from files", () => {
 
   it("row 8: a fix decision in the last round", async () => {
     expect(
-      await stageOf(
+      await status(
         tree(C, [], {
           [`${DIR}/review/round-2/findings.jsonl`]: [
             JSON.stringify({ type: "finding", id: "f-000000000002", source: "r", summary: "x" }),
@@ -285,7 +266,7 @@ describe("bdk run status: the resume table from files", () => {
   });
 
   it("row 9: no spec-conformance report", async () => {
-    expect(await stageOf(tree(C, ["spec-conformance.md"]))).toMatchObject({
+    expect(await status(tree(C, ["spec-conformance.md"]))).toMatchObject({
       stage: "close",
       step: "spec-conformance",
       row: 9,
@@ -293,7 +274,7 @@ describe("bdk run status: the resume table from files", () => {
   });
 
   it("row 9: no pull request", async () => {
-    expect(await stageOf(tree(C, ["close/pr.md"]))).toMatchObject({
+    expect(await status(tree(C, ["close/pr.md"]))).toMatchObject({
       stage: "close",
       step: "pr",
       row: 9,
@@ -301,12 +282,12 @@ describe("bdk run status: the resume table from files", () => {
   });
 
   it("done: with a PR", async () => {
-    expect(await stageOf(tree(C, []))).toMatchObject({ stage: "done", row: null, step: null });
+    expect(await status(tree(C, []))).toMatchObject({ stage: "done", row: null, step: null });
   });
 
   it("an earlier row wins: a pending part with review rounds is execute", async () => {
     expect(
-      await stageOf(
+      await status(
         tree(C, [], {
           [`${DIR}/state.json`]: JSON.stringify({
             version: 1,
@@ -321,24 +302,13 @@ describe("bdk run status: the resume table from files", () => {
   });
 });
 
-describe("bdk run status: a queue", () => {
-  const files = {
-    ...finished("v3-11-bar"),
-    ...tree(C, ["state.json"]),
-    ...runJson(["v3-11-bar", C, "v3-13-baz"], C),
-  };
+describe("bdk run status without a Change name", () => {
+  const files = { ...tree(C, ["state.json"]), [`${RUN}/pr-7/review/round-1/review.md`]: "report" };
 
-  it("derives every Change in queue order and marks the current one", async () => {
-    const result = await status(files);
-    expect(result.mode).toBe("non-interactive");
-    expect(result.current).toBe(C);
-    expect(
-      result.changes.map(({ change, issue, current, stage }) => [change, issue, current, stage]),
-    ).toEqual([
-      ["v3-11-bar", 10, false, "done"],
-      [C, 11, true, "execute"],
-      ["v3-13-baz", 12, false, "propose"],
-    ]);
+  it("reads the only Change holding an issue.md, a pull request review aside", async () => {
+    const { code, stdout, stderr } = await bdk(files, ["run", "status", "--json"]);
+    expect({ code, stderr }).toEqual({ code: 0, stderr: "" });
+    expect(statusResult.parse(JSON.parse(stdout))).toMatchObject({ change: C, stage: "execute" });
   });
 
   it("prints the text form", async () => {
@@ -346,12 +316,8 @@ describe("bdk run status: a queue", () => {
     expect({ code, stderr }).toEqual({ code: 0, stderr: "" });
     expect(stdout).toBe(
       [
-        `run .bdk/runs/run.json: non-interactive, current ${C} (2 of 3)`,
-        "changes:",
-        "  v3-11-bar #10  done: PR opened",
-        `* ${C} #11  execute (row 4): 2 of 2 parts not done`,
-        "  v3-13-baz #12  propose (row 1): no issue.md",
-        `parts of ${C}:`,
+        `change ${C}: execute (row 4): 2 of 2 parts not done`,
+        "parts:",
         "  01  pending  attempts 0",
         "  02  pending  attempts 0",
         "",
@@ -370,18 +336,41 @@ describe("bdk run status: a queue", () => {
       argv: ["run", "status"],
       version: "0.0.0",
       nodeVersion: "24.0.0",
-      groups: [runGroup({ files: memory, cwd: ROOT, git: fakeGit() })],
+      groups: [runGroup({ files: memory, cwd: ROOT })],
       stdout: () => undefined,
       stderr: () => undefined,
     });
     expect(memory.reads.every((path) => path.startsWith(`${ROOT}/`))).toBe(true);
+  });
+
+  it("env/no-change when no directory holds an issue.md", async () => {
+    const { code, stdout } = await bdk(
+      { [`${RUN}/manual/review/round-1/review.md`]: "report", [`${RUN}/v3-1-a/state.json`]: "{}" },
+      ["run", "status", "--json"],
+    );
+    expect(code).toBe(3);
+    expect(JSON.parse(stdout)).toEqual({
+      error: {
+        code: "env/no-change",
+        message: "no Change: no directory under .bdk/runs/ holds an issue.md",
+        hint: "Start a Change with /bdk:propose.",
+      },
+    });
+  });
+
+  it("usage/missing-argument naming the Changes when several hold an issue.md", async () => {
+    const { code, stderr } = await bdk({ ...files, ...finished("v3-11-bar") }, ["run", "status"]);
+    expect(code).toBe(2);
+    expect(stderr).toBe(
+      `bdk: name the Change: .bdk/runs/ holds v3-11-bar, ${C}\nhint: Run bdk run status <change>.\n`,
+    );
   });
 });
 
 describe("bdk run status: warnings", () => {
   it("lets the latest level win: a blocker lowered to should-fix is not open", async () => {
     expect(
-      await stageOf(
+      await status(
         tree(C, [], {
           [`${DIR}/review/round-2/findings.jsonl`]: [
             JSON.stringify({ type: "finding", id: "f-000000000002", source: "r", summary: "x" }),
@@ -403,7 +392,7 @@ describe("bdk run status: warnings", () => {
         }),
       }),
     );
-    expect(result.changes[0]?.stage).toBe("done");
+    expect(result.stage).toBe("done");
     expect(result.warnings).toEqual([
       `${DIR}/review/round-2/findings.jsonl line 1: no finding has the id f-000000000009, skipped`,
     ]);
@@ -418,7 +407,7 @@ describe("bdk run status: warnings", () => {
         ].join("\n"),
       }),
     );
-    expect(result.changes[0]?.stage).toBe("done");
+    expect(result.stage).toBe("done");
     expect(result.warnings).toEqual([
       `${DIR}/review/round-2/findings.jsonl line 2: not valid JSON, skipped`,
     ]);
@@ -439,38 +428,7 @@ describe("bdk run status: errors", () => {
     return { code, error: (JSON.parse(stdout) as { error: unknown }).error };
   }
 
-  it("env/no-run without run.json", async () => {
-    expect(await error({})).toEqual({
-      code: 3,
-      error: {
-        code: "env/no-run",
-        message: "no run: .bdk/runs/run.json is missing",
-        hint: "Start a run with /bdk:run.",
-      },
-    });
-  });
-
-  it("env/no-run in text mode", async () => {
-    expect(await bdk({}, ["run", "status"])).toEqual({
-      code: 3,
-      stdout: "",
-      stderr: "bdk: no run: .bdk/runs/run.json is missing\nhint: Start a run with /bdk:run.\n",
-    });
-  });
-
   it.each([
-    ["invalid JSON", { [`${RUN}/run.json`]: "{" }, /^\.bdk\/runs\/run\.json is not valid JSON: /],
-    [
-      "a current that names no entry",
-      runJson([C], "v3-99-x"),
-      /^\.bdk\/runs\/run\.json: current: /,
-    ],
-    ["an unsafe name", runJson(["../x"], "../x"), /^\.bdk\/runs\/run\.json: queue\.0\.change: /],
-    ["a capital in a name", runJson(["Foo"], "Foo"), /queue\.0\.change/],
-    ["a name twice", runJson([C, C]), /queue\.1\.change: named twice/],
-    ["an unknown mode", runJson([C], C, { mode: "auto" }), /run\.json: mode: /],
-    ["a wrong version", runJson([C], C, { version: 2 }), /run\.json: version: /],
-    ["an until past the last stage", runJson([C], C, { until: "close" }), /run\.json: until: /],
     [
       "an invalid part status",
       tree(C, [], {
@@ -550,37 +508,16 @@ describe("bdk run status: errors", () => {
   });
 
   it("reads no path built from an unsafe name", async () => {
-    const memory = memoryFiles(runJson(["../x"], "../x"));
-    await run({
-      argv: ["run", "status"],
+    const memory = memoryFiles({});
+    const code = await run({
+      argv: ["run", "status", "../x"],
       version: "0.0.0",
       nodeVersion: "24.0.0",
-      groups: [runGroup({ files: memory, cwd: ROOT, git: fakeGit() })],
+      groups: [runGroup({ files: memory, cwd: ROOT })],
       stdout: () => undefined,
       stderr: () => undefined,
     });
-    expect(memory.reads).toEqual([`${ROOT}/${RUN}/run.json`]);
-  });
-
-  it("ignores unknown keys", async () => {
-    expect((await status(runJson([C], C, { started: "today" }))).current).toBe(C);
-  });
-
-  it("an until in run.json is carried into the result and the text", async () => {
-    const files = { ...tree(C, ["state.json"]), ...runJson([C], C, { until: "design" }) };
-    expect((await status(files)).until).toBe("design");
-    expect((await status(tree(C, []))).until).toBeNull();
-    const { stdout } = await bdk(files, ["run", "status"]);
-    expect(stdout.split("\n")[0]).toBe(
-      `run .bdk/runs/run.json: non-interactive, current ${C} (1 of 1), until design`,
-    );
-  });
-
-  it("a Change stopped by until is derived from its files alone: a later run starts at the plan", async () => {
-    const files = {
-      ...tree(C, ["plan/", "state.json", "review/", "close/"]),
-      ...runJson([C], C, { until: "design" }),
-    };
-    expect((await status(files)).changes[0]).toMatchObject({ stage: "plan", row: 3 });
+    expect(code).toBe(2);
+    expect(memory.reads).toEqual([]);
   });
 });

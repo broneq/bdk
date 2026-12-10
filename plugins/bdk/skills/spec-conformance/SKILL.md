@@ -25,7 +25,7 @@ Done when you are `bdk:verifier`, or the agent has answered.
 
 ## 1. Find the Change, the base and the report
 
-- Change: the first argument. Without one, the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop. `R` is `.bdk/runs/<change>/`.
+- Change: the first argument. Without one, the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop. `R` is `.bdk/runs/<change>/`.
 - Base: `--base <ref>` when given; else the branch `git symbolic-ref --short refs/remotes/origin/HEAD` names; else `main`.
 - Round: `--round <round dir>` when given (a review round's lead passes it, `R/review/round-<N>`). It makes this a **round check**: the same check, run while the review loop can still fix what it finds, so close does not stop on it later. Its log is `<round dir>/findings.jsonl`.
 - Report: `<round dir>/spec-conformance.md` in a round check; else `R/close/spec-conformance.md`. At close, when the report exists, read it first: its open IDs carry over (step 4). A round check starts a fresh report: the round's findings log carries what is open across rounds.
