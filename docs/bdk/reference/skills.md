@@ -44,7 +44,7 @@ Answers questions about a BDK project with the bdk command line - configuration,
 
 Started by: you, or Claude when your request matches the description below.
 
-Closes a reviewed Change - commits what is left, checks the product against the spec of its issue, pushes the branch, opens a pull request into the base branch, records it in the ADRs and closes the issue with a summary. Stops before the push when the product does not match the issue. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change.
+Closes a reviewed Change - refuses a checklist item left open, commits what is left, checks the product against the spec of its issue, pushes the branch, opens a pull request into the base branch, records it in the ADRs and closes the issue with a summary. Stops before the push when the product does not match the issue. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change.
 
 ## `/bdk:command-rules` {#command-rules}
 
@@ -76,7 +76,7 @@ Commits the user's changes with a message in the project's own convention (commi
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks the uncommitted diff of one implemented plan part against the execute rules, the project instructions and the part's tasks, fixes what it can without changing behaviour, and writes the conform report. Use when a part is implemented and about to be committed, when asked to clean up or check a part against the rules, or when the execute lead conforms a part.
+Checks the uncommitted diff of one implemented plan part against the execute rules, the project instructions, the part's tasks and its checklist items, fixes what it can without changing behaviour, fills the items and writes the conform report. Use when a part is implemented and about to be committed, when asked to clean up or check a part against the rules, or when the execute lead conforms a part.
 
 ## `/bdk:debug` {#debug}
 
@@ -220,7 +220,7 @@ Runs the plan stage of a BDK Change - drafts the plan parts, checks them and ver
 
 Started by: you, or Claude when your request matches the description below.
 
-Writes the plan parts of a BDK Change - files, the scenarios or acceptance criteria each part owns, and tasks as contracts, cut into few waves and checked with bdk plan check - and fixes them after a failed plan verification. Use when a Change has its acceptance criteria, and its design when it ran one, and needs an implementation plan, or when plan/verify-N.md failed.
+Writes the plan parts of a BDK Change - files, the scenarios or acceptance criteria each part owns, and tasks as contracts, cut into few waves and checked with bdk plan check - and its rules checklist, and fixes them after a failed plan verification. Use when a Change has its acceptance criteria, and its design when it ran one, and needs an implementation plan, or when plan/verify-N.md failed.
 
 ## `/bdk:plan-fixes` {#plan-fixes}
 
@@ -276,7 +276,7 @@ Repairs a red wave check of a Change after every part of the wave is committed -
 
 Started by: you, or Claude when your request matches the description below.
 
-Reviews one group of changed files of a BDK review round - behaviour against the plan and the scenarios, tests that cannot fail, the review rules and project instructions, security - and logs each problem as a finding. Use when a review round or a user asks to review a group (p01, unplanned, m1) of a round directory, or to review the files of a branch or a plan part without fixing them.
+Reviews one group of changed files of a BDK review round - behaviour against the plan and the scenarios, tests that cannot fail, the review rules and project instructions, the part's checklist items, security - and logs each problem as a finding. Use when a review round or a user asks to review a group (p01, unplanned, m1) of a round directory, or to review the files of a branch or a plan part without fixing them.
 
 ## `/bdk:review-integration` {#review-integration}
 

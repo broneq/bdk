@@ -15,6 +15,7 @@ function note(name: string, text: string | undefined): string[] {
 
 function item(finding: Finding): string[] {
   const rule = finding.rule === undefined ? "" : ` [${finding.rule}]`;
+  const checked = finding.item === undefined ? "" : ` {${finding.item}}`;
   const decision =
     finding.decision === null
       ? undefined
@@ -22,7 +23,7 @@ function item(finding: Finding): string[] {
         ? finding.decision
         : `${finding.decision} ${finding.issue}`;
   return [
-    `- ${finding.id} ${place(finding)}${rule} ${finding.summary} (${finding.sources.join(", ")})`,
+    `- ${finding.id} ${place(finding)}${rule}${checked} ${finding.summary} (${finding.sources.join(", ")})`,
     ...note("Evidence", finding.evidence),
     ...note("Level reason", finding.levelReason),
     ...note("Decision", decision),

@@ -20,6 +20,7 @@ export const findingEvent = z
     file: text.optional(),
     line: z.int().positive().optional(),
     rule: text.optional(),
+    item: text.optional(),
     evidence: text.optional(),
   })
   .refine((event) => event.line === undefined || event.file !== undefined, {

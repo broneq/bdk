@@ -16,6 +16,8 @@ export interface Finding {
   readonly file?: string;
   readonly line?: number;
   readonly rule?: string;
+  /** The item of the run's `checklist.md` the finding is about, `<part>.<id>`. */
+  readonly item?: string;
   readonly evidence?: string;
   readonly level: Level | null;
   readonly levelReason?: string;
@@ -90,6 +92,7 @@ function finding({ first, sources, reports, level, decision }: Draft): Finding {
     ...optional("file", first.file),
     ...optional("line", first.line),
     ...optional("rule", first.rule),
+    ...optional("item", first.item),
     ...optional("evidence", first.evidence),
     level: level?.level ?? null,
     ...optional("levelReason", level?.reason),

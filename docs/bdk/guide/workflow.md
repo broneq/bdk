@@ -58,7 +58,7 @@ When you skip the branch, `/bdk:execute` creates one named after the Change.
 /bdk:execute add-csv-export
 ```
 
-One lead agent builds the plan in your checkout, one part at a time, in plan order (wave by wave), each written test-first by `bdk:implementer` and then checked against its scenarios by `bdk:conformer`. Your test, lint and build commands run inside each part: the implementer sees the new acceptance tests fail before writing the code and every check pass after it, on the part's files, and the conformer runs them again after its fixes. The lead commits each part on the Change's branch before the next starts, and after each wave runs the wave check on everything the wave changed; `/bdk:repair-wave` repairs a red one. The slow suites wait for `/bdk:auto-review` ([where execute runs your checks](/bdk/concepts/orchestrators#where-execute-runs-your-checks)). By default the lead runs in the background and Claude tells you when it is done; `.bdk/runs/add-csv-export/execute/result.md` holds the result.
+One lead agent builds the plan in your checkout, one part at a time, in plan order (wave by wave), each written test-first by `bdk:implementer` and then checked against its scenarios by `bdk:conformer`, which also answers each item of the part in the plan's rules checklist (`.bdk/runs/add-csv-export/checklist.md`) with its evidence. Your test, lint and build commands run inside each part: the implementer sees the new acceptance tests fail before writing the code and every check pass after it, on the part's files, and the conformer runs them again after its fixes. The lead commits each part on the Change's branch before the next starts, and after each wave runs the wave check on everything the wave changed; `/bdk:repair-wave` repairs a red one. The slow suites wait for `/bdk:auto-review` ([where execute runs your checks](/bdk/concepts/orchestrators#where-execute-runs-your-checks)). By default the lead runs in the background and Claude tells you when it is done; `.bdk/runs/add-csv-export/execute/result.md` holds the result.
 
 `/bdk:execute` builds every part of the plan and takes no part id. To build one part alone, run `/bdk:implement-part add-csv-export 01`: it writes the part test-first and runs its checks, but does not commit it or run `/bdk:conform-part`; `/bdk:execute` asked for one part names that command and builds nothing.
 
@@ -87,7 +87,7 @@ Findings marked `fix` become fix parts, built like any other part; the next roun
 /bdk:close add-csv-export
 ```
 
-BDK commits what is left, checks that the product matches the spec in the issue (`/bdk:spec-conformance`), pushes the branch, opens a pull request into the base branch (`--base <branch>` to choose it), and closes the issue with a comment naming the pull request. If the spec and the product disagree, it stops before the push and says where.
+BDK first checks that no item of the rules checklist is left open or violated without a review decision, then commits what is left, checks that the product matches the spec in the issue (`/bdk:spec-conformance`), pushes the branch, opens a pull request into the base branch (`--base <branch>` to choose it), and closes the issue with a comment naming the pull request. If the spec and the product disagree, it stops before the push and says where.
 
 You review and merge the pull request.
 

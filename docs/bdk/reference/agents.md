@@ -22,7 +22,7 @@ Audits the comments a BDK review round adds - each new comment against BDK-CQ-4 
 
 Model: `sonnet` · Tools: `Read`, `Edit`, `Write`, `Bash`, `Grep`, `Glob`, `Skill`
 
-Checks the uncommitted diff of one implemented plan part of a BDK Change against the execute rules, the project instructions and the part's tasks, fixes what it can without changing behaviour, and writes the conform report. Started by the execute lead or the conform-part block with a prompt naming the skill bdk:conform-part and its arguments.
+Checks the uncommitted diff of one implemented plan part of a BDK Change against the execute rules, the project instructions, the part's tasks and its checklist items, fixes what it can without changing behaviour, fills the items and writes the conform report. Started by the execute lead or the conform-part block with a prompt naming the skill bdk:conform-part and its arguments.
 
 ## `designer` {#designer}
 

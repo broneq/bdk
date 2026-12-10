@@ -1,6 +1,6 @@
 ---
 name: close
-description: 'Closes a reviewed Change - commits what is left, checks the product against the spec of its issue, pushes the branch, opens a pull request into the base branch, records it in the ADRs and closes the issue with a summary. Stops before the push when the product does not match the issue. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change.'
+description: 'Closes a reviewed Change - refuses a checklist item left open, commits what is left, checks the product against the spec of its issue, pushes the branch, opens a pull request into the base branch, records it in the ADRs and closes the issue with a summary. Stops before the push when the product does not match the issue. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change.'
 argument-hint: "[change-name] [--base <branch>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git branch *) Bash(git switch *) Bash(git log *) Bash(git push *) Bash(gh pr view *) Bash(gh pr create *) Read Glob Grep Write Edit Skill Agent
 ---
@@ -47,13 +47,14 @@ All four hold: go to step 6 with its URL. Otherwise go to step 3: the spec is ch
 
 Done when you know the step to start at.
 
-## 3. Commit the work, then check the spec
+## 3. Check the checklist, commit the work, then check the spec
 
-1. Run `git status --porcelain`. When it lists anything, run **commit** with the arguments `the work of Change <change> left in the tree`: the verifier reads `git diff <base>...HEAD`, so uncommitted work would be invisible to it.
-2. Run **spec-conformance** and wait for it. Read the frontmatter of `R/close/spec-conformance.md`.
-3. `verdict: pass`: go to step 4. Anything else, or no report: stop here. Commit nothing more, push nothing. Read the report's `## Must address` section and reply with the verdict, the report path, each `Must address` ID with one line on which side it names (the code, or the issue's spec), and that `/bdk:close <change>` runs again after the fix.
+1. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run checklist <change> --closed`. Exit 1: stop here, commit and push nothing. Reply with each item it lists under `not closed:` and each line under `problems:`, and say what closes an item: a review round (`/bdk:auto-review <change>`) whose judge levels its finding `not-a-problem`, or whose triage decides it `accept` or `defer`; a `fix` decision closes it only once its fix part's conform sets it `ok`. Exit 0: keep its first line and its `decided:` lines for the body; `no checklist` (a Change planned before the checklist, or a bug fix) goes on.
+2. Run `git status --porcelain`. When it lists anything, run **commit** with the arguments `the work of Change <change> left in the tree`: the verifier reads `git diff <base>...HEAD`, so uncommitted work would be invisible to it.
+3. Run **spec-conformance** and wait for it. Read the frontmatter of `R/close/spec-conformance.md`.
+4. `verdict: pass`: go to step 4. Anything else, or no report: stop here. Commit nothing more, push nothing. Read the report's `## Must address` section and reply with the verdict, the report path, each `Must address` ID with one line on which side it names (the code, or the issue's spec), and that `/bdk:close <change>` runs again after the fix.
 
-Done when the report passes, or you stopped.
+Done when the checklist has no item left without a decision, and the report passes, or you stopped.
 
 ## 4. Push
 
@@ -72,6 +73,7 @@ Otherwise gather the body from files (Read and Grep, not from memory):
 - Spec: the scenario names of `## Acceptance scenarios` (or `None.`, or for a Change without a design its AC ids), and the spec-conformance verdict (`verdict: pass`).
 - E2E: the first line of the latest E2E verdict, the file modified last of `R/e2e/verdict.md` and `R/review/round-*/e2e/verdict.md` (Glob lists the newest first), or `no E2E results`. When that line is `Verdict: FAIL`, add the `E2E:` line of `## Checked` of `close/spec-conformance.md` as written: it names each failed path the review cleared (its judge levelled the finding `not-a-problem`) and why, which is why the check passed.
 - Review: the number of `R/review/round-N/` directories, or `no review round ran`.
+- Checklist: the first line of step 3's `bdk run checklist`, then each of its `decided:` lines (an item closed by a review decision, not by its status), or `no checklist`.
 - Decisions taken without the user, in up to three groups, each only when it has a line: `Proposal:` the bullets under `### Decided without the user` of `issue.md`; `Design:` every line of `## Key decisions` of `issue.md` that starts with `Decided without the user:`; `Review:` every bullet under `## Decisions taken without the user` of `R/review/result.md`, in its order, auto triage lines included. Copy the lines as they are written, never pick among them: the stage that wrote them decided what belongs there. A `- None.` bullet or a missing file adds nothing. With no line in any group, `none`.
 - Scope changes: every `## SL-<n>` entry of `R/scope-log.md`, in its order, copied as written (id, stage, AC, before, after, why, `By:` line). Copy, never pick: the user's decisions are what the reviewer checks the scope against. With no entry or no log, `none`.
 - Living documentation: every bullet under `## Living documentation` of `R/close/spec-conformance.md`, in its order, as written: what the diff left behind in the ADRs, the module map and the glossary, for the reviewer to weigh. With only `- None.` or no section, leave this part out.
@@ -102,7 +104,7 @@ Done when every ADR of the issue holds the pull request and is pushed, or none l
 
 ## 7. Close the issue
 
-Write `R/close/comment.md`: `Closed by <pull request URL>.`, the spec-conformance verdict, the E2E line and the review line of the body. Run:
+Write `R/close/comment.md`: `Closed by <pull request URL>.`, the spec-conformance verdict, the E2E line, the review line and the checklist line of the body. Run:
 
 `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --comment-file .bdk/runs/<change>/close/comment.md --state closed`
 

@@ -49,6 +49,8 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
     design/gate-comment.md            /bdk:design (the gate summary on the issue)
     plan/parts/NN.md                  /bdk:plan-draft / /bdk:diagnose-bug (01 only)
     plan/verify-N.md                  /bdk:verify-plan
+    checklist.md                      /bdk:plan-draft (the items), /bdk:conform-part
+                                      (each item's status and evidence)
     execute/part-NN.md                /bdk:implement-part
     execute/conform-NN.md             /bdk:conform-part
     execute/wave-N.md                 /bdk:repair-wave
@@ -104,6 +106,7 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
 | `design/gate-comment.md`, `debug/gate-comment.md` | `/bdk:design`, `/bdk:debug`, on approval | `bdk tracker sync` (the gate summary comment on the issue) | what the gate approved, for the issue's audit trail | nothing reads it again |
 | `design/split.json` and `design/sub-<key>.md` per sub-issue | `bdk:designer` (`/bdk:design-architecture`), when it proposes a split | `/bdk:verify-design`, the design gate, `bdk tracker split` on approval, `bdk run status` (once the gate approves: done, split into sub-issues), `/bdk:plan` (names the sub-issues instead) | the sub-issues of a change too large for one pull request, with their blockers ([sub-issues](./tracker-specs.md#sub-issues)) | `bdk run status` puts the Change back to plan |
 | `plan/parts/NN.md` | `/bdk:plan-draft` (`/bdk:diagnose-bug` writes `01`) | `bdk plan check`, `/bdk:verify-plan`, the execute lead, `bdk run status` | the work in parts, one agent each ([how a plan is cut](./stages.md#how-a-plan-is-cut)) | `bdk run status` puts the Change back to plan |
+| `checklist.md` | `/bdk:plan-draft` (the items), `bdk:conformer` (the `Status` and `Evidence` cells of its part's items) | `/bdk:verify-plan`, `bdk:conformer`, `bdk:reviewer`, `bdk:judge`, `/bdk:close` through `bdk run checklist` | what to check in each part after it is built, item by item, with its answer and the evidence ([the rules checklist](#the-rules-checklist)) | `/bdk:close` finds no checklist and closes without it; the plan report turns stale, since the checklist was part of its input |
 | `execute/part-NN.md` | `bdk:implementer` | the lead, `/bdk:conform-part`, the implementer's retry | what was built, the checks, a blocker with its evidence | the conformer refuses the part; a retry starts without the hint |
 | `execute/conform-NN.md` | `bdk:conformer` | the lead (commits only on `PASS`), the implementer's retry | the gate before a part's commit | the part is conformed again |
 | `execute/wave-N.md` | `bdk:implementer` repairing a red wave check | the lead (commits the repair only on `Status: done`), `/bdk:execute` (a wave blocker) | what two parts broke together and how it was repaired | the lead runs the wave check again on the next `/bdk:execute` |
@@ -175,7 +178,7 @@ A stage checks only the contract of its input, never which path made it, so you 
 | File | Its input (`--for`) |
 |---|---|
 | `design/verify-N.md`, `design/gate.md`, `debug/gate.md` | `design`: `issue.md`, and `design/split.json` with each `design/sub-<key>.md` of a proposed split |
-| `plan/verify-N.md` | `plan`: `issue.md` and every `plan/parts/NN.md` |
+| `plan/verify-N.md` | `plan`: `issue.md`, every `plan/parts/NN.md`, and `checklist.md` hashed by its items (id, kind, check) without their status and evidence, so the conformer filling them leaves the plan current |
 
 - **Stale.** `bdk run status` hashes the same files again. A file whose input no longer matches (a file changed, gone or new) is stale and counts as missing; its `stale` list names it with the first difference (`design/verify-2.md (issue.md changed)`).
 - **Cascade.** A stale file makes every file after it stale: the design report, then the gate, then the plan report. A changed `issue.md` puts a planned Change back to design verification; a changed part only back to plan verification.
@@ -239,6 +242,7 @@ sequenceDiagram
     L->>F: part NN
     F->>R: read execute/part-NN.md
     F->>R: checks/conform-NN.json
+    F->>R: checklist.md (part NN's<br/>status and evidence)
     F->>R: execute/conform-NN.md
     L->>R: read part-NN.md, conform-NN.md
     L->>L: commit the part
@@ -256,6 +260,35 @@ sequenceDiagram
   L->>R: write execute/result.md
   Note over L,R: bdk run status reads state.json
 ```
+
+## The rules checklist
+
+`checklist.md` turns the rules, the plan's promises and the planner's own worries into items checked after each part is built, each answered with evidence, so a rule is checked once per part instead of hoped for ([ADR-0039](../../adr/0039-rules-checklist-in-the-run-state.md)). One `## Part NN` section per plan part, each one table:
+
+```markdown
+## Part 01
+
+| Item | Kind | Check | Status | Evidence |
+|---|---|---|---|---|
+| 01.BDK-CQ-1 | rule | Naming: Descriptive identifiers; no abbreviations unless idiomatic for the language. | ok | src/export.ts:3-20: every identifier spelled out |
+| 01.KD-1 | plan | Key decision D1 holds: the export reuses toCsv | violation | src/export.ts:12 builds the rows by hand; left, changes the output |
+| 01.OWN-1 | own | The header is written once also for an empty ledger | n/a | the part writes no ledger code |
+```
+
+| Kind | Written by `/bdk:plan-draft` from |
+|---|---|
+| `rule` | `bdk rules checklist --stage execute --part NN --files ...`: one row per rule that binds the part's files, its check the rule's lead and first sentence |
+| `plan` | the plan: each key decision the part carries out, each task `Interface`, the code the part follows as its pattern |
+| `own` | the planner: what can go wrong in this part that nothing else covers |
+
+An item's id starts with its part (`01.`). Its status is `open` until the conformer of the part answers it: `ok`, `violation` (broken and left, also in the conform report's `Left`) or `n/a`, each with its evidence. Then:
+
+1. **Review.** The group reviewer of the part checks every item again from the code. An `ok` or `n/a` item the code breaks, every `violation` and every item still `open` becomes a finding that names it (`bdk findings add --item 01.KD-1`).
+2. **Judge.** The judge levels such a finding by what its item checks: a `rule` item as a rule violation, `should-fix` at most; a `plan` or `own` item by the product's behaviour. An item the code keeps after all is `not-a-problem`.
+3. **Triage** decides the rest. A `fix` goes into a fix part, whose conformer answers the item again.
+4. **Close.** `bdk run checklist <change> --closed` lists every item that is `open` or `violation` and has no decision: no finding naming it that the judge levelled `not-a-problem` or triage decided `accept` or `defer`. `/bdk:close` stops before anything is pushed while it lists one, and puts the count and the decided items into the pull request body.
+
+`bdk run checklist <change>` without `--closed` checks only the format: five cells per row, ids with their part prefix, a section per plan part and no section without one. A Change planned before the checklist, or a bug fix of `/bdk:debug`, has none; close goes on and says so.
 
 ## Review: the findings event log
 
@@ -282,6 +315,7 @@ sequenceDiagram
   participant V as verifier
   participant FS as files
   participant G as git, GitHub
+  CL->>FS: bdk run checklist --closed<br/>(stops on an item without a decision)
   CL->>G: commit what is left
   CL->>V: /bdk:spec-conformance
   V->>FS: read issue.md, diff,<br/>the latest e2e/verdict.md
@@ -339,4 +373,4 @@ Approve a gate by running its command, not by writing `gate.md` yourself: the fi
 ## Sources
 
 - `plugins/bdk/skills/*/SKILL.md` (the files each skill names)
-- `plugins/bdk/src/run/` (`bdk run status`), `plugins/bdk/src/findings/` (`bdk findings`)
+- `plugins/bdk/src/run/` (`bdk run status`, `bdk run inputs`, `bdk run checklist`), `plugins/bdk/src/findings/` (`bdk findings`)

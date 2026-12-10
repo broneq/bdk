@@ -1,6 +1,6 @@
 ---
 name: review-group
-description: 'Reviews one group of changed files of a BDK review round - behaviour against the plan and the scenarios, tests that cannot fail, the review rules and project instructions, security - and logs each problem as a finding. Use when a review round or a user asks to review a group (p01, unplanned, m1) of a round directory, or to review the files of a branch or a plan part without fixing them.'
+description: 'Reviews one group of changed files of a BDK review round - behaviour against the plan and the scenarios, tests that cannot fail, the review rules and project instructions, the part''s checklist items, security - and logs each problem as a finding. Use when a review round or a user asks to review a group (p01, unplanned, m1) of a round directory, or to review the files of a branch or a plan part without fixing them.'
 argument-hint: "[<round-dir> <group-id>] [--base <ref>] [--workdir <path>] [--change <path>|none] [--intent <file>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git -C *) Bash(cd *) Read Grep Glob
 ---
@@ -43,7 +43,9 @@ Done when you know the range, the group's files, the log, the part file if there
 
 Read the plan part: its goal, acceptance scenarios and tasks. Read each acceptance scenario it names under `## Acceptance scenarios` in the Change's `issue.md`, or each AC id it owns under `### Acceptance` of its `## Proposal` (a Change without a design, ADR-0038); an owned AC is held to what a scenario is. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage review --files <file> --files <file> ...` with every file of the group and keep the rules it prints. Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for` with the same `--files` and read the ADRs it prints: code that contradicts one is a finding that cites the ADR's id and file. Read the project instructions that bind the group's files: `CLAUDE.md` and `AGENTS.md` in the project root and in each directory on the way to a file of the group, and each `.claude/rules/*.md` whose `paths` match one of them or that has no `paths`. Keep each instruction with the path of its file relative to the project root (`CLAUDE.md`, `src/AGENTS.md`, `.claude/rules/testing.md`). Without a part, the contract is the acceptance scenarios that name the group's code, and the commit subjects of the range (`git log --format=%s <range>`).
 
-Done when you can say, for each file, what it must do and which rules and instructions bind it.
+Read the checklist items of the group in the Change's `checklist.md`: for a plan part `p<NN>`, the rows of the section `## Part <NN>`; for a fix part, the rows of the items its findings name (the `{<item>}` of a finding in `bdk findings list`). Keep each with its status and evidence. Without a checklist or a part, there are none.
+
+Done when you can say, for each file, what it must do and which rules, instructions and checklist items bind it.
 
 ## 3. Review each file
 
@@ -53,7 +55,11 @@ For each file of the group: read it whole, then its diff (`git diff <range> -- <
 2. **Tests.** Each changed behaviour has a test that would fail if the behaviour broke. A test that cannot fail, or that only covers inputs where the bug does not show, is a problem; name the input it misses.
 3. **Rules and instructions.** Each rule and each project instruction from step 2 that the changed lines break. An instruction that names what else must change with the file (a doc, a list, a test) is checked here too: read that file for it.
 4. **Security.** Input from outside the process reaching a query, a shell, a file path or an eval without a check.
-5. **Fixed findings.** For a fix part, each task names the finding it fixes. Read that finding in the earlier round's log (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings list <earlier log>`) and trace its failure scenario through the code as it is now. A failure that still happens is a finding; its evidence names the earlier id and the input that still fails.
+5. **Checklist items.** Check each item of step 2 yourself, from the code; the conformer's evidence is a claim, not proof.
+   - `ok` or `n/a`: a finding only when the code breaks it, or when the part's change does reach an `n/a` item. Evidence: the line that breaks it, and why the conformer's evidence does not hold.
+   - `violation`: a finding always, so the judge levels it and triage decides it; when you find the item holds after all, say so in the evidence with the line that keeps it.
+   - `open`: the conformer left it unchecked. A finding always: its summary names the item left open, its evidence your answer - the line that breaks it, or the line that keeps it.
+6. **Fixed findings.** For a fix part, each task names the finding it fixes. Read that finding in the earlier round's log (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings list <earlier log>`) and trace its failure scenario through the code as it is now. A failure that still happens is a finding; its evidence names the earlier id and the input that still fails.
 
 Leave formatting and style a linter checks to the linter. A problem you can only see with a file outside the group (a caller, the other side of a contract) belongs to `review-integration`; leave it.
 
@@ -64,10 +70,11 @@ Done when every file of the group is read and checked.
 One call per problem:
 
 ```
-"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings add <log> --source review-group --file <path> --line <n> --summary "<one line: what is wrong>" --evidence "<failure scenario>" [--rule <id or instruction file>]
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" findings add <log> --source review-group --file <path> --line <n> --summary "<one line: what is wrong>" --evidence "<failure scenario>" [--rule <id or instruction file>] [--item <checklist item>]
 ```
 
 - `--evidence` is the failure scenario: the input and the wrong result ("parse('7') gives 7, the scenario needs 700"), or the change that would break the behaviour while every test passes. For a problem without a failure, name what it costs.
+- `--item <id>` (`--item 01.BDK-CQ-1`) when the finding is about a checklist item of step 2; with a `rule` item also `--rule <rule id>`, and a broken rule that has an item is that one finding, not two.
 - `--line` is where the fix goes. `--rule` only when the finding is the violation of a rule or an instruction from step 2: the rule's id, or the instruction file's path relative to the project root (`--rule CLAUDE.md`). For an instruction, the evidence quotes it and names the changed line that breaks it; when one line breaks two instructions of the same file, one finding names both.
 - One finding per problem; the same problem on several lines is one finding on the first.
 

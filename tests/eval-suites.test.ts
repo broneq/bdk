@@ -25,7 +25,7 @@ const NOT_CASES = new Set(["fixtures", "results"]);
 // The tools each plugin's evals/README.md grants in its run command; a grader that cannot pass
 // with them is a broken case.
 const GRANTS: Record<string, string[]> = {
-  bdk: ["Write", "Edit"],
+  bdk: ["Write", "Edit", "Bash(*/bin/bdk *)"],
   "bdk-craft": ["Write", "Edit", "Bash"],
   "bdk-explain": ["Write", "Edit", "Bash"],
   "bdk-skill-kit": ["Bash", "Edit"],
