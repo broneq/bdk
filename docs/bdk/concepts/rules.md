@@ -9,11 +9,11 @@ A rule is one short, concrete coding choice or fact, such as "descriptive identi
 | `house` | a choice among valid alternatives, so the codebase stays consistent | none |
 | `knowledge` | a fact about a library, language or tool that a model may get wrong or outdated | `source` (a link) and `verified` (the date it was last checked) |
 
-## Why the pack is small
+## What the pack holds
 
-A rule costs prompt space in every agent that reads it, and many rules a model already follows by itself. So the BDK pack holds a rule only while a measurement shows it changes the outcome: a review with the rule in its prompt finds a seeded violation measurably more often than without it, or a model answers the rule's question wrongly without it. The pack holds a few architecture, code quality and design pattern rules for every language, and packs for JavaScript, TypeScript and React; the [rules reference](/bdk/reference/rules) lists each one with its id.
+The pack holds architecture, code quality, design pattern, test quality, security, planning and engineering judgement rules for every language, and packs for JavaScript, TypeScript and React; the [rules reference](/bdk/reference/rules) lists each one with its id. A rule enters the pack through a reviewed change that checks it is one choice the work can follow or break and that it reaches only the stages whose work it governs; a measurement of its effect is optional and, where one exists, on record in [`evals/RULES.md`](https://github.com/broneq/bdk/blob/main/plugins/bdk/evals/RULES.md) ([ADR-0037](../../adr/0037-rule-pack-admission-by-review.md)). A rule costs prompt space in every agent that reads it: switch off the ones your team does not want (below).
 
-Your project's rules need no measurement: they are your team's choices ([ADR-0012](../../adr/0012-rule-pack-admission-by-measurement.md)).
+Your project's rules need no review by BDK: they are your team's choices.
 
 ## Who reads them, and when
 
@@ -54,7 +54,7 @@ flowchart TB
 | review | `bdk:comment-auditor` in `/bdk:comment-audit` | judges each comment the round adds against `BDK-CQ-4` alone; switching `BDK-CQ-4` off, or narrowing its `paths`, switches the audit off for those files |
 | review | `bdk:judge` in `/bdk:judge` | reads the rule a finding cites before it sets the level |
 
-A design or a plan has no file set yet, so the drafts ask for the rules of their stage without files: every rule of the stage applies. Of the pack, a design reads only the rules that decide its shape: interface segregation, premature abstraction, where knowledge goes and replace conditional with polymorphism. A pack rule is given the `design` stage only when a measurement shows that it changes a design; the measurement is in [`evals/RULES.md`](https://github.com/broneq/bdk/blob/main/plugins/bdk/evals/RULES.md). The plan verifier knows each part's `files` and asks per part, so a rule for `src/**` holds only for the parts that touch `src/`.
+A design or a plan has no file set yet, so the drafts ask for the rules of their stage without files: every rule of the stage applies. Of the pack, a design reads only the rules that decide its shape: dependency inversion, interface segregation, premature abstraction, where knowledge goes, replace conditional with polymorphism, the engineering judgement rules and the security rules. A plan reads the rules a plan part decides: architecture, names, module responsibilities, tests, and the planning rules. The plan verifier knows each part's `files` and asks per part, so a rule for `src/**` holds only for the parts that touch `src/`.
 
 In the code stages a broken rule alone is never a blocker: the judge levels it `should-fix` at most, because a rule is a choice and the product still works. Triage then fixes it, or defers it in the last review round ([findings](./findings.md)). In the design and plan stages a broken rule fails the verification, which is cheap to fix before any code exists.
 
