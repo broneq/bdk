@@ -59,7 +59,7 @@ Run **diagnose-bug** with the report (and `--name <change>` when given). It may 
 
 - `Status: ready`: step 4, without ending your turn.
 - `Status: not-reproduced`: stop. Reply that the bug did not reproduce, what was run (`debug/reproduction.md`), and what would help; nothing was changed.
-- `Status: too-large`: stop. Reply with the root cause and that the fix Change holds the issue's proposal, the reproduction scenario and the key decisions but needs the pipeline: `/bdk:design <change>`, then `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`.
+- `Status: too-large`: stop. Reply with the root cause and that the fix Change holds the issue's proposal, the reproduction as AC-1 and the key decisions but needs the pipeline: `/bdk:design <change>`, then `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`.
 - `Status: blocked` or no file: stop with its reason and `/bdk:debug <change>` to retry once the cause is known.
 
 Done when the diagnosis is ready, or you stopped.
@@ -69,7 +69,7 @@ Done when the diagnosis is ready, or you stopped.
 Read `R/debug/diagnosis.md` and the part `R/plan/parts/01.md` (its goal and tasks).
 
 - `policy.gates.design: auto`: approve without asking.
-- `manual`: ask with one `AskUserQuestion` call (load it with `ToolSearch` query `select:AskUserQuestion` when it is listed only by name), header `Fix gate`: fix `<change>` as diagnosed? Name the root cause, the reproduction scenario, the part's tasks, and each `Related:` line of the diagnosis as not fixed by this Change. Options: `Fix` (recommended) and `Stop` (the user says what to change in a note or in "Other").
+- `manual`: ask with one `AskUserQuestion` call (load it with `ToolSearch` query `select:AskUserQuestion` when it is listed only by name), header `Fix gate`: fix `<change>` as diagnosed? Name the root cause, the reproduction (AC-1 with its input and expected result), the part's tasks, and each `Related:` line of the diagnosis as not fixed by this Change. Options: `Fix` (recommended) and `Stop` (the user says what to change in a note or in "Other").
   - Fix: approved.
   - Stop, or a change requested: write nothing, sync nothing; reply that the fix Change is left for review (`R/issue.md`, `R/plan/parts/01.md`) and that `/bdk:debug <change>` continues after the user's edits or approval. End your turn.
   - When `AskUserQuestion` is not available: ask in your reply, naming the same, and end your turn without the gate file. When the user approves in the conversation, write it then.
@@ -131,7 +131,7 @@ Status: done
 - Root cause: bin/tally.js:15 `add` stores the text, so `total` sums strings
 
 ## Fix
-- Test: Scenario: Total after an add -> test/tally.test.js; red seen; green seen
+- Test: AC-1 -> test/tally.test.js; red seen; green seen
 - Changed files: bin/tally.js, test/tally.test.js
 - Commits: 3f2c1a0 fix(tally): store parsed amounts
 

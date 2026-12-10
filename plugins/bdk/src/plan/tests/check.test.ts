@@ -16,6 +16,7 @@ function part(id: string, over: Partial<Part> = {}): Part {
     tasks: 2,
     bytes: 1000,
     scenarios: [],
+    acs: [],
     verifiedBy: [],
     faults: [],
     ...over,
@@ -265,8 +266,11 @@ describe("checkPlan scenario coverage", () => {
   const named = (...names: string[]) => ({
     scenarios: names.map((name) => ({ name, present: false })),
   });
-  const coverage = (parts: readonly Part[], names: readonly string[] | undefined) =>
-    checkPlan(parts, [], LIMITS, { path: ISSUE, names }).problems;
+  const coverage = (
+    parts: readonly Part[],
+    names: readonly string[] | undefined,
+    acs: readonly string[] = [],
+  ) => checkPlan(parts, [], LIMITS, { path: ISSUE, names, acs }).problems;
 
   it("passes a plan that names each scenario of the issue in one part", () => {
     expect(
@@ -319,19 +323,66 @@ describe("checkPlan scenario coverage", () => {
   });
 
   it("passes an issue with None. and parts without scenarios, and keeps the waves", () => {
-    const checked = checkPlan([part("01")], [], LIMITS, { path: ISSUE, names: [] });
+    const checked = checkPlan([part("01")], [], LIMITS, { path: ISSUE, names: [], acs: [] });
     expect(checked.problems).toEqual([]);
     expect(checked.waves).toEqual([{ wave: 1, parts: ["01"] }]);
   });
 
-  it("reports an issue without the section", () => {
+  it("reports an issue with neither scenarios nor acceptance criteria", () => {
     expect(coverage([part("01", named("Count flag"))], undefined)).toEqual([
       {
         check: "scenario-coverage",
         parts: [],
-        message: `${ISSUE} has no ## Acceptance scenarios section`,
+        message: `${ISSUE} has no ## Acceptance scenarios and no AC-<n> under ## Proposal / ### Acceptance`,
       },
     ]);
+  });
+
+  describe("without scenarios, the parts own the AC ids (ADR-0038)", () => {
+    const acs = (...ids: string[]) => ({ acs: ids });
+
+    it("passes when each AC is named by one part, without the section or with None.", () => {
+      const parts = [part("01", acs("AC-1")), part("02", acs("AC-2", "AC-3"))];
+      expect(coverage(parts, undefined, ["AC-1", "AC-2", "AC-3"])).toEqual([]);
+      expect(coverage(parts, [], ["AC-1", "AC-2", "AC-3"])).toEqual([]);
+    });
+
+    it("reports an AC no part names, one two parts name, and an unknown one", () => {
+      expect(
+        coverage([part("01", acs("AC-1", "AC-9")), part("02", acs("AC-1"))], undefined, [
+          "AC-1",
+          "AC-2",
+        ]),
+      ).toEqual([
+        { check: "scenario-coverage", parts: [], message: `AC-2 of ${ISSUE} is named by no part` },
+        {
+          check: "scenario-coverage",
+          parts: ["01", "02"],
+          message: "AC-1 is named by parts 01 and 02; it belongs to exactly one part",
+        },
+        {
+          check: "scenario-coverage",
+          parts: ["01"],
+          message: `AC-9 names no acceptance criterion of ${ISSUE}`,
+        },
+      ]);
+    });
+
+    it("reports a part that names an AC id while the issue has scenarios", () => {
+      expect(
+        coverage(
+          [part("01", { ...named("Count flag"), ...acs("AC-1") })],
+          ["Count flag"],
+          ["AC-1"],
+        ),
+      ).toEqual([
+        {
+          check: "scenario-coverage",
+          parts: ["01"],
+          message: `names AC-1, but ${ISSUE} has scenarios: a part owns scenarios, not AC ids`,
+        },
+      ]);
+    });
   });
 
   it("checks nothing of the scenarios without an issue", () => {

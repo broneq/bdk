@@ -16,7 +16,7 @@ export function splitCommand(deps: TrackerDeps): Command {
       file: {
         type: "string",
         description:
-          'JSON {"sub-issues": [{"key", "title", "body" or "body-file", "blocked-by": [keys], "design": "light" or "full"}]}; a sub-issue with the same title is not created again',
+          'JSON {"sub-issues": [{"key", "title", "body" or "body-file", "blocked-by": [keys], "design": "none" or "full"}]}; a sub-issue with the same title is not created again',
       },
     },
     run(input) {

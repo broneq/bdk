@@ -1,6 +1,6 @@
 ---
 name: plan-draft
-description: 'Writes the plan parts of a BDK Change - files, scenarios and tasks as contracts, cut into few waves and checked with bdk plan check - and fixes them after a failed plan verification. Use when a Change has its acceptance scenarios and key decisions and needs an implementation plan, or when plan/verify-N.md failed.'
+description: 'Writes the plan parts of a BDK Change - files, the scenarios or acceptance criteria each part owns, and tasks as contracts, cut into few waves and checked with bdk plan check - and fixes them after a failed plan verification. Use when a Change has its acceptance criteria, and its design when it ran one, and needs an implementation plan, or when plan/verify-N.md failed.'
 argument-hint: "[change name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Write Edit Glob Grep Agent
 ---
@@ -23,16 +23,16 @@ This block runs on the `bdk:planner` agent, whose instructions start with "You a
 
 - The block above says `BDK not configured: run /bdk:setup` or `BDK configuration invalid`: write nothing, pass that line on, stop.
 - The Change is the argument. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; none or several: name them, ask which, stop.
-- The Change needs `.bdk/runs/<change>/issue.md` with `## Proposal`, `## Acceptance scenarios` and `## Key decisions`. Name what is missing and stop. When its `## Acceptance scenarios` says `Split into sub-issues.`, plan nothing: name, for each key of `design/split.json`, `/bdk:plan-draft <change>-<key>` (`design: light`) or `/bdk:design <change>-<key>` (`design: full`) and stop.
+- The Change needs `.bdk/runs/<change>/issue.md` with `## Proposal` and its acceptance criteria (`AC-<n>` under `### Acceptance`). A Change that ran a design also has `## Key decisions` and usually `## Acceptance scenarios`; a Change without a design has neither, and its parts own its AC ids (ADR-0038). Name what is missing and stop. When its `## Acceptance scenarios` says `Split into sub-issues.`, plan nothing: name, for each key of `design/split.json`, `/bdk:plan-draft <change>-<key>` (`design: none`) or `/bdk:design <change>-<key>` (`design: full`) and stop.
 - Glob `.bdk/runs/<change>/plan/verify-*.md`. The one with the highest number is the last report. When it exists and its frontmatter does not say `verdict: pass`, go to step 6. Otherwise, when parts exist, you are redrafting: keep what still holds.
 
 Done when you know the Change and whether this is a draft or a fix.
 
 ## 2. Read
 
-Read with Read (never `cat` in Bash), from `.bdk/runs/<change>/`: `issue.md` in full (`## Proposal` with its AC ids and rules, `## Acceptance scenarios`, `## Key decisions`), the code map `explore/design-code.md`, the product record `explore/design-product.md` and the follow-up answers `explore/followup-NN.md` when present, `scope-log.md`, and `source/issue.md` when present. When `design/gate.md` or `design/light.md` names `parent: <parent>` (a sub-issue), also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`: they bind this Change too. List every scenario as `Scenario: <name>`, the text of its `###` heading. When `## Acceptance scenarios` holds `None.` (no behaviour to test), list the AC ids of `### Acceptance` instead, with what `### Acceptance` under `## Key decisions` says meets each. Then read the code the issue and the map name: each module it changes, the functions it calls, the callers of what it changes, the tests beside them, and the test setup (`package.json` scripts or the project's equivalent, the `tools.test` commands above).
+Read with Read (never `cat` in Bash), from `.bdk/runs/<change>/`: `issue.md` in full (`## Proposal` with its AC ids and rules, and `## Acceptance scenarios` and `## Key decisions` when it has them), the code map `explore/design-code.md`, the product record `explore/design-product.md` and the follow-up answers `explore/followup-NN.md` when present, `scope-log.md`, and `source/issue.md` when present. When `design/gate.md` or `design/parent.md` names `parent: <parent>` (a sub-issue), also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`: they bind this Change too. List every scenario as `Scenario: <name>`, the text of its `###` heading. When the issue has no `## Acceptance scenarios`, or it holds `None.` (no behaviour to test), list the AC ids of `### Acceptance` under `## Proposal` that are not struck instead, each with its text, and with what `### Acceptance` under `## Key decisions` says meets it when the issue has that section. An AC states what is checked, not always how: write the concrete input and the expected result of its test into the task that verifies it, from the AC's own words and the code, and name a gap (below) when the AC leaves a result a user would care about open. Then read the code the issue and the map name: each module it changes, the functions it calls, the callers of what it changes, the tests beside them, and the test setup (`package.json` scripts or the project's equivalent, the `tools.test` commands above).
 
-Then decide for each scenario whether its behaviour is **present**: trace its WHEN through the code as it is now (before any task of the plan) to the output, and compare the output with its THEN. Decide by reading the code, never by running tests (the scenarios mostly have no test yet, so a green suite says nothing). A scenario is present only when the code already gives its whole THEN; a THEN the code gives in part (a usage line without the new option), or that needs something an earlier part of this plan builds, is not present. A Change that changes a command keeps the scenarios of its unchanged behaviour in the issue, so expect some to be present. An existing test that asserts the THEN is evidence; keep a note of the file and line for each present scenario.
+Then decide for each scenario whether its behaviour is **present** (AC ids carry no such mark: a part owns an AC because its code makes it true): trace its WHEN through the code as it is now (before any task of the plan) to the output, and compare the output with its THEN. Decide by reading the code, never by running tests (the scenarios mostly have no test yet, so a green suite says nothing). A scenario is present only when the code already gives its whole THEN; a THEN the code gives in part (a usage line without the new option), or that needs something an earlier part of this plan builds, is not present. A Change that changes a command keeps the scenarios of its unchanged behaviour in the issue, so expect some to be present. An existing test that asserts the THEN is evidence; keep a note of the file and line for each present scenario.
 
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules for --stage plan`, without files (the parts do not exist yet). It prints the plan rules, each under its id, with the `paths` it governs. Follow each rule for the files it governs when you cut the parts and write the tasks.
 
@@ -42,7 +42,7 @@ Every path, function, type and command a task will name as existing comes from a
 
 When the issue's rules, scenarios and key decisions leave open a choice that changes what the product does, and the code does not settle it, do not decide it: name it in the reply as a gap of the design, write no part for it, and stop if nothing can be planned without it. A gap is about behaviour this Change adds or changes, where the possible answers give the user results that differ in a way they would care about, such as losing or keeping their data. A case a rule of the Change reaches counts even when no scenario names it: a new option that writes a file reaches the file that already exists, and overwriting it or refusing are two different products, so the user decides, not the plan. Not gaps: ordinary input handling the Change's own error rules settle by analogy (a missing argument or a malformed value gets the nearest defined error; list that as your choice), and behaviour no rule of the Change touches (an input or a command it does not name at all), which stays as the code has it, with nothing planned for it. Choices inside the key decisions' frame (a file name, a private helper, the order of tasks) are yours; list them in the reply.
 
-Done when every scenario (or, with `None.`, every AC id) is listed and marked present or not, every symbol you will name is confirmed in the code, and you know the plan rules.
+Done when every scenario is listed and marked present or not (or, without scenarios, every AC id is listed), every symbol you will name is confirmed in the code, and you know the plan rules.
 
 ## 3. Cut the parts
 
@@ -53,7 +53,7 @@ Execute builds the parts one at a time in the Change checkout, in plan order (wa
 3. Split the rest by the files it touches and the behaviour it adds. Parts that use nothing of each other share a wave, even when they touch the same file: the later one builds on the earlier one's commit.
 4. Keep a task's tests in the part of the code they test.
 5. `depends-on` lists only the parts whose output this part uses. Every extra edge lengthens the run.
-6. Assign every scenario to exactly one part: the part whose code makes it true. A present scenario goes to the part that owns the test file or the code it exercises, usually the part that adds the new scenarios of that command. With `None.`, assign every AC id to exactly one part instead. Write a part that holds only present scenarios only when no other part owns that code or test file.
+6. Assign every scenario to exactly one part: the part whose code makes it true. A present scenario goes to the part that owns the test file or the code it exercises, usually the part that adds the new scenarios of that command. Without scenarios, assign every AC id to exactly one part instead. Write a part that holds only present scenarios only when no other part owns that code or test file.
 7. Give each module-map and glossary bullet of `### Living documentation` (under `## Key decisions`, the parent's too for a sub-issue) to the part that makes it true, as a task of its own with the doc in the part's `files`: the part that creates, moves or removes a module edits the module map at `docs.architecture` and runs `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" arch render` to regenerate its diagrams, so `bdk arch check` passes in its wave; the part that introduces a term edits the glossary at `docs.glossary`. The ADRs are written and accepted already: no part for them.
 8. Walk the longest `depends-on` chain. For each edge on it, name what the later part uses of the earlier one; when that is only a function or a module (item 1), move it into a wave-1 part and drop the edge.
 
@@ -67,7 +67,7 @@ Write `.bdk/runs/<change>/plan/parts/NN.md`, `NN` from `01` in the order the par
 
 - Frontmatter: `id` quoted (`"01"`), `depends-on` (`[]` when none), `files` as exact repository-relative paths, tests included, no globs or directories.
 - `## Goal`: what works after the part, one or two sentences.
-- `## Acceptance scenarios`: the part's scenarios, one per line, as listed in step 2: `- Scenario: Count flag`. A present scenario ends with ` (behaviour present)`: `- Scenario: Empty ledger (behaviour present)`. With `None.` in the issue, write `None.` here and name the part's AC ids in its goal. The implementer then expects its test to pass at the first run; without the suffix it stops the part as a plan defect. A scenario that is not present never carries it.
+- `## Acceptance scenarios`: the part's scenarios, one per line, as listed in step 2: `- Scenario: Count flag`. A present scenario ends with ` (behaviour present)`: `- Scenario: Empty ledger (behaviour present)`. Without scenarios in the issue (no section, or `None.`), list the part's AC ids here instead, one per line with its text as the issue writes it: `- AC-2: tally total prints the sum of the amounts`. The implementer then expects its test to pass at the first run; without the suffix it stops the part as a plan defect. A scenario that is not present never carries it.
 - `## Tasks`: numbered contracts, no code. Each task:
 
   ```markdown
@@ -90,11 +90,11 @@ Each present scenario gets a `Verified by:` line of its own, in the task that ad
 
 `Verified by:` names tests, scenarios or exact commands. Never a set described by exclusion ("every command except ..."), never a command that spends money, needs credentials or reaches a shared or external system.
 
-Done when every scenario (or, with `None.`, every AC id) is named in one part, every task has its three lines, and every present scenario has its own `Verified by:` line with the ending.
+Done when every scenario (or, without scenarios, every AC id) is named in one part, every task has its three lines, and every present scenario has its own `Verified by:` line with the ending.
 
 ## 5. Check
 
-Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md`. Exit 1 lists problems under `problems:`: fix each (split an oversized part, quote an id, remove an `isolation` key, break a dependency cycle, give a present scenario its own `Verified by:` line with the ending, give a scenario no part names to the part that makes it true, keep a scenario two parts name in one of them, write a `Scenario:` line exactly as the issue's `###` heading) and run it again. Exit 3 is an environment problem: pass it on and stop.
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md`. Exit 1 lists problems under `problems:`: fix each (split an oversized part, quote an id, remove an `isolation` key, break a dependency cycle, give a present scenario its own `Verified by:` line with the ending, give a scenario no part names to the part that makes it true, keep a scenario two parts name in one of them, write a `Scenario:` line exactly as the issue's `###` heading, give an AC id no part names to the part that makes it true) and run it again. Exit 3 is an environment problem: pass it on and stop.
 
 Done when it exits 0 and its `parts:` rows show no part above seven eighths of its byte limit (otherwise step 3, then check again). Keep its `waves:` lines for the reply.
 
@@ -110,7 +110,7 @@ Briefly:
 
 - the part files written or changed, each with its goal in a few words;
 - the waves from `bdk plan check` (`1: 01`, `2: 02 03`) and the number of waves;
-- that every scenario is owned by one part, or which are not and why;
+- that every scenario (or AC id) is owned by one part, or which are not and why;
 - the scenarios marked `(behaviour present)`, each with the code location that satisfies it;
 - after a fix: the report IDs fixed (`Fixed: M1, M3`);
 - choices you made inside the key decisions' frame;

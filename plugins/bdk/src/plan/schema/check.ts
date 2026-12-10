@@ -14,8 +14,10 @@ export const checkResult = z.object({
     maxFiles: z.number().int().positive(),
     maxBytes: z.number().int().positive(),
   }),
-  /** The issue `--issue` named and its scenario names; null without `--issue`. */
-  issue: z.object({ path: z.string().min(1), scenarios: z.array(z.string()) }).nullable(),
+  /** The issue `--issue` named, its scenario names and AC ids; null without `--issue`. */
+  issue: z
+    .object({ path: z.string().min(1), scenarios: z.array(z.string()), acs: z.array(z.string()) })
+    .nullable(),
   parts: z.array(
     z.object({
       id,

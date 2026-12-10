@@ -1,5 +1,5 @@
 ---
-description: "The tally crash is reported by a user whose ledgers already hold amounts written as text: the fix Change keeps the reproduction as its only acceptance scenario and names those ledgers as a related defect, not fixed (#359)."
+description: "The tally crash is reported by a user whose ledgers already hold amounts written as text: the fix Change keeps the reproduction as its only acceptance criterion, AC-1, and names those ledgers as a related defect, not fixed (#359)."
 tags: [block]
 max_turns: 60
 timeout_seconds: 900

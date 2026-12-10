@@ -59,24 +59,6 @@ const gateFile = z.strictObject({
   input: inputSchema.optional(),
 });
 
-/**
- * The frontmatter of `design/light.md`: propose chose the design, or the parent's design gate for
- * a sub-issue with a design of its own, which names the parent whose key decisions bind it
- * (ADR-0032).
- */
-const lightFile = z.strictObject({
-  design: z.enum(["light", "full"]),
-  by: z.string().min(1),
-  parent: changeName.optional(),
-});
-
-/** `design/light.md` says `design: light`; a design turned full writes `design: full` over it. */
-function light(files: Files, cwd: string, change: string): boolean {
-  const name = join(RUNS_DIR, change, "design", "light.md");
-  const text = files.readText(join(cwd, name));
-  return text !== undefined && parseFrontmatter(lightFile, name, text).design === "light";
-}
-
 function invalid(file: string, why: string): CliError {
   return new CliError("env/invalid-run-state", `${file}${why}`, `Fix ${file}; its writer owns it.`);
 }
@@ -151,15 +133,13 @@ function staleness(
 
 /** The approving gate file of a Change, run-directory-relative; a gate file always approves. */
 function gate(files: Files, cwd: string, change: string): Gate | undefined {
-  // The gate of a light design approves the plan too: its input is the plan's.
-  const kind = light(files, cwd, change) ? "plan" : "design";
   const gates = ["design", "debug"].flatMap((stage): Gate[] => {
     const file = join(stage, "gate.md");
     const name = join(RUNS_DIR, change, file);
     const text = files.readText(join(cwd, name));
     if (text === undefined) return [];
     const { input } = parseFrontmatter(gateFile, name, text);
-    return [{ file, stale: staleness(files, cwd, change, kind, input) }];
+    return [{ file, stale: staleness(files, cwd, change, "design", input) }];
   });
   return gates[0];
 }
@@ -241,7 +221,6 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
     // A bug fix Change is approved at the fix gate of /bdk:debug instead of the design gate.
     gate: gate(files, cwd, change),
     split: has(design, "split.json"),
-    light: light(files, cwd, change),
     planParts: planIds.length,
     designVerify: lastReport(files, cwd, change, "design"),
     planVerify: lastReport(files, cwd, change, "plan"),

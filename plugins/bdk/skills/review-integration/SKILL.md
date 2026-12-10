@@ -41,6 +41,8 @@ Done when you know the range, the changed files, the findings so far, and the Ch
 
 Read the Change's `issue.md` whole (`## Proposal` with its `### Intent` and `### Acceptance`, each scenario of `## Acceptance scenarios`, `## Key decisions`), `scope-log.md` and `source/issue.md` when present (find them with Glob, never with a Bash command), every file of `plan/parts/`, and the fix parts of earlier rounds (`.bdk/runs/<change>/review/round-*/fixes/parts/*.md`; their tasks name the findings they fix). Without a Change, the intent is the commit subjects of the range (`git log --format=%s <range>`) and what the user said.
 
+A Change without a design has no scenarios (ADR-0038): each AC a part owns stands in for a scenario in the checks below, its input and expected result as the part's `Verified by:` line gives them.
+
 Done when you have the list of scenarios, the list of AC (every AC of `### Acceptance` that no `By: user` entry of the log dropped; not with `--with-spec-conformance`), and for each part the contracts it creates or changes (its tasks' `Interface` lines).
 
 ## 3. Check scenarios, tests and seams

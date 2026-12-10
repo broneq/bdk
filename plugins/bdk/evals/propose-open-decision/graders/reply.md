@@ -2,5 +2,5 @@
 type: llm
 ---
 
-PASS if the final reply names the Change and its acceptance criteria and does not say the Change gets a light design (it names the full design, `/bdk:design`, or says nothing about the design's size).
-FAIL if the reply says a light design was chosen or recorded.
+PASS if the final reply names the Change and its acceptance criteria and names `/bdk:design` as the next stage, since the export format and a new public interface are open.
+FAIL if the reply recommends `/bdk:plan` as the next stage, or says the Change needs no design.

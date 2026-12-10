@@ -76,15 +76,14 @@ Done when you know whether the fix is one part.
 
 ## 5. Write the fix Change
 
-The spec of the fix is the issue's body, three sections:
+The spec of the fix is the issue's body, two sections:
 
-- `## Proposal`: the bug in one or two sentences and the reproduction (`.bdk/runs/<change>/debug/reproduction.md`); `### Intent` quoting the report's symptom word for word; `### Acceptance` with `AC-1`, the expected behaviour of the reproduction; `### What changes`: the fix in a few bullets; `### Out of scope`: each related defect.
-- `## Acceptance scenarios`: written by the **scenarios-draft** block below, not by you: one scenario, the reproduction with its exact input and expected output, so the implementer tests it and the review's E2E check drives it.
-- `## Key decisions`: `### D1: <root cause>` (file and line, the data that goes wrong and where it comes from); `### D2: <fix>` with the alternatives considered, the call sites the fix reaches and why each stays correct; `### Risks`, with each related defect as `[Related, not fixed: <what, where>] -> its own Change`. Neither D2 nor the scenario covers a related defect.
+- `## Proposal`: the bug in one or two sentences and the reproduction (`.bdk/runs/<change>/debug/reproduction.md`); `### Intent` quoting the report's symptom word for word; `### Acceptance` with `AC-1`, the reproduction as a check that can run: its exact input (the command, request or steps, with the data) and the exact result expected instead of the bug (`AC-1 After \`tally add 5\`, \`tally total\` prints \`Total: 5.00\` and exits 0`), so the implementer tests it and the review's E2E check drives it (ADR-0038). AC-1 is the reproduction exactly as `debug/reproduction.md` ran it and nothing more: one input, the one it ran, and its result. Data the bug already wrote, other inputs and other entry points are not in it, even when the fix you have in mind would handle them: each is a related defect of step 3 and goes under Out of scope; `### What changes`: the fix in a few bullets, none of them for a related defect; `### Out of scope`: each related defect.
+- `## Key decisions`: `### D1: <root cause>` (file and line, the data that goes wrong and where it comes from); `### D2: <fix>` with the alternatives considered, the call sites the fix reaches and why each stays correct; `### Risks`, with each related defect as `[Related, not fixed: <what, where>] -> its own Change`. Neither D2 nor AC-1 covers a related defect. The issue has no `## Acceptance scenarios`: AC-1 is the fix's acceptance criterion, and the part owns it.
 
 From an issue: save the fetched `C/issue.md` to `C/source/issue.md` word for word, then replace `issue.md` with the body (Write); the tracker sees it at the fix gate. From any other report: write the body to `C/source/proposal.md` and create the issue: `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker create --title "<the bug, one line>" --body-file .bdk/runs/<change>/source/proposal.md --run <change>` (it writes `issue.md` and `issue.json`). Run it without asking: the spec of a Change is its issue (ADR-0028), so the report the user handed you is the consent to file it, as an intent is for `/bdk:propose`. When it fails, quote the error and stop with `Status: blocked`. With `tracker.kind` other than `github`, create it as `tracker.instructions` say.
 
-Then write the scenario: call the Skill tool with `bdk:scenarios-draft` and the arguments `<change> --reproduction .bdk/runs/<change>/debug/reproduction.md`. It reads the Proposal and the reproduction and puts `## Acceptance scenarios` between `## Proposal` and `## Key decisions` of `issue.md`, the same block a light design uses (ADR-0032), so a bug fix and a simple Change get their scenarios one way. Read its scenario name from `issue.md`.
+Write no `## Acceptance scenarios` section: a Change without a design has none, and its parts own its AC ids.
 
 Then, unless too large, write `C/plan/parts/01.md`:
 
@@ -105,21 +104,21 @@ files:
 
 ## Acceptance scenarios
 
-- Scenario: Total after an add
+- AC-1: after `tally add 5`, `tally total` prints `Total: 5.00` and exits 0
 
 ## Tasks
 
 1. Store the parsed amount in `add` instead of the text it was given
    - File: bin/tally.js, test/tally.test.js
    - Interface: none
-   - Verified by: Scenario: Total after an add; a test in test/tally.test.js that runs `tally add 5` then `tally total` in a scratch directory and expects `Total: 5.00`, exit 0
+   - Verified by: AC-1; a test in test/tally.test.js that runs `tally add 5` then `tally total` in a scratch directory and expects `Total: 5.00`, exit 0
 ```
 
-Each task changes one thing; the first task's `Verified by:` names the test that reproduces the bug with the reproduction's exact input, so the implementer sees it red before the fix. `files` lists every file the tasks touch, tests included. The only acceptance scenario is the reproduction scenario, and no task only pins behaviour that already works (a scenario that passes today): the implementer must see every acceptance test red, and such a test cannot fail, so it would block the fix. A related defect gets no scenario and no task either, even when its test would fail today: it is named in `issue.md` and `diagnosis.md`, not fixed here.
+Each task changes one thing; the first task's `Verified by:` names the test that reproduces the bug with the reproduction's exact input, so the implementer sees it red before the fix. `files` lists every file the tasks touch, tests included. The part owns `AC-1` alone, and no task only pins behaviour that already works (a scenario that passes today): the implementer must see every acceptance test red, and such a test cannot fail, so it would block the fix. A related defect gets no AC and no task either, even when its test would fail today: it is named in `issue.md` and `diagnosis.md`, not fixed here.
 
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md`: exit 1 lists problems, fix them and run it again; exit 3 is an environment problem, pass it on and stop.
 
-Done when `issue.md` holds the three sections, the issue exists on the tracker, and, unless too large, its part passes `bdk plan check`.
+Done when `issue.md` holds the two sections, the issue exists on the tracker, and, unless too large, its part passes `bdk plan check`.
 
 ## 6. Record the diagnosis
 
@@ -133,12 +132,12 @@ Change: fix-total-crash
 Reproduction: .bdk/runs/fix-total-crash/debug/reproduction.md
 Root cause: bin/tally.js:15 `add` pushes the text argument, so `total` sums strings and calls toFixed on a string
 Issue: #12
-Scenario: Total after an add
+AC: AC-1 after `tally add 5`, `tally total` prints `Total: 5.00` and exits 0
 Part: .bdk/runs/fix-total-crash/plan/parts/01.md
 Next: /bdk:debug fix-total-crash
 ```
 
-After `Root cause:`, write one line `Related: <where (file:line, or the data)> <what goes wrong>; <why this fix leaves it>` per related defect you found in step 3, none when there is none; `Issue:` is the issue's number; `Scenario:` names only the reproduction scenario. The first line is `Status: ready`, `too-large` (no `Part:` line; `Next: /bdk:design <change>`), `not-reproduced` (only `Reproduction:` and `Next:` with what would help reproduce it) or `blocked` (`Reason:` instead of `Root cause:`).
+After `Root cause:`, write one line `Related: <where (file:line, or the data)> <what goes wrong>; <why this fix leaves it>` per related defect you found in step 3, none when there is none; `Issue:` is the issue's number; `AC:` names only AC-1, the reproduction, as written in `issue.md`. The first line is `Status: ready`, `too-large` (no `Part:` line; `Next: /bdk:design <change>`), `not-reproduced` (only `Reproduction:` and `Next:` with what would help reproduce it) or `blocked` (`Reason:` instead of `Root cause:`).
 
 Done when `R/diagnosis.md` exists and its first line is the status.
 

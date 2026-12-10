@@ -111,12 +111,28 @@ describe("renderCheck", () => {
     );
   });
 
+  it("names the AC count of an issue without scenarios", () => {
+    const text = renderCheck({
+      ok: true,
+      limits: LIMITS,
+      issue: { path: "i.md", scenarios: [], acs: ["AC-1", "AC-2"] },
+      parts: [],
+      waves: [],
+      problems: [],
+    });
+    expect(text).toContain("issue: i.md, no scenario, 2 acceptance criteria\n");
+  });
+
   it("names the issue and its scenario count after the summary", () => {
     expect(
       renderCheck({
         ok: false,
         limits: LIMITS,
-        issue: { path: ".bdk/runs/x/issue.md", scenarios: ["Count flag", "Empty ledger"] },
+        issue: {
+          path: ".bdk/runs/x/issue.md",
+          scenarios: ["Count flag", "Empty ledger"],
+          acs: ["AC-1"],
+        },
         parts: [],
         waves: [],
         problems: [

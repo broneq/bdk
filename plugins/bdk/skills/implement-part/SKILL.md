@@ -35,7 +35,7 @@ Done when you know the part file, the run directory and whether this is a retry.
 ## 2. Read the contract
 
 1. The part whole: `files` in its frontmatter, the goal, the acceptance scenarios, the tasks with their `File`, `Interface` and `Verified by` lines.
-2. Each acceptance scenario of the part under `## Acceptance scenarios` in `.bdk/runs/<change>/issue.md` (the `###` heading the part names): its WHEN and THEN.
+2. Each acceptance scenario of the part under `## Acceptance scenarios` in `.bdk/runs/<change>/issue.md` (the `###` heading the part names): its WHEN and THEN. A part of a Change without a design owns AC ids instead (`- AC-2: <text>` under its `## Acceptance scenarios`, ADR-0038): read each under `### Acceptance` of `## Proposal`, with the input and expected result its `Verified by:` line gives. Below, an AC the part owns counts as an acceptance scenario: it gets a test seen red, and its WHEN and THEN are that input and result.
 3. `## Key decisions` in that `issue.md` (for a sub-issue, also the parent's `issue.md` its `design/gate.md` names), for the decisions behind the tasks.
 4. The rules: `bdk rules for --stage execute --files <file> --files <file> ...` with every path of `files`. Keep what it prints.
 5. The project instructions: `CLAUDE.md` and `AGENTS.md` in the project root and in each directory on the way to a file of the part, and each `.claude/rules/*.md` whose `paths` match a file of the part.
@@ -51,7 +51,7 @@ Before you edit any file, check each task:
 - The `Interface` names what exists as it says (open the file, read the signature), or what the task creates.
 - Everything the task needs to change is in the part's `files`.
 - The task agrees with each scenario it is verified by: compute the THEN from what the task says and compare.
-- Each acceptance scenario exists in `issue.md`.
+- Each acceptance scenario (or AC id) exists in `issue.md`.
 
 A failed check is a **plan defect**: go to step 7 with `Status: blocker` and `Kind: plan-defect`, having edited nothing. Do not pick the side you think is right and do not work around it: a plan that disagrees with itself was missed by its verifier, and the caller decides. Example: a task says a duration is stored in minutes while its scenario expects `90` seconds to print `1:30`; that is a defect, not a choice.
 

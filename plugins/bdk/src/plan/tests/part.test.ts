@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  readAcs,
+  readIssueAcs,
   countTasks,
   partId,
   readIssueScenarios,
@@ -36,6 +38,7 @@ describe("readPart", () => {
       tasks: 2,
       bytes: new TextEncoder().encode(text).length,
       scenarios: [],
+      acs: [],
       verifiedBy: [],
       faults: [],
     });
@@ -218,6 +221,30 @@ describe("readIssueScenarios", () => {
   it("is empty for None. and undefined without the section", () => {
     expect(readIssueScenarios("## Acceptance scenarios\n\nNone.\n")).toEqual([]);
     expect(readIssueScenarios("## Proposal\n### Acceptance scenarios\n")).toBeUndefined();
+  });
+});
+
+describe("readIssueAcs and readAcs", () => {
+  it("reads the AC ids under ## Proposal / ### Acceptance, without a struck one", () => {
+    const text = [
+      "## Proposal",
+      "### Intent",
+      "- AC-9 not here",
+      "### Acceptance",
+      "- AC-1 counts",
+      "* ~~AC-2 dropped~~ (SL-1)",
+      "- AC-3 prints",
+      "## Key decisions",
+      "### Acceptance",
+      "- AC-4 not here",
+    ].join("\n");
+    expect(readIssueAcs(text)).toEqual(["AC-1", "AC-3"]);
+  });
+
+  it("reads the AC ids a part owns under ## Acceptance scenarios", () => {
+    const text =
+      "## Goal\n- AC-9\n## Acceptance scenarios\n- AC-1: counts\n- AC-2\n- Scenario: S\n";
+    expect(readAcs(text)).toEqual(["AC-1", "AC-2"]);
   });
 });
 

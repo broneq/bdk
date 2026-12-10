@@ -13,7 +13,7 @@ export const splitResult = issueSummary.extend({
       ref: z.string(),
       url: z.string(),
       created: z.boolean(),
-      /** `light`: starts at the plan; `full`: runs a design of its own (ADR-0032). */
+      /** `none`: starts at the plan; `full`: runs a design of its own (ADR-0038). */
       design: z.enum(SUB_DESIGNS),
     }),
   ),

@@ -1,18 +1,17 @@
 ---
-status: accepted
+status: superseded by ADR-0038
 date: 2026-12-07
 decision-makers: broneq
 enforced-by:
-  - plugins/bdk/src/run/tests/light.test.ts
   - plugins/bdk/tests/tracker.test.ts
 measured-by:
-  - plugins/bdk/evals/scenarios-draft-light
-  - plugins/bdk/evals/propose-light
   - plugins/bdk/evals/design-revisions
   - plugins/bdk/evals/design-split-sub-design
 ---
 
 # ADR-0032: A Change with nothing open gets a light design; a sub-issue may get a design of its own
+
+> **Superseded by [ADR-0038](0038-design-or-straight-to-the-plan.md).** The light design and `/bdk:scenarios-draft` are gone: a Change runs a design or goes straight to the plan, whose parts own its scenarios or, without them, its `AC-n`. The sub-issue designs and the revisions before the gate stay, a sub-issue's `light` now named `none`.
 
 ## Context and Problem Statement
 

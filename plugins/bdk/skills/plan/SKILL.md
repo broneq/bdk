@@ -1,6 +1,6 @@
 ---
 name: plan
-description: 'Runs the plan stage of a BDK Change - drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on a gap of the design. Resumes from the run files. Use when a Change has its acceptance scenarios and key decisions and needs a plan, when asked to "plan" a Change.'
+description: 'Runs the plan stage of a BDK Change - drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on a gap of the design. Resumes from the run files. Use when a Change has its acceptance criteria, and its design when it runs one, and needs a plan, when asked to "plan" a Change.'
 argument-hint: "[change-name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Glob Grep Agent SendMessage ToolSearch
 ---
@@ -31,15 +31,15 @@ The argument names the Change. Without one, take the only directory under `.bdk/
 
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status <change>`. Each file it names on a `stale:` line was written against an input that changed since (an edit of `issue.md` or of a part, by hand or by another tool) and counts as missing (ADR-0031). When it names the step `stale-after-execute`, stop: run no block, quote its reason, and say that a plan changed after a committed part needs the branch reverted or a new Change.
 
-The plan needs a finished design. Stop, run no block, and name `/bdk:design <change>` as the stage to run first when:
+A Change either runs a design first or comes straight to the plan (ADR-0038). Stop, run no block, and name the stage to run first when:
 
-- `.bdk/runs/<change>/issue.md` is missing, or has no `## Acceptance scenarios` or no `## Key decisions` heading;
-- the last design report `.bdk/runs/<change>/design/verify-N.md` (highest N) exists and its frontmatter does not say `verdict: pass`;
+- `.bdk/runs/<change>/issue.md` is missing, or has no `## Proposal` with an `AC-<n>` under `### Acceptance`: `/bdk:propose`;
+- a design was started and is not finished (`/bdk:design <change>`): `issue.md` holds `## Acceptance scenarios` but no `## Key decisions`; `issue.md` holds `## Key decisions` and there is neither a design report nor `design/gate.md` (or `debug/gate.md`); or the last design report `.bdk/runs/<change>/design/verify-N.md` (highest N) exists and its frontmatter does not say `verdict: pass`;
 - the status names a file under `design/` (or `debug/gate.md`) as stale: the design changed after it was verified or approved.
 
-A design without any design report was written by hand, is a sub-issue's (its `design/gate.md` names a `parent`), or is a **light design** (`design/light.md` says `design: light`, ADR-0032): plan it. A light design has no gate yet: `verify-plan` checks its scenarios, and its one gate comes after this plan. When `design/split.json` exists, the Change was split into sub-issues: run no block, and name for each key of that file `/bdk:plan <change>-<key>` (`design: light`) or `/bdk:design <change>-<key>` (`design: full`, a sub-issue with a design of its own).
+A Change without a design (no `## Acceptance scenarios`, no `## Key decisions`, no design report and no gate) is planned from its acceptance criteria: its parts own its `AC-<n>`, and `verify-plan` checks them against the source, since no design verifier did. An approved design without a design report is a sub-issue's (its `design/gate.md` names a `parent`) or a bug fix's (`debug/gate.md`): plan it. When `design/split.json` exists, the Change was split into sub-issues: run no block, and name for each key of that file `/bdk:plan <change>-<key>` (`design: none`) or `/bdk:design <change>-<key>` (`design: full`, a sub-issue with a design of its own).
 
-Done when you hold the Change name and the budget, and the design is finished.
+Done when you hold the Change name and the budget, and the Change has a finished design or none.
 
 ## 2. Find where to start
 
@@ -93,6 +93,6 @@ Reply in a few lines:
 - the waves and their number, from the last check (row 4: run **check** once for them);
 - the last verdict with its report path, and the verifier passes used of the budget;
 - the choices `plan-draft` named as made inside the design's frame;
-- after a passing report, the next stage: `/bdk:execute <change>`, or for a light design `/bdk:design <change>`, whose gate approves the scenarios and the plan together.
+- after a passing report, the next stage: `/bdk:execute <change>`.
 
 End your turn there; the plan stays uncommitted for review.

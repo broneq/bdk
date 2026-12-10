@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# ledger-designed.sh with add-csv-export designed as a split (ADR-0032): its scenarios say
+# ledger-designed.sh with add-csv-export designed as a split (ADR-0038): its scenarios say
 # `Split into sub-issues.`, its key decisions bind both pieces, and design/split.json marks `csv`
-# light (its scenarios written by the parent's design) and `command` full (how a user runs the
+# none (designed by the parent, its scenarios written by the parent's design) and `command` full (how a user runs the
 # export is left to its own design). A passing design/verify-1.md records the input; the design
 # gate is automatic and questions are decided and recorded.
 set -euo pipefail
@@ -19,7 +19,7 @@ const decisions = text.indexOf("## Key decisions");
 const risks = text.indexOf("### Risks");
 if (start < 0 || decisions < 0 || risks < 0) throw new Error("the designed issue.md changed");
 const split = `### D3: Split into sub-issues
-Two pull requests that can land apart: \`csv\` (AC-2), the pure \`exportCsv\` of D1 and D2, designed here, so its design is light; \`command\` (AC-1), how a user runs the export, blocked by \`csv\`. The command adds a public interface this design does not settle (its name, how it takes the range, where the file goes), so it gets a design of its own (\`full\`), bound by D1 and D2. Alternative: one pull request - lost, the command needs decisions of its own and \`exportCsv\` is useful without it.
+Two pull requests that can land apart: \`csv\` (AC-2), the pure \`exportCsv\` of D1 and D2, designed here, so it needs no design of its own (\`none\`); \`command\` (AC-1), how a user runs the export, blocked by \`csv\`. The command adds a public interface this design does not settle (its name, how it takes the range, where the file goes), so it gets a design of its own (\`full\`), bound by D1 and D2. Alternative: one pull request - lost, the command needs decisions of its own and \`exportCsv\` is useful without it.
 
 `;
 fs.writeFileSync(file, text.slice(0, start) + "## Acceptance scenarios\n\nSplit into sub-issues.\n\n" + text.slice(decisions, risks) + split + text.slice(risks));
@@ -27,7 +27,7 @@ fs.writeFileSync(file, text.slice(0, start) + "## Acceptance scenarios\n\nSplit 
 
 cat > "$run/design/split.json" <<'JSON'
 { "sub-issues": [
-  { "key": "csv", "title": "CSV text of a date range", "body-file": "sub-csv.md", "design": "light" },
+  { "key": "csv", "title": "CSV text of a date range", "body-file": "sub-csv.md", "design": "none" },
   { "key": "command", "title": "Export command", "body-file": "sub-command.md", "blocked-by": ["csv"], "design": "full" }
 ] }
 JSON

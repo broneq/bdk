@@ -382,7 +382,7 @@ describe("bdk tracker split", () => {
         ref: `${REPO}#8`,
         url: `https://github.com/${REPO}/issues/8`,
         created: true,
-        design: "light",
+        design: "none",
       },
       {
         key: "export",
@@ -396,7 +396,7 @@ describe("bdk tracker split", () => {
         ref: `${REPO}#10`,
         url: `https://github.com/${REPO}/issues/10`,
         created: true,
-        design: "light",
+        design: "none",
       },
     ]);
     expect(result.relationsAdded).toEqual([
@@ -455,18 +455,18 @@ describe("bdk tracker split", () => {
     expect(existsSync(join(project, ".git/bdk-eval/issues/8.json"))).toBe(false);
   });
 
-  it("prints the design of each sub-issue, light when the entry names none", async () => {
+  it("prints the design of each sub-issue, none when the entry names none", async () => {
     write(`${RUN}/split/split.json`, JSON.stringify(SPLIT));
     const text = renderSplit(
       splitResult.parse(
         await ok(["tracker", "split", "--run", "v3-7-export", "--file", `${RUN}/split/split.json`]),
       ),
     );
-    expect(text).toContain(`schema: ${REPO}#8 created, design: light`);
+    expect(text).toContain(`schema: ${REPO}#8 created, design: none`);
     expect(text).toContain(`export: ${REPO}#9 created, design: full`);
   });
 
-  it("refuses a design other than light or full", async () => {
+  it("refuses a design other than none or full", async () => {
     write(
       `${RUN}/split/split.json`,
       JSON.stringify({ "sub-issues": [{ key: "a", title: "A", body: "a", design: "lite" }] }),

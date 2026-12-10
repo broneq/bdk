@@ -1,5 +1,5 @@
 // `bdk plan check <dir> [--issue <file>]`: the parts of a plan checked against the configured part
-// limits and, with `--issue`, against the scenarios of the Change's issue
+// limits and, with `--issue`, against the scenarios (or AC ids) of the Change's issue
 // (`docs/bdk/concepts/stages.md`). Plan faults are the answer; only a missing directory or issue
 // file and a missing or invalid configuration are errors.
 
@@ -10,7 +10,7 @@ import type { ConfigDeps } from "../../config/index.ts";
 import { CliError } from "../../shared/cli/index.ts";
 import { checkPlan } from "../domain/check.ts";
 import type { IssueScenarios, Limits } from "../domain/check.ts";
-import { readIssueScenarios, readPart } from "../domain/part.ts";
+import { readIssueAcs, readIssueScenarios, readPart } from "../domain/part.ts";
 import type { CheckResult } from "../schema/check.ts";
 import { readPartFiles } from "../store/parts.ts";
 
@@ -49,7 +49,7 @@ function issueScenarios(deps: PlanDeps, path: string): IssueScenarios {
       "Pass the issue.md of the Change: .bdk/runs/<change>/issue.md.",
     );
   }
-  return { path, names: readIssueScenarios(text) };
+  return { path, names: readIssueScenarios(text), acs: readIssueAcs(text) };
 }
 
 /** Checks the plan in `dir`; with `issue`, the path of the Change's issue body, its scenarios too. */
@@ -69,7 +69,11 @@ export function check(deps: PlanDeps, dir: string, issue?: string): CheckResult 
     issue:
       scenarios === undefined
         ? null
-        : { path: scenarios.path, scenarios: [...(scenarios.names ?? [])] },
+        : {
+            path: scenarios.path,
+            scenarios: [...(scenarios.names ?? [])],
+            acs: [...scenarios.acs],
+          },
     parts: checked.parts.map((part) => ({ ...part, dependsOn: [...part.dependsOn] })),
     waves: checked.waves.map((wave) => ({ ...wave, parts: [...wave.parts] })),
     problems: checked.problems.map((problem) => ({ ...problem, parts: [...problem.parts] })),

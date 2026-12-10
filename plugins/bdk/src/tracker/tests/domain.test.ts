@@ -83,7 +83,7 @@ describe("splitProblems", () => {
     title,
     body: "",
     blockedBy,
-    design: "light",
+    design: "none",
   });
 
   it("accepts a sound split", () => {
@@ -116,9 +116,9 @@ describe("splitProblems", () => {
 describe("missingRelations", () => {
   it("leaves out the relations GitHub holds", () => {
     const subs = [
-      { key: "a", title: "A", body: "", blockedBy: [], design: "light" as const },
-      { key: "b", title: "B", body: "", blockedBy: ["a"], design: "light" as const },
-      { key: "c", title: "C", body: "", blockedBy: ["a", "b"], design: "light" as const },
+      { key: "a", title: "A", body: "", blockedBy: [], design: "none" as const },
+      { key: "b", title: "B", body: "", blockedBy: ["a"], design: "none" as const },
+      { key: "c", title: "C", body: "", blockedBy: ["a", "b"], design: "none" as const },
     ];
     const refs = new Map([
       ["a", "o/r#1"],
