@@ -25,7 +25,7 @@ Done when you are `bdk:explorer`, or the agent has answered.
 
 ## 1. Find the Change
 
-The argument names the Change. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to explore, and stop.
+The argument names the Change. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to explore, and stop.
 
 When the configuration has no `tools.e2e` item, reply `Skipped: no tools.e2e entry` and stop: write nothing.
 

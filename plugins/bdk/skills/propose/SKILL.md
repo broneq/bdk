@@ -1,6 +1,6 @@
 ---
 name: propose
-description: 'Opens a BDK Change from an intent or a tracker issue - saves the source, writes the proposal of its issue with the intent, acceptance criteria (AC-1..n) and what changes, checks conditional criteria in the code, and asks every scope question in one round. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.'
+description: 'Opens a BDK Change from an intent or a tracker issue - saves the source, writes the proposal of its issue with the intent, acceptance criteria (AC-1..n) and what changes, checks conditional criteria in the code, and asks every scope question in one round. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N".'
 argument-hint: '"<intent>" | #<issue> | <issue URL> [--name <change>]'
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(gh issue view *) Read Write Edit Glob Grep Agent AskUserQuestion
 ---
@@ -28,7 +28,7 @@ Done when the project is configured, or you have stopped.
 - An issue reference (`#42`, `42`, `owner/repo#42`, an issue URL): the source is that issue.
 - Any other text: the intent, as the user wrote it.
 - No argument and no request in the conversation: ask the user what to change, and create nothing until they answer.
-- `--name <change>` (as `/bdk:run` passes it): the Change's name, taken off the input. When it does not match `^[a-z0-9][a-z0-9-]*$`, stop: create nothing and name the rule.
+- `--name <change>`: the Change's name, taken off the input. When it does not match `^[a-z0-9][a-z0-9-]*$`, stop: create nothing and name the rule.
 
 Without `--name`, read the project's rules first, `CLAUDE.md` at the root and `.claude/rules/*.md` when present: when one says how a Change is named ("A change is named `v3-<N>-<slug>`"), follow it, N being the issue number. Without such a rule, name it in kebab-case, two to five words of the change; from an issue, `<issue-number>-<slug>` (`42-csv-export`). When the name needs the issue's title, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker states --issue <ref>` (one line: reference, state, title). Either way the name matches `^[a-z0-9][a-z0-9-]*$`.
 

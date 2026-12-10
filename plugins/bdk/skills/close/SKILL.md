@@ -1,6 +1,6 @@
 ---
 name: close
-description: 'Closes a reviewed Change - commits what is left, checks the product against the spec of its issue, pushes the branch, opens a pull request into the base branch, records it in the ADRs and closes the issue with a summary. Stops before the push when the product does not match the issue. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.'
+description: 'Closes a reviewed Change - commits what is left, checks the product against the spec of its issue, pushes the branch, opens a pull request into the base branch, records it in the ADRs and closes the issue with a summary. Stops before the push when the product does not match the issue. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change.'
 argument-hint: "[change-name] [--base <branch>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git status *) Bash(git symbolic-ref *) Bash(git rev-parse *) Bash(git branch *) Bash(git switch *) Bash(git log *) Bash(git push *) Bash(gh pr view *) Bash(gh pr create *) Read Glob Grep Write Edit Skill Agent
 ---
@@ -26,17 +26,11 @@ Before each step, tell the user in one line what runs and what it writes, e.g. `
 
 When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: run nothing else and reply with that line.
 
-- **Change**: the first argument. Without one: the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`. With none or several, name what you found and stop. `R` is `.bdk/runs/<change>/`. Without `R/issue.md`, stop: the Change has no spec to close against; name `/bdk:propose`.
+- **Change**: the first argument. Without one: the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`. With none or several, name what you found and stop. `R` is `.bdk/runs/<change>/`. Without `R/issue.md`, stop: the Change has no spec to close against; name `/bdk:propose`.
 - **Base**: `--base <branch>` when given; else `git symbolic-ref --short refs/remotes/origin/HEAD` without its `origin/` prefix; else `main`.
 - **Branch**: `git branch --show-current`. When it prints the base or nothing (detached `HEAD`), run `git switch -c <change>`: every Change gets its own branch, and the base keeps its commits. When that branch exists already, stop: name it, and say that `/bdk:close` runs on the Change's branch.
 
-When `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json` exits 0 and its queue (the run of this checkout) holds the Change, read the Change's entry:
-
-- stage `propose`, `design`, `plan`, `execute` or `auto-review`: stop, run nothing, and name the stage, its reason and its command (`/bdk:<stage> <change>`);
-- stage `done`: reply with the first line of `R/close/pr.md` and stop;
-- stage `close`: go on.
-
-Without a run that queues the Change, the user's command is the consent to close: go on. When `R/close/pr.md` exists, reply with its first line and stop: the Change is closed.
+The user's command is the consent to close: go on. When `R/close/pr.md` exists, reply with its first line and stop: the Change is closed.
 
 Done when you hold the Change, the base and the branch, and you are on the branch.
 
@@ -74,7 +68,7 @@ Run `gh pr view <branch> --json url,state`. When it prints an open pull request,
 Otherwise gather the body from files (Read and Grep, not from memory):
 
 - What the Change does: the Why of `## Proposal` and its `### What changes` in `R/issue.md`, in a few lines.
-- `Resolves #<n>`: the issue's number, from `url` in `R/issue.json`, else the Change's `issue` in `bdk run status --json`. Write it whatever the base: it links the issue only into the default branch, and names it everywhere.
+- `Resolves #<n>`: the issue's number, from `url` in `R/issue.json`. Write it whatever the base: it links the issue only into the default branch, and names it everywhere.
 - Spec: the scenario names of `## Acceptance scenarios` (or `None.`), and the spec-conformance verdict (`verdict: pass`).
 - E2E: the first line of the latest E2E verdict, the file modified last of `R/e2e/verdict.md` and `R/review/round-*/e2e/verdict.md` (Glob lists the newest first), or `no E2E results`. When that line is `Verdict: FAIL`, add the `E2E:` line of `## Checked` of `close/spec-conformance.md` as written: it names each failed path the review cleared (its judge levelled the finding `not-a-problem`) and why, which is why the check passed.
 - Review: the number of `R/review/round-N/` directories, or `no review round ran`.

@@ -257,7 +257,7 @@ policy:
   questions: decide-and-record
 ```
 
-`/bdk:run` then takes a queue from intent to pull requests, deciding open questions with the recommended answer and recording each decision in the Change, which the final report lists. It still stops on a blocked part or a spent budget. What each setting skips is on [gates and budgets](/bdk/concepts/gates-and-budgets).
+Each stage then runs to its end without asking, deciding open questions with the recommended answer and recording each decision in the Change, which its pull request lists. You still start each stage, and a stage still stops on a blocked part or a spent budget. What each setting skips is on [gates and budgets](/bdk/concepts/gates-and-budgets).
 
 ### Design the user experience, or skip it
 

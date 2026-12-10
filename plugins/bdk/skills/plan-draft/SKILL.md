@@ -22,7 +22,7 @@ This block runs on the `bdk:planner` agent, whose instructions start with "You a
 ## 1. Start
 
 - The block above says `BDK not configured: run /bdk:setup` or `BDK configuration invalid`: write nothing, pass that line on, stop.
-- The Change is the argument. Without one, take the `current` Change of this checkout's run (`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run status --json`, when it exits 0), else the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; none or several: name them, ask which, stop.
+- The Change is the argument. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; none or several: name them, ask which, stop.
 - The Change needs `.bdk/runs/<change>/issue.md` with `## Proposal`, `## Acceptance scenarios` and `## Key decisions`. Name what is missing and stop. When its `## Acceptance scenarios` says `Split into sub-issues.`, plan nothing: name, for each key of `design/split.json`, `/bdk:plan-draft <change>-<key>` (`design: light`) or `/bdk:design <change>-<key>` (`design: full`) and stop.
 - Glob `.bdk/runs/<change>/plan/verify-*.md`. The one with the highest number is the last report. When it exists and its frontmatter does not say `verdict: pass`, go to step 6. Otherwise, when parts exist, you are redrafting: keep what still holds.
 

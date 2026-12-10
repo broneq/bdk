@@ -20,7 +20,7 @@ Records one architecture decision as an ADR with BDK's frontmatter in the projec
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the review stage of a Change - review rounds (group reviews, checks, E2E, integration, judge), triage, a fix pass, then a next round on the fixes - until nothing is left to fix or the round budget is spent. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean, or when /bdk:run reaches the review stage.
+Runs the review stage of a Change - review rounds (group reviews, checks, E2E, integration, judge), triage, a fix pass, then a next round on the fixes - until nothing is left to fix or the round budget is spent. Resumes from the round files. Use when a Change is built and should be reviewed, when asked to "review" a Change or its branch until it is clean.
 
 ## `/bdk:check-protocol` {#check-protocol}
 
@@ -44,7 +44,7 @@ Answers questions about a BDK project with the bdk command line - configuration,
 
 Started by: you, or Claude when your request matches the description below.
 
-Closes a reviewed Change - commits what is left, checks the product against the spec of its issue, pushes the branch, opens a pull request into the base branch, records it in the ADRs and closes the issue with a summary. Stops before the push when the product does not match the issue. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change, or when /bdk:run reaches the close stage.
+Closes a reviewed Change - commits what is left, checks the product against the spec of its issue, pushes the branch, opens a pull request into the base branch, records it in the ADRs and closes the issue with a summary. Stops before the push when the product does not match the issue. Use when a Change is reviewed and ready to ship, when asked to "close", "finish" or "open the PR for" a Change.
 
 ## `/bdk:command-rules` {#command-rules}
 
@@ -92,7 +92,7 @@ Fixes a reported bug end to end - reproduces it and finds the root cause (diagno
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the design stage of a BDK Change - maps the code and the product, designs the user experience of a UI Change, drafts the acceptance scenarios and key decisions while grilling the user, verifies them until they pass, then applies the design gate, syncs the issue and creates the sub-issues of an approved split. Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change, or when /bdk:run reaches the design stage.
+Runs the design stage of a BDK Change - maps the code and the product, designs the user experience of a UI Change, drafts the acceptance scenarios and key decisions while grilling the user, verifies them until they pass, then applies the design gate, syncs the issue and creates the sub-issues of an approved split. Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change.
 
 ## `/bdk:design-architecture` {#design-architecture}
 
@@ -124,7 +124,7 @@ Turns a bug report into a fix contract backed by evidence - reproduces the bug o
 
 Started by: you, or Claude when your request matches the description below.
 
-Analyses how a finished BDK run went - stages, agents, time, tokens, cost, retries and waste - from its run files and session transcripts, and writes a cited diagnostics report. Use when the user asks why a run was slow or expensive, what a run cost, what went wrong in a run, or wants a diagnostics report or post-mortem of a Change, a session or /bdk:run.
+Analyses how a finished BDK run went - stages, agents, time, tokens, cost, retries and waste - from its run files and session transcripts, and writes a cited diagnostics report. Use when the user asks why a run was slow or expensive, what a run cost, what went wrong in a run, or wants a diagnostics report or post-mortem of a Change or a session.
 
 ## `/bdk:e2e-check` {#e2e-check}
 
@@ -140,7 +140,7 @@ Uses the product as a user would to confirm that a Change works - drives the mai
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the execute stage of a Change - one bdk:lead agent builds every part of the verified plan test-first, wave by wave, a commit per part - and passes its result or a blocker on. Use when a whole Change or its whole plan should be built, when asked to "execute", "build" or "implement" a Change or its plan, or when /bdk:run reaches the execute stage. Not for one part: implement-part builds a single part.
+Runs the execute stage of a Change - one bdk:lead agent builds every part of the verified plan test-first, wave by wave, a commit per part - and passes its result or a blocker on. Use when a whole Change or its whole plan should be built, when asked to "execute", "build" or "implement" a Change or its plan. Not for one part: implement-part builds a single part.
 
 ## `/bdk:execute-waves` {#execute-waves}
 
@@ -212,7 +212,7 @@ Judges the findings of a BDK review round - checks each against the code and the
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the plan stage of a BDK Change - drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on a gap of the design. Resumes from the run files. Use when a Change has its acceptance scenarios and key decisions and needs a plan, when asked to "plan" a Change, or when /bdk:run reaches the plan stage.
+Runs the plan stage of a BDK Change - drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on a gap of the design. Resumes from the run files. Use when a Change has its acceptance scenarios and key decisions and needs a plan, when asked to "plan" a Change.
 
 ## `/bdk:plan-draft` {#plan-draft}
 
@@ -252,7 +252,7 @@ The review of one GitHub pull request as the bdk:lead agent runs it - group revi
 
 Started by: you, or Claude when your request matches the description below.
 
-Opens a BDK Change from an intent or a tracker issue - saves the source, writes the proposal of its issue with the intent, acceptance criteria (AC-1..n) and what changes, checks conditional criteria in the code, and asks every scope question in one round. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N", or when /bdk:run reaches the propose stage.
+Opens a BDK Change from an intent or a tracker issue - saves the source, writes the proposal of its issue with the intent, acceptance criteria (AC-1..n) and what changes, checks conditional criteria in the code, and asks every scope question in one round. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N".
 
 ## `/bdk:recon` {#recon}
 
@@ -293,14 +293,6 @@ Reviews a whole BDK Change top down after its group reviews - every scenario rea
 Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
 One review round of a Change as the bdk:lead agent runs it - group reviews, checks, spec conformance, integration, E2E and the judge, ending in the round report. Not for users: /bdk:auto-review is the command. Use when the bdk:lead agent is started with a prompt naming bdk:review-round.
-
-## `/bdk:run` {#run}
-
-`/bdk:run [--until <stage>] ["<intent>" | #<issue> [#<issue> ...]]`
-
-Started by: you, or Claude when your request matches the description below.
-
-Autopilot over a queue of Changes from an intent, an issue or a list of issues - each on its own branch through propose, design, plan, execute, auto-review and close until it has a pull request; --until STAGE stops after a stage. Resumes from files. Use when asked to carry a feature, an issue or several issues end to end, to "run" or "continue the run", or to work through a list of issues to pull requests.
 
 ## `/bdk:scenarios-draft` {#scenarios-draft}
 

@@ -50,7 +50,7 @@ Then the **design gate**: BDK asks you to approve the design, naming the files t
 git switch -c add-csv-export
 ```
 
-When you skip the branch, `/bdk:execute` creates one named after the Change. `/bdk:run` does all of this for you.
+When you skip the branch, `/bdk:execute` creates one named after the Change.
 
 ## Execute
 
@@ -91,21 +91,13 @@ BDK commits what is left, checks that the product matches the spec in the issue 
 
 You review and merge the pull request.
 
-## Let BDK run the whole way: `/bdk:run`
+## One stage at a time
 
-```text
-/bdk:run "users can export the order list as CSV"
-/bdk:run #42 #43 #44
-/bdk:run --until design #42
-```
-
-`/bdk:run` builds a queue of Changes (from an intent, or from issues, in the order their "blocked by" links allow) and runs the same stages for each, on its own branch; a Change split at its design gate continues as one Change per sub-issue, and a sub-issue the design marked `full` gets a design of its own before its plan. It stops whenever a stage needs you: a gate, a question, a blocked part, a spent budget. A Change with a question about its acceptance criteria that only you may answer does not stop the queue: it is marked `needs-user`, and the run goes on with the next Change; answer it with `/bdk:design <change>`. Run `/bdk:run` with no arguments to continue where it stopped. With `--until <stage>` (`propose`, `design`, `plan`, `execute` or `auto-review`) it takes each Change through that stage and no further: `--until design` gives you the approved designs to read before anything is planned, `--until plan` the plans too. A later `/bdk:run` without `--until` continues each of them at its next stage. The final report lists the pull requests, every decision taken without you and every Change that needs you.
-
-How far it goes without you depends on [gates and budgets](/bdk/concepts/gates-and-budgets). With the defaults it stops at every design gate and every triage.
+You start every stage. Each one ends with a short report that names the next command; read what it produced, then run that command, or ask for changes first. How much a stage decides on its own depends on [gates and budgets](/bdk/concepts/gates-and-budgets): with the defaults it stops at every design gate and every triage. A Change split at its design gate continues as one Change per sub-issue, each started by you in the order of its blockers; a sub-issue the design marked `full` gets a design of its own before its plan. A question about the acceptance criteria that only you may answer stops the stage; answer it with `/bdk:design <change>`.
 
 ## When something stops
 
-Every stage writes its progress to files and starts at its first missing file. After a break, a stop for your decision or a crash, run the same command again: it continues. `bdk run status` (ask Claude to run it) shows the open stage of each Change and why it is open; `/bdk:<stage> <change>` continues it. The files of each stage are listed in [run state](/bdk/concepts/run-state).
+Every stage writes its progress to files and starts at its first missing file. After a break, a stop for your decision or a crash, run the same command again: it continues. `bdk run status <change>` (ask Claude to run it) shows the open stage of a Change and why it is open; `/bdk:<stage> <change>` continues it. The files of each stage are listed in [run state](/bdk/concepts/run-state).
 
 ## Other entry points
 

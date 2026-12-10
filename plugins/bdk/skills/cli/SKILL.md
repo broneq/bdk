@@ -10,7 +10,7 @@ Answer from `bdk`, not from memory or by reading `.bdk/` files. Run it as `"${CL
 
 Questions you answer with a read command:
 - Which value a setting has and where it comes from, or whether the configuration is valid: `bdk config show [<key>]` and `bdk config check`.
-- Where the autopilot run stands, which Change is current, what stage each is in, and which reports or gates are stale because their input changed: `bdk run status`, also for one Change without a run. The input hashes a verifier report or gate records: `bdk run inputs`.
+- Where a Change stands, what stage it is in, and which reports or gates are stale because their input changed: `bdk run status [<change>]`, without an argument for the only Change under `.bdk/runs/`. The input hashes a verifier report or gate records: `bdk run inputs`.
 - What a review round holds, by level and decision: `bdk findings list <log>`; the log is `.bdk/runs/<change>/review/round-<N>/findings.jsonl`.
 - Whether the plan parts of a Change fit the limits and name each scenario of its issue once: `bdk plan check <dir> --issue <issue.md>`.
 - Which rules a role reads for its stage and files: `bdk rules for`.
@@ -23,6 +23,6 @@ Questions you answer with a read command:
 
 Commands that write belong to a stage skill; call one yourself only when the user asks for exactly that: `bdk config set` (user's request), `bdk findings add`, `bdk findings level` and `bdk findings decide` (review, judge, triage), `bdk findings report` (rewrites review.md), `bdk arch render` (rewrites the diagrams of the architecture doc after its module map changed), `bdk check record` (execute, review; `bdk check prepare` only writes a plan, the lines it prints are the check), `bdk adr index` (`/bdk:adr`), `bdk adr accept` (the design gate), `bdk adr reject` (design-architecture) and `bdk adr status` (close), `bdk tracker create`, `bdk tracker fetch`, `bdk tracker sync` and `bdk tracker split` (the stages that read and write the change's issue). The host runs `bdk hooks session-start` and `bdk hooks pre-tool-use`; never call them.
 
-The CLI never runs a stage. For work, not a question, use the skill: `/bdk:run` for an intent or issues to pull requests, `/bdk:propose`, `/bdk:design`, `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close` for one stage, `/bdk:debug` for a bug, `/bdk:pr-review` for a pull request, `/bdk:diagnose-run` to analyse a finished run.
+The CLI never runs a stage. For work, not a question, use the skill: `/bdk:propose`, `/bdk:design`, `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close`, one stage each, started by the user in that order, `/bdk:debug` for a bug, `/bdk:pr-review` for a pull request, `/bdk:diagnose-run` to analyse a finished run.
 
 Done when the reply states what the command printed, in your words, and names the command you ran.

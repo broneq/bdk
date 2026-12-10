@@ -58,7 +58,7 @@ const reasons = [
   },
   {
     title: "Autonomy you choose",
-    text: "Stop at every design and every finding, or let /bdk:run go from intent to pull request and record what it decided.",
+    text: "Stop at every design and every finding, or let each stage decide by your policy and record what it decided.",
     link: "/bdk/concepts/gates-and-budgets",
   },
   {
@@ -138,7 +138,7 @@ const year = new Date().getFullYear();
               <li><span class="bn-tag">Specs in your issues</span></li>
               <li><span class="bn-tag">E2E as a user</span></li>
               <li><span class="bn-tag">Test-first parts</span></li>
-              <li><span class="bn-tag">Autopilot</span></li>
+              <li><span class="bn-tag">You start each stage</span></li>
             </ul>
           </div>
         </div>
@@ -147,9 +147,13 @@ const year = new Date().getFullYear();
           <pre><code><span class="bdk-prompt">&gt;</span> /bdk:setup
 <span class="bdk-out">.bdk/settings.yaml written</span>
 
-<span class="bdk-prompt">&gt;</span> /bdk:run "orders export as CSV"
-<span class="bdk-out">propose → design → plan</span>
-<span class="bdk-out">execute → review → close</span>
+<span class="bdk-prompt">&gt;</span> /bdk:propose "orders export as CSV"
+<span class="bdk-out">next: /bdk:design orders-csv</span>
+
+<span class="bdk-prompt">&gt;</span> /bdk:design orders-csv
+<span class="bdk-out">next: /bdk:plan orders-csv</span>
+<span class="bdk-out">...</span>
+<span class="bdk-prompt">&gt;</span> /bdk:close orders-csv
 <span class="bdk-out">pull request opened</span></code></pre>
         </div>
       </div>
@@ -201,8 +205,8 @@ const year = new Date().getFullYear();
             Six stages<span class="bn-dot">.</span><span class="muted">One command each.</span>
           </h2>
           <p class="subtitle">
-            Run them one by one and decide at every step, or let <code>/bdk:run</code> take a queue
-            of intents to pull requests.
+            You run them one by one: each stage ends by naming the next, and starting it is your
+            approval.
           </p>
         </header>
         <ol class="bn-cols bn-cols--3 bdk-steps">

@@ -211,8 +211,8 @@ describe("bdk hooks session-start", () => {
     const positions = stages.map((stage) => context.indexOf(`/bdk:${stage}`));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-    for (const command of ["/bdk:run", "/bdk:debug", "/bdk:pr-review"])
-      expect(context).toContain(command);
+    for (const command of ["/bdk:debug", "/bdk:pr-review"]) expect(context).toContain(command);
+    expect(context).not.toContain("/bdk:run");
     expect(context).toMatch(/run the same command again/);
     expect(context).toMatch(/small edit .* directly, without a Change/);
   });
@@ -240,8 +240,6 @@ describe("bdk hooks session-start", () => {
     const busy = await start(
       {
         ...CONFIGURED,
-        [`${ROOT}/.bdk/runs/run.json`]:
-          '{"version":1,"mode":"interactive","queue":[{"change":"v3-12-foo"}],"current":"v3-12-foo"}',
         [`${ROOT}/.bdk/runs/v3-12-foo/issue.md`]: "## Proposal\n",
       },
       SESSION,

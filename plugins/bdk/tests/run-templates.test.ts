@@ -4,7 +4,6 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { runGroup } from "../src/run/index.ts";
-import { git as sharedGit } from "../src/shared/git/index.ts";
 import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 
@@ -38,12 +37,6 @@ function templates(text: string, key: string): string[] {
 function finished(): Record<string, string> {
   const report = "---\nverdict: pass\n---\n";
   return {
-    ".bdk/runs/run.json": JSON.stringify({
-      version: 1,
-      mode: "interactive",
-      queue: [{ change: "c" }],
-      current: "c",
-    }),
     [`${RUN}/issue.md`]: "## Proposal\n\n## Acceptance scenarios\n\n## Key decisions\n",
     [`${RUN}/design/verify-1.md`]: report,
     [`${RUN}/design/gate.md`]: "---\ngate: approved\nby: user\n---\n",
@@ -74,10 +67,10 @@ async function status(tree: Record<string, string>): Promise<{ code: number; std
   }
   let stderr = "";
   const code = await run({
-    argv: ["run", "status", "--json"],
+    argv: ["run", "status", "c", "--json"],
     version: "0.0.0",
     nodeVersion: "24.0.0",
-    groups: [runGroup({ files, cwd: root, git: (cwd, args) => sharedGit(cwd, args) })],
+    groups: [runGroup({ files, cwd: root })],
     stdout: () => undefined,
     stderr: (text) => (stderr += text),
   });

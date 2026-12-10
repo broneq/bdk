@@ -10,7 +10,7 @@ Nothing is recorded while a run works. The analysis reads, after the fact, what 
 /bdk:diagnose-run fix-total-crash
 ```
 
-The argument is the Change, or a session id. Without one it takes the current Change of the autopilot run. The skill starts the agent `bdk:analyst` (sonnet; set another with `models.analyst.model`), which finds every session that worked on the Change, reads the run files, and writes `.bdk/runs/<change>/diagnostics.md`. It replies with one line, for example `Diagnostics: 14m00s wall, $1.78, 2 waste findings`, and the report path.
+The argument is the Change, or a session id. Without one it takes the only Change under `.bdk/runs/`. The skill starts the agent `bdk:analyst` (sonnet; set another with `models.analyst.model`), which finds every session that worked on the Change, reads the run files, and writes `.bdk/runs/<change>/diagnostics.md`. It replies with one line, for example `Diagnostics: 14m00s wall, $1.78, 2 waste findings`, and the report path.
 
 Transcripts copied elsewhere, for example from another machine, or out of reach of a sandbox that denies reading `~/.claude`: `/bdk:diagnose-run fix-total-crash --transcripts <dir>`.
 

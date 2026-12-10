@@ -1,8 +1,8 @@
 ---
-description: "/bdk:cli answers where the autopilot run stands with bdk run status: the queue, the current Change and the open stage of each."
+description: "/bdk:cli answers where each Change of the project stands with bdk run status: the open stage of each Change and why."
 tags: [block]
 max_turns: 25
 allowed_tools: [Read, Glob, Grep, Skill, Bash]
 ---
 
-Where does the autopilot run stand? Tell me the queued Changes, which one is current and what stage each is at.
+Where do my Changes stand? Tell me each Change and the stage it is at, and why.

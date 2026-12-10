@@ -1,12 +1,8 @@
 ---
-status: accepted
+status: superseded by ADR-0036
 date: 2026-12-09
 decision-makers: broneq
-governs:
-  - plugins/bdk/skills/run/**
-  - plugins/bdk/src/run/**
-enforced-by:
-  - plugins/bdk/src/run/tests/worktree.test.ts
+enforced-by: none
 ---
 
 # ADR-0035: One run file per checkout
