@@ -25,7 +25,7 @@ Done when you are `bdk:explorer`, or the agent has answered.
 
 The argument names the Change. When the text after it is `follow-up <NN>: <question>`, read `explore/index.md` and the explore files it lists, then go to [Follow-up questions](#follow-up-questions): map nothing else. Without a Change name, take the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to map, and stop.
 
-Read `.bdk/runs/<change>/issue.md` whole; its `## Proposal` says what the Change adds or changes. When `.bdk/runs/<change>/explore/propose-recon.md` exists, read it too: its facts about the acceptance criteria are settled, so do not check them again; build on them. Done when you know the Change and what it adds or changes.
+Read `.bdk/runs/<change>/issue.md` whole; its `## Proposal` says what the Change adds or changes. When `.bdk/runs/<change>/explore/design-recon.md` exists, read it too: its facts about the acceptance criteria are settled, so do not check them again; build on them. Done when you know the Change and what it adds or changes.
 
 ## 2. Map the code
 

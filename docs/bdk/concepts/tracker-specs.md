@@ -6,12 +6,12 @@ The tracker is the `tracker` setting: `tracker.kind`, `tracker.address` and `tra
 
 ## The issue body
 
-Three sections, in this order, and a fourth for a Change that touches the UI. `/bdk:propose` writes the first; the design stage adds the others and rewrites them while the design changes: `/bdk:design-ui` the `## User experience` between the proposal and the scenarios, when it runs, and `/bdk:design-architecture` the scenarios and the key decisions.
+Three sections, in this order, and a fourth for a Change that touches the UI. `/bdk:intake` writes the first ([ADR-0040](../../adr/0040-one-intake-two-entry-points.md)); the design stage adds the others and rewrites them while the design changes: `/bdk:design-ui` the `## User experience` between the proposal and the scenarios, when it runs, and `/bdk:design-architecture` the scenarios and the key decisions.
 
 ```markdown
 ## Proposal
 
-Accountants want the ledger in a spreadsheet; today it only sums in memory.
+Source: source/issue.md
 
 ### Intent
 
@@ -22,17 +22,11 @@ Accountants want the ledger in a spreadsheet; today it only sums in memory.
 - AC-1: Exporting entries of 5, -2 and a void 10 gives a header and two rows.
 - AC-2: The balance of those entries is 3.
 
-### What changes
+### Binding for the plan
 
-- `ledger export` writes the entries as CSV.
+#### Implementation notes
 
-### Out of scope
-
-- Several currencies: #40 owns them.
-
-### Impact
-
-- `src/ledger.js`, the `ledger` command.
+Reuse the entry list of `src/ledger.js`; do not read the file twice.
 
 ## Acceptance scenarios
 
@@ -51,7 +45,7 @@ The users' spreadsheet locale reads it (ADR-0012); `,` lost because amounts use 
 - A description holding `;` breaks a row -> quote every text field.
 ```
 
-- **Proposal**: why, then the intent in the source's words, every acceptance point of the source as `AC-n` with an id that never changes, what changes, what it leaves out and what it touches. Only the user changes an AC: a changed one keeps its id, its old text struck and the new text naming the scope log entry that changed it (`(SL-1)`). The scope log itself, `scope-log.md`, stays in the run directory.
+- **Proposal**: a copy, not a rewrite. `Source: source/issue.md` names the issue as fetched (it stays in the run directory); `### Intent` quotes the issue's goal; `### Acceptance` holds each item of the issue's acceptance criteria section or checklist word for word as `AC-n`, with an id that never changes, or `None.`; `### Binding for the plan` holds the issue's implementation notes and inputs word for word, which the plan follows, or `None.`. An issue or intent with no acceptance criteria gets them in the design, grilled with the user; when the user drops one, the design adds `### Out of scope`. Only the user changes an AC: a changed one keeps its id, its old text struck and the new text naming the scope log entry that changed it (`(SL-1)`). The scope log itself, `scope-log.md`, stays in the run directory.
 - **User experience** (only for a Change that touches the UI): one `### Flow: <name>` per changed flow, with what the user sees where it fails, one `### Screen: <name>` per screen with a line per state (loading, empty, error, success and any other) and its accessibility, the mockups it chose by their run file name (`design/ui/<file>.html`, which stays in the run directory), and `### Needs from the architecture`, the data and API needs the key decisions answer. Every state a screen can reach has a scenario.
 - **Acceptance scenarios**: one `###` heading per scenario with `WHEN` / `THEN` lines (`AND` continues either); a plan part names a scenario by its heading (`Scenario: Export skips void entries`), and the acceptance tests are written from them, test-first. A change with no behaviour to test, such as a refactor, says `None.` under the heading, and `## Key decisions` ends with a `### Acceptance` section naming the decision that meets each AC.
 - **Key decisions**: one `### D<n>` per choice a reviewer must know, with its reason and the options that lost; a decision taken by policy, a scope change and a kept deviation each carry a line saying so. A decision that meets the ADR bar links its ADR instead of repeating it. The section ends with `### Living documentation`: each ADR the design wrote as `proposed`, each module-map change and each glossary term the change brings, or `None.`; approving the design accepts those ADRs (`bdk adr accept`, with the issues that implement them), a rejected one is deleted (`bdk adr reject`), and the plan gives each map and glossary change to the part that makes it true.
@@ -63,6 +57,7 @@ Plan parts and exploration notes stay in `.bdk/runs/<id>/`, never in the issue.
 | File | Written by | What it holds |
 |---|---|---|
 | `.bdk/runs/<id>/issue.md` | `bdk tracker fetch` and `bdk tracker create`; then the run, which edits it | the body: the spec the run works from and edits in place |
+| `.bdk/runs/<id>/source/issue.md` | `bdk tracker fetch`, on the first fetch of the run only (its result names it under `source`, with `written: true` or `false`) | the issue word for word: title, URL, state, body and every comment, the reference the AC are checked against; a later fetch keeps it |
 | `.bdk/runs/<id>/issue.json` | `bdk tracker` only | what GitHub held at the last read or write: reference, title, state, parent, sub-issues with their blockers, blockers, comments, and the body, the base a later write is compared against |
 | `.bdk/runs/<id>/issue.remote.md` | `bdk tracker sync`, when the body changed on GitHub since the base | GitHub's body, for the run to merge its edits into |
 
@@ -83,9 +78,10 @@ With another tracker there is no `issue.json`, and the check covers the format o
 
 ```mermaid
 flowchart TB
-  P["/bdk:propose"] -->|"create or fetch: 1 call"| L[("issue.md,<br/>issue.json")]
+  P["/bdk:intake"] -->|"fetch: 1 call"| L[("issue.md,<br/>issue.json")]
+  P -.->|"an intent: no call"| D
   L --> D["design gate"]
-  D -->|"sync: 1 read, 1 write"| G[("the issue")]
+  D -->|"an intent: create, 1 call;<br/>sync: 1 read, 1 write"| G[("the issue")]
   D -.->|"split: 1 read, 2 writes"| G
   L --> C["/bdk:close"]
   C -->|"sync: 1 read, 1 write"| G
@@ -93,7 +89,8 @@ flowchart TB
 
 | Stage boundary | Command | GitHub calls |
 |---|---|---|
-| propose: a new issue, or the source issue | `bdk tracker create`, or `bdk tracker fetch` | 1 |
+| intake: the source issue (none from an intent) | `bdk tracker fetch` | 1 |
+| design gate, a Change from an intent: the new issue | `bdk tracker create` | 1 |
 | design gate: the spec and the gate summary | `bdk tracker sync --comment-file <file>` | 2 (one read, one write) |
 | design gate, a large change: the sub-issues | `bdk tracker split --file <file>` | 3 (one read, two writes) |
 | close: the summary and the state | `bdk tracker sync --comment-file <file> --state closed` | 2 |

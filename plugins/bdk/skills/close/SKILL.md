@@ -26,7 +26,7 @@ Before each step, tell the user in one line what runs and what it writes, e.g. `
 
 When the block above says `BDK not configured: run /bdk:setup` or that the configuration is invalid, stop: run nothing else and reply with that line.
 
-- **Change**: the first argument. Without one: the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`. With none or several, name what you found and stop. `R` is `.bdk/runs/<change>/`. Without `R/issue.md`, stop: the Change has no spec to close against; name `/bdk:propose`.
+- **Change**: the first argument. Without one: the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`. With none or several, name what you found and stop. `R` is `.bdk/runs/<change>/`. Without `R/issue.md`, stop: the Change has no spec to close against; name `/bdk:plan #<issue>` or `/bdk:design #<issue>`, which open it.
 - **Base**: `--base <branch>` when given; else `git symbolic-ref --short refs/remotes/origin/HEAD` without its `origin/` prefix; else `main`.
 - **Branch**: `git branch --show-current`. When it prints the base or nothing (detached `HEAD`), run `git switch -c <change>`: every Change gets its own branch, and the base keeps its commits. When that branch exists already, stop: name it, and say that `/bdk:close` runs on the Change's branch.
 
@@ -68,7 +68,7 @@ Run `gh pr view <branch> --json url,state`. When it prints an open pull request,
 
 Otherwise gather the body from files (Read and Grep, not from memory):
 
-- What the Change does: the Why of `## Proposal` and its `### What changes` in `R/issue.md`, in a few lines.
+- What the Change does: the `### Intent` of `## Proposal` and its acceptance criteria in `R/issue.md`, in a few lines.
 - `Resolves #<n>`: the issue's number, from `url` in `R/issue.json`. Write it whatever the base: it links the issue only into the default branch, and names it everywhere.
 - Spec: the scenario names of `## Acceptance scenarios` (or `None.`, or for a Change without a design its AC ids), and the spec-conformance verdict (`verdict: pass`).
 - E2E: the first line of the latest E2E verdict, the file modified last of `R/e2e/verdict.md` and `R/review/round-*/e2e/verdict.md` (Glob lists the newest first), or `no E2E results`. When that line is `Verdict: FAIL`, add the `E2E:` line of `## Checked` of `close/spec-conformance.md` as written: it names each failed path the review cleared (its judge levelled the finding `not-a-problem`) and why, which is why the check passed.

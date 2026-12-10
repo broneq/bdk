@@ -12,7 +12,8 @@ const INVALID = "BDK configuration invalid: run bdk config check";
 /** How work is done in a BDK project, after the line naming the root; the same in every project. */
 const PROCESS = [
   "Work with behaviour to specify runs as a Change, specified in its tracker issue, through the BDK stages: " +
-    "/bdk:propose, /bdk:design, /bdk:plan, /bdk:execute, /bdk:auto-review, /bdk:close.",
+    "/bdk:design, /bdk:plan, /bdk:execute, /bdk:auto-review, /bdk:close. " +
+    "An issue with acceptance criteria starts at /bdk:plan #<n>; a vague issue or an intent at /bdk:design.",
   "You start each stage; a stage ends naming the next command. " +
     "/bdk:debug fixes a reported bug that needs diagnosis; /bdk:pr-review reviews a pull request.",
   "A stage that stopped resumes from its files in .bdk/runs/: " +

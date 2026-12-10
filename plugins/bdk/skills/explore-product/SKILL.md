@@ -33,7 +33,7 @@ Done when you know the Change and the `tools.e2e` items.
 
 ## 2. The processes the Change changes
 
-Read `## Proposal` of `.bdk/runs/<change>/issue.md`. Sort each line of `### What changes`, with its line number in `issue.md`:
+Read `## Proposal` of `.bdk/runs/<change>/issue.md` and the scope of `.bdk/runs/<change>/source/issue.md` when it exists. Sort each AC of `### Acceptance`, each line of `### What changes` when the Proposal has one, and each scope point of the source, with its line number in its file:
 
 - A line that changes or removes something a user already does - an existing command, option, output, request, page or control, a line marked **BREAKING** - gives a **process**: the goal a user reaches with it today, named in kebab-case (`show-total`).
 - A line that only adds something a user cannot do today (a new command, a new page) or changes nothing a user does (a refactor, a module, a test) gives none: there is nothing to observe yet, and the existing tests guard the rest.
@@ -42,7 +42,7 @@ When no line gives a process, reply `Skipped: the Change only adds` (or `changes
 
 Per process, plan at most 3 paths: `main`, the process as a user runs it today, and the states the proposal says it changes (an empty ledger, a flag, a second run), each named after what it does. Then pick the `tools.e2e` item that reaches each process: a command (`cli`), a request (`http`), a page (`browser`). A process no item reaches is noted as `not observed` with the reason.
 
-Done when every line of What changes is sorted and every process has its paths and its item.
+Done when every line is sorted and every process has its paths and its item.
 
 ## 3. Start, use and stop the product
 

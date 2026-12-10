@@ -7,21 +7,21 @@ import { withBase } from "vitepress";
 
 const stages = [
   {
-    command: "/bdk:propose",
-    title: "Propose",
-    text: "Turns an intent or a GitHub issue into a Change whose issue holds the spec: why, what, and every acceptance criterion.",
-    link: "/bdk/concepts/orchestrators#bdk-propose",
+    command: "/bdk:intake",
+    title: "Intake",
+    text: "Opens a Change from a GitHub issue or an intent and copies its acceptance criteria word for word. Design and plan run it for you.",
+    link: "/bdk/concepts/orchestrators#bdk-intake",
   },
   {
     command: "/bdk:design",
     title: "Design",
-    text: "Maps the code, writes the acceptance scenarios and key decisions into the issue, and has a verifier check them.",
+    text: "For a vague issue or an idea: maps the code, settles the acceptance criteria with you, writes the scenarios and key decisions into the issue.",
     link: "/bdk/concepts/orchestrators#bdk-design",
   },
   {
     command: "/bdk:plan",
     title: "Plan",
-    text: "Cuts the work into parts one agent each can finish, with the files and the scenarios of every part.",
+    text: "Starts here for an issue with acceptance criteria. Cuts the work into parts one agent each can finish, with the files and criteria of every part.",
     link: "/bdk/concepts/orchestrators#bdk-plan",
   },
   {
@@ -122,7 +122,7 @@ const year = new Date().getFullYear();
           <p class="bn-eyebrow"><span class="pre">//</span><span>Claude Code plugins</span></p>
           <h1>From an idea<br />to a pull request<span class="bn-dot">.</span></h1>
           <p class="lead">
-            BDK is a set of Claude Code plugins. Its workflow proposes, designs, plans, builds and
+            BDK is a set of Claude Code plugins. Its workflow opens, designs, plans, builds and
             reviews a change, checks the product the way its user would, and keeps the spec of each
             change in its issue. Every stage writes files you can read; every decision can stay
             yours.
@@ -147,11 +147,12 @@ const year = new Date().getFullYear();
           <pre><code><span class="bdk-prompt">&gt;</span> /bdk:setup
 <span class="bdk-out">.bdk/settings.yaml written</span>
 
-<span class="bdk-prompt">&gt;</span> /bdk:propose "orders export as CSV"
-<span class="bdk-out">next: /bdk:design orders-csv</span>
-
-<span class="bdk-prompt">&gt;</span> /bdk:design orders-csv
+<span class="bdk-prompt">&gt;</span> /bdk:design "orders export as CSV"
+<span class="bdk-out">design approved, issue #42 created</span>
 <span class="bdk-out">next: /bdk:plan orders-csv</span>
+
+<span class="bdk-prompt">&gt;</span> /bdk:plan orders-csv
+<span class="bdk-out">next: /bdk:execute orders-csv</span>
 <span class="bdk-out">...</span>
 <span class="bdk-prompt">&gt;</span> /bdk:close orders-csv
 <span class="bdk-out">pull request opened</span></code></pre>
@@ -205,8 +206,9 @@ const year = new Date().getFullYear();
             Six stages<span class="bn-dot">.</span><span class="muted">One command each.</span>
           </h2>
           <p class="subtitle">
-            You run them one by one: each stage ends by naming the next, and starting it is your
-            approval.
+            Start an issue with acceptance criteria at <code>/bdk:plan</code>, a vague issue or an
+            idea at <code>/bdk:design</code>; both open the Change through intake. Each stage ends
+            by naming the next, and starting it is your approval.
           </p>
         </header>
         <ol class="bn-cols bn-cols--3 bdk-steps">

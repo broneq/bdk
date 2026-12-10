@@ -40,13 +40,19 @@ Uses the product as a user would to confirm that one Change works as the proposa
 
 Model: `sonnet` · Tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Skill`, `TaskStop`
 
-Reads the code for a BDK block and writes what it found to the run file the block names - the code a Change touches (bdk:explore), how the product behaves today where a Change changes it (bdk:explore-product), the screens a Change changes (bdk:explore-ui), whether the conditional acceptance criteria of a proposal hold (bdk:recon), or how a project builds, tests and runs (bdk:explore-project). Started by a BDK block or orchestrator with a prompt naming the skill to run; continue it with SendMessage to ask a follow-up question about the same code (bdk:explore writes each answer to explore/followup-NN.md).
+Reads the code for a BDK block and writes what it found to the run file the block names - the code a Change touches (bdk:explore), how the product behaves today where a Change changes it (bdk:explore-product), the screens a Change changes (bdk:explore-ui), whether the conditional acceptance criteria of a Change hold (bdk:recon), or how a project builds, tests and runs (bdk:explore-project). Started by a BDK block or orchestrator with a prompt naming the skill to run; continue it with SendMessage to ask a follow-up question about the same code (bdk:explore writes each answer to explore/followup-NN.md).
 
 ## `implementer` {#implementer}
 
 Model: `sonnet` · Tools: `Read`, `Edit`, `Write`, `Bash`, `Grep`, `Glob`, `Skill`
 
 Implements one plan part of a BDK Change test-first - acceptance tests seen red, the tasks, the part checks green - and writes the part report, or stops on a plan defect; also repairs a red wave check after the parts of a wave are committed. Started by the execute lead, or by the implement-part or repair-wave block, with a prompt naming the skill (bdk:implement-part or bdk:repair-wave) and its arguments.
+
+## `intake` {#intake}
+
+Model: `haiku` · Tools: `Read`, `Write`, `Edit`, `Bash`, `Grep`, `Glob`, `Skill`
+
+Opens a BDK Change from a tracker issue or an intent - fetches the issue, keeps it word for word as the source, and lists its acceptance criteria verbatim as AC-n with its implementation hints and inputs as binding for the plan. Started by /bdk:plan, /bdk:design or the intake block with a prompt naming the skill bdk:intake and its arguments.
 
 ## `integration-reviewer` {#integration-reviewer}
 

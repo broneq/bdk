@@ -23,17 +23,17 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
 .bdk/runs/                            git-ignored run state
   <change>/                           R
     state.json                        execute lead (only writer)
-    issue.md                          bdk tracker; propose writes ## Proposal,
+    issue.md                          bdk tracker; /bdk:intake writes ## Proposal,
                                       /bdk:design-architecture the scenarios and key decisions
-                                      (/bdk:diagnose-bug all three for a bug)
+                                      (/bdk:diagnose-bug the proposal and key decisions for a bug)
     issue.json                        bdk tracker (only writer)
     issue.remote.md                   bdk tracker sync (GitHub's body, on a conflict)
-    source/issue.md                   propose (the source, word for word)
-    source/proposal.md                propose or /bdk:diagnose-bug without an issue
-                                      (the body of the new issue)
-    scope-log.md                      propose, /bdk:design-architecture (append only)
-    explore/index.md                  propose, /bdk:design
-    explore/propose-recon.md          /bdk:recon (in propose)
+    source/issue.md                   bdk tracker fetch (first fetch), /bdk:intake from an intent
+                                      (the source, word for word)
+    source/proposal.md                /bdk:diagnose-bug without an issue (the body of the new issue)
+    scope-log.md                      /bdk:intake, /bdk:design-architecture (append only)
+    explore/index.md                  /bdk:design
+    explore/design-recon.md           /bdk:recon (in /bdk:design, a Change with AC)
     explore/design-code.md            explore
     explore/design-product.md         explore-product
     explore/design-ui.md              explore-ui (a Change that touches the UI)
@@ -86,20 +86,20 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
 |---|---|---|---|---|
 | `state.json` | the execute lead only | the lead on a restart, `bdk run status` | each part's status (`pending`, `done`, `blocked`) and attempts, and each started wave's base commit and wave check status | every part counts as pending again, so the next `/bdk:execute` builds the done parts again too |
 | `setup/project-map.md` | `/bdk:explore-project` | `/bdk:setup` | how the project builds, tests and runs: rules, hooks, wrappers, suite setup, side effects, CI | rewritten by the next `/bdk:setup` run |
-| `source/issue.md` | `/bdk:propose`, once | `/bdk:recon`, `/bdk:design-architecture`, every verifier (`/bdk:verify-design`, `/bdk:verify-plan`, `/bdk:review-integration`, `/bdk:spec-conformance`) | the issue or intent word for word: the reference the `### Acceptance` of `issue.md` is checked against | the verifiers check against `### Acceptance` and `scope-log.md` alone |
-| `issue.md` | `bdk tracker fetch` or `bdk tracker create`; then `/bdk:propose` (`## Proposal`), `/bdk:design-ui` (`## User experience`), `/bdk:design-architecture` (`## Acceptance scenarios`, `## Key decisions`), a fix part that corrects a scenario | every stage after propose, `bdk run status` (which sections exist), `bdk tracker sync` (the body it writes back) | the spec of the Change: the issue body the run works from and edits in place ([tracker specs](./tracker-specs.md)) | `bdk run status` puts the Change back to propose; `bdk tracker fetch` brings back the body the tracker holds, without the edits not synced yet |
+| `source/issue.md` | `bdk tracker fetch` on the first fetch of a run, or `/bdk:intake` from an intent (`# Intent` and your words); never changed later | `/bdk:recon`, `/bdk:design-architecture`, every verifier (`/bdk:verify-design`, `/bdk:verify-plan`, `/bdk:review-integration`, `/bdk:spec-conformance`) | the issue or intent word for word: the reference the `### Acceptance` of `issue.md` is checked against, and where the rest of the issue (scope, context, open questions) is read | the verifiers check against `### Acceptance` and `scope-log.md` alone |
+| `issue.md` | `bdk tracker fetch` or `bdk tracker create`; then `/bdk:intake` (`## Proposal`), `/bdk:design-architecture` (grilled AC under `### Acceptance`), `/bdk:design-ui` (`## User experience`), `/bdk:design-architecture` (`## Acceptance scenarios`, `## Key decisions`), a fix part that corrects a scenario | every stage after intake, `bdk run status` (which sections exist), `bdk tracker sync` (the body it writes back) | the spec of the Change: the issue body the run works from and edits in place ([tracker specs](./tracker-specs.md)) | `bdk run status` puts the Change back to intake; `bdk tracker fetch` brings back the body the tracker holds, without the edits not synced yet |
 | `issue.json`, `issue.remote.md` | `bdk tracker` only | `bdk tracker sync` and `bdk tracker split`, `/bdk:close` (the issue number) | what the tracker held at the last read or write, the base a write is compared against, and the tracker's body on a conflict ([tracker specs](./tracker-specs.md#the-local-copy)) | the next `bdk tracker sync` stops with `env/no-local-copy`: fetch the issue again |
-| `scope-log.md` | `/bdk:propose`, `/bdk:design-architecture` (append only) | the drafters, every verifier, the design gate, `/bdk:close` (the `Scope changes` part of the PR body) | every change of scope with its stage, AC, before and after, why, options and who decided; an AC changes only through an entry `By: user`, and an open `By: needs-user` entry stops the Change for you | a changed AC has no record, so every verifier reports it as dropped |
-| `explore/propose-recon.md` | `bdk:explorer` (`/bdk:recon`, in propose) | propose's decision round, `/bdk:explore`, `/bdk:design-architecture` | whether each conditional or unclear AC holds in the code, with `file:line`, no recommendation | the decision round has no facts; recon runs again with the next `/bdk:propose` |
+| `scope-log.md` | `/bdk:intake` (opens it), `/bdk:design-architecture` (append only) | the drafters, every verifier, the design gate, `/bdk:close` (the `Scope changes` part of the PR body) | every change of scope with its stage, AC, before and after, why, options and who decided, and each AC grilled because the issue stated none (`Why: grilled: ...`); an AC changes only through an entry `By: user`, and an open `By: needs-user` entry stops the Change for you | a changed AC has no record, so every verifier reports it as dropped |
+| `explore/design-recon.md` | `bdk:explorer` (`/bdk:recon`, started by `/bdk:design` beside the other explorers when `### Acceptance` holds an AC) | `/bdk:explore`, `/bdk:explore-ui`, `/bdk:design-architecture` | whether each conditional or unclear AC holds in the code, with `file:line`, no recommendation; absent when no AC is conditional | the designer works without those facts until the explorers run again |
 | `explore/design-code.md` | `/bdk:explore` | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | the code map the design is grounded in, with front matter (question, summary, stage, files) | not regenerated once `issue.md` holds `## Key decisions`; what the designer needs beyond it comes as a follow-up file |
 | `explore/followup-NN.md` | `/bdk:explore` (a follow-up: the designer ends with `Needs explore: <question>`, `/bdk:design` sends it to the explorer) | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | the answer to one question the map left out, with `file:line`, and front matter (question, summary, stage, files); a key decision that rests on it names it | asked again by the next design run that needs the fact |
 | `explore/design-product.md` | `/bdk:explore-product` (beside `/bdk:explore`, only with a `tools.e2e` item) | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | how the product behaves today where the Change changes it: per process the commands or requests and what the product showed, with front matter (question, summary, stage, files); absent for a Change that only adds | written with the code map, never regenerated |
 | `explore/design-ui.md` | `/bdk:explore-ui` (beside the other explorers with a `browser` item of `tools.e2e`, or after the code map marks a UI surface; never under `policy.design.ux: off`) | `/bdk:design` (whether `/bdk:design-ui` runs), `/bdk:design-ui`, `/bdk:design-architecture`, `/bdk:verify-design` | the screens the Change touches: flows, states today, components and design system, accessibility facts, each with `file:line` or the observed page; absent for a Change that touches no UI | written with the map, never regenerated |
-| `explore/index.md` | `/bdk:propose`, `/bdk:design` (rewritten whole) | the drafters and verifiers | one line per file of `explore/` (propose, design and follow-up files): its question and summary, so a reader opens only the one it needs | rebuilt by the next propose or design run |
+| `explore/index.md` | `/bdk:design` (rewritten whole) | the drafters and verifiers | one line per file of `explore/` (design and follow-up files): its question and summary, so a reader opens only the one it needs | rebuilt by the next design run |
 | `design/grilling-ui.md` | `bdk:ui-designer` (`/bdk:design-ui`), as `design/grilling.md` | the UI designer on resume, `/bdk:verify-design`, the design gate | every UX question it asked you (`U1`, `U2`, ...), in the format of `design/grilling.md` | an answered question is never asked again |
 | `design/ui/*.html` | `bdk:ui-designer` (`/bdk:design-ui`), one per option of a layout decision | you (opened in the browser beside the question), `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:e2e-check` | self-contained HTML mockups of a screen in the states a decision touches; `## User experience` names the chosen one | the section names no picture of the layout; prose stays |
 | `design/grilling.md` | `bdk:designer` (`/bdk:design-architecture`), each frontier when it asks it and each answer when it comes | the designer on resume, `/bdk:verify-design`, the design gate | every question it asked you, numbered across the design: its kind (decision, assumption, term, edge case, scope entry), what it depends on, its source, the recommendation, your answer and whether you took the recommendation; `page:` whether you answer on a Lavish page | an answered question is never asked again ([ADR-0033](../../adr/0033-design-asks-by-grilling.md)) |
-| `design/intent.html` | `bdk:designer` (`/bdk:design-architecture` in intent page mode) | you, at the design gate | every change of the intent and the AC since propose on one page: struck intent, the AC before and after, a card per change, the flow before and after; its `bdk-scope-log` meta names the last log entry it shows | written again at the next gate |
+| `design/intent.html` | `bdk:designer` (`/bdk:design-architecture` in intent page mode) | you, at the design gate | every change of the intent and the AC since intake on one page: struck intent, the AC before and after, a card per change, the flow before and after; its `bdk-scope-log` meta names the last log entry it shows | written again at the next gate |
 | `design/verify-N.md`, `plan/verify-N.md` | `bdk:verifier` (a new number per pass) | `bdk run status` (the last one's `verdict`, and whether its `input` is current), the drafter (`verdict: fail` puts it in fix mode), `/bdk:plan` (needs the last design report to pass) | the check's verdict with evidence; their count is the `policy.budgets.verifier` budget | the previous report becomes the last one |
 | `design/parent.md` | `/bdk:design`, at the parent's split, for a sub-issue with `design: full`: frontmatter `parent: <change>` | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft` and `/bdk:verify-plan` | the parent whose key decisions bind the sub-issue's own design | its design is not bound by the parent's decisions |
 | `design/gate.md` | `/bdk:design` only, on approval, after the tracker sync (for a sub-issue with `design: none`, at the parent's split, naming `parent: <change>`) | `/bdk:design` (nothing left to run), `bdk run status` (the design is done only when it, or `debug/gate.md` of a bug fix, exists with `gate: approved`), `/bdk:plan` and the plan blocks (`parent` names the issue whose key decisions bind a sub-issue) | the record of who approved which verified design, and with `scope_log` the last scope change approved with it | the gate is asked again |
@@ -195,11 +195,9 @@ An implementer report has `## Acceptance tests` (each scenario, its test, red se
 
 ```mermaid
 flowchart TB
-  PR["/bdk:propose"] --> P[("R/issue.md: Proposal,<br/>R/scope-log.md,<br/>R/source/issue.md")]
-  PR -->|"/bdk:recon"| RE[("R/explore/<br/>propose-recon.md")]
-  RE --> EX["/bdk:explore"]
-  P --> EX
-  EX --> EM[("R/explore/design-code.md,<br/>design-product.md,<br/>design-ui.md")]
+  PR["/bdk:intake<br/>from /bdk:design or /bdk:plan"] --> P[("R/issue.md: Proposal,<br/>R/scope-log.md,<br/>R/source/issue.md")]
+  P --> EX["/bdk:explore,<br/>/bdk:recon"]
+  EX --> EM[("R/explore/design-code.md,<br/>design-recon.md,<br/>design-product.md,<br/>design-ui.md")]
   EM -.->|"design-ui.md"| DU["/bdk:design-ui"]
   DU --> UX[("R/issue.md: user experience,<br/>R/design/ui/*.html")]
   UX --> DD
@@ -212,7 +210,7 @@ flowchart TB
   VR -->|"FAIL: Must address"| DD
   VR -->|"PASS"| DG["/bdk:design gate,<br/>R/design/intent.html<br/>when the scope changed"]
   DG --> GM[("R/design/gate.md<br/>scope_log: SL-n")]
-  DG -->|"bdk tracker sync"| IS[("the issue")]
+  DG -->|"bdk tracker create (an intent),<br/>bdk tracker sync"| IS[("the issue")]
   DG -.->|"split: bdk tracker split"| SUB[("sub-issues, each<br/>a run directory")]
   GM --> PD["/bdk:plan-draft"]
   PD --> PP[("R/plan/parts/NN.md")]
@@ -221,7 +219,7 @@ flowchart TB
   PV -->|"FAIL: Must address"| PD
 ```
 
-Cylinders are files, boxes are the blocks that write or read them. `bdk run status` reads the last `verify-N.md` of both loops and `gate.md`. On approval the gate writes `gate-comment.md`, writes the issue back to the tracker with `bdk tracker sync`, creates the sub-issues of an approved split, and writes `gate.md` last, so a failed sync leaves the design unapproved. Each sub-issue gets its own run directory `.bdk/runs/<change>-<key>/`, fetched, with an approved `design/gate.md` naming `parent: <change>`, so it starts at the plan. `source/issue.md` and `scope-log.md` are also read by `/bdk:verify-plan`, `/bdk:review-integration` and `/bdk:spec-conformance`, which check every AC against them. `design/intent.html` is written only when the log holds a change after propose.
+Cylinders are files, boxes are the blocks that write or read them. `bdk run status` reads the last `verify-N.md` of both loops and `gate.md`. On approval the gate writes `gate-comment.md`, writes the issue back to the tracker with `bdk tracker sync`, creates the sub-issues of an approved split, and writes `gate.md` last, so a failed sync leaves the design unapproved. Each sub-issue gets its own run directory `.bdk/runs/<change>-<key>/`, fetched, with an approved `design/gate.md` naming `parent: <change>`, so it starts at the plan. `source/issue.md` and `scope-log.md` are also read by `/bdk:verify-plan`, `/bdk:review-integration` and `/bdk:spec-conformance`, which check every AC against them. `design/intent.html` is written only when the log holds a change since intake other than an AC grilled because the issue stated none. A Change planned without a design goes from intake straight to `/bdk:plan-draft`, which follows `### Binding for the plan`.
 
 ## Execute
 
@@ -333,14 +331,16 @@ sequenceDiagram
 
 ## How `bdk run status` derives the stage
 
-`bdk run status <change>` tells you, or a stage, where a Change stands; `/bdk:design` and `/bdk:plan` read its stale files from it. The rows are checked in order and the first match wins (`src/run/domain/status.ts`). A Change without a design (no `## Acceptance scenarios`, no `## Key decisions`, no design report and no gate) skips the design rows and goes straight to the plan rows ([ADR-0038](../../adr/0038-design-or-straight-to-the-plan.md)). A [stale](#input-hashes-and-stale-files) report or gate counts as missing; before the rows, a stale file with a committed part gives the step `stale-after-execute`.
+`bdk run status <change>` tells you, or a stage, where a Change stands; `/bdk:design` and `/bdk:plan` read its stale files from it. The rows are checked in order and the first match wins (`src/run/domain/status.ts`). A Change without a design (no `## Acceptance scenarios`, no `## Key decisions`, no design report and no gate) skips the design rows and goes straight to the plan rows when its issue holds an acceptance criterion (an `AC-<n>` under `### Acceptance` that is not struck); without one it is at stage `design`, row 2, `issue.md has no acceptance criteria (AC-<n>)` ([ADR-0038](../../adr/0038-design-or-straight-to-the-plan.md), [ADR-0040](../../adr/0040-one-intake-two-entry-points.md)). The first stage is `intake`, row 1: `no issue.md` or `issue.md has no ## Proposal`. A [stale](#input-hashes-and-stale-files) report or gate counts as missing; before the rows, a stale file with a committed part gives the step `stale-after-execute`.
 
 ```mermaid
 flowchart TB
   R1{{"issue.md with<br/>## Proposal?"}}
   R1 -->|"yes"| RD{{"a design started: scenarios,<br/>key decisions, report or gate?"}}
   RD -->|"yes"| R2{{"design/ or debug/gate.md<br/>approved and not stale?"}}
-  RD -->|"no: no design"| R3
+  RD -->|"no"| RA{{"an AC-n<br/>not struck?"}}
+  RA -->|"yes: no design"| R3
+  RA -->|"no"| S2
   R2 -->|"yes"| RS{{"design/split.json?"}}
   RS -->|"no"| R3{{"plan parts and last<br/>plan/verify-N.md PASS,<br/>not stale?"}}
   R3 -->|"yes"| R4{{"every part and<br/>every wave done<br/>in state.json?"}}
@@ -348,8 +348,8 @@ flowchart TB
   R5 -->|"yes"| R6{{"/bdk:spec-conformance<br/>PASS and close/pr.md?"}}
   R6 -->|"yes"| S7["done:<br/>PR opened"]
   RS -->|"yes"| S8["done:<br/>split into sub-issues"]
-  R1 -->|"no"| S1["propose"]
-  R2 -->|"no"| S2["design<br/>sections, verify<br/>or gate missing"]
+  R1 -->|"no"| S1["intake"]
+  R2 -->|"no"| S2["design<br/>AC, sections, verify<br/>or gate missing"]
   R3 -->|"no"| S3["plan"]
   R4 -->|"no"| S4["execute"]
   R5 -->|"no"| S5["auto-review<br/>first-round, repeat-round,<br/>triage or fix"]

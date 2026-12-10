@@ -1,7 +1,7 @@
 ---
 name: recon
-description: 'Checks the conditional or unclear acceptance criteria of a BDK proposal against the code and writes the facts with file:line, no recommendation, to explore/propose-recon.md. Use when /bdk:propose names AC to check before its decision round, or when asked whether a condition of a proposal holds in the code.'
-argument-hint: "<change-name> <AC ids>"
+description: 'Checks the conditional or unclear acceptance criteria of a BDK Change against the code and writes the facts with file:line, no recommendation, to explore/design-recon.md. Use when /bdk:design maps a Change whose issue has acceptance criteria, or when asked whether a condition of an acceptance criterion holds in the code.'
+argument-hint: "<change-name> [AC ids]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Read Grep Glob Write Agent
 ---
 
@@ -25,7 +25,7 @@ Done when you are `bdk:explorer`, or the agent has answered.
 
 ## 1. Read the AC
 
-The first argument names the Change; the rest are AC ids (`AC-2 AC-3`). Without ids, take every AC of `### Acceptance` that holds a condition on the code or names a symbol, file or count. Read the `## Proposal` of `.bdk/runs/<change>/issue.md` (`### Intent`, `### Acceptance`) and `.bdk/runs/<change>/source/issue.md` when it exists.
+The first argument names the Change; the rest are AC ids (`AC-2 AC-3`). Without ids, take every AC of `### Acceptance` that holds a condition on the code or names a symbol, file or count. When there is none, write nothing and reply `Skipped: no conditional AC`. Read the `## Proposal` of `.bdk/runs/<change>/issue.md` (`### Intent`, `### Acceptance`) and `.bdk/runs/<change>/source/issue.md` when it exists.
 
 For each AC, write down the factual questions it raises: the condition to test ("can the seed helper mark an entry void"), each symbol or file it names, each "the", "every" or "all" whose count matters.
 
@@ -41,13 +41,13 @@ Done when each question is settled, or you know what the code does not show.
 
 ## 3. Write the recon file
 
-Write `.bdk/runs/<change>/explore/propose-recon.md` (create the directories):
+Write `.bdk/runs/<change>/explore/design-recon.md` (create the directories):
 
 ```markdown
 ---
 question: Do the conditional AC of <change> hold in the code?
 summary: <one line: per AC, holds / does not hold / open>
-stage: propose
+stage: design
 files: [<every project file you read for it>]
 ---
 # Recon: <change>

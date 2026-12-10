@@ -88,11 +88,11 @@ Fixes a reported bug end to end - reproduces it and finds the root cause (diagno
 
 ## `/bdk:design` {#design}
 
-`/bdk:design [change-name] [revision request]`
+`/bdk:design [change-name [revision request] | #<issue> | <issue URL> | "<intent>"]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the design stage of a BDK Change - maps the code and the product, designs the user experience of a UI Change, drafts the acceptance scenarios and key decisions while grilling the user, verifies them until they pass, then applies the design gate, syncs the issue and creates the sub-issues of an approved split. Resumes from the run files. Use when a Change has a proposal and needs its design, when asked to "design" a Change.
+Runs the design stage of a BDK Change, from its name, a tracker issue or an intent - opens the Change with intake, maps the code and the product, designs the user experience of a UI Change, grills the acceptance criteria when missing or vague, drafts the scenarios and key decisions, verifies them, then applies the design gate, writes the issue (creates it for an intent) and the sub-issues of a split. Resumes from the run files. Use when a vague issue or an idea needs a design, when asked to "design" a Change or issue #N.
 
 ## `/bdk:design-architecture` {#design-architecture}
 
@@ -100,7 +100,7 @@ Runs the design stage of a BDK Change - maps the code and the product, designs t
 
 Started by: you, or Claude when your request matches the description below.
 
-Drafts the acceptance scenarios and key decisions of a BDK Change into its issue body - approaches with diagrams and self-critique, questions to the user grilled frontier after frontier, the living-documentation changes, a split when the change is too large - and fixes them after a failed design verification. Use when a Change has a proposal and needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
+Drafts the design of a BDK Change into its issue body - the acceptance criteria when missing or vague, scenarios and key decisions, approaches with diagrams and self-critique, questions grilled frontier after frontier, the living-documentation changes, a split when too large - and fixes it after a failed verification. Use when a Change needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
 
 ## `/bdk:design-ui` {#design-ui}
 
@@ -198,6 +198,14 @@ Started by: you, or Claude when your request matches the description below.
 
 Implements one plan part of a Change test-first - checks the task contracts and stops on a plan defect, sees a test per scenario red, builds the tasks, runs the part checks until green - and writes the part report. Use when asked to implement, build or code one plan part (part 01, 02) of a Change, or when the execute lead runs a part. Not for the whole plan: /bdk:execute builds every part.
 
+## `/bdk:intake` {#intake}
+
+`/bdk:intake #<issue> | <issue URL> | --intent "<intent>" [--name <change>]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Opens a BDK Change from a tracker issue or an intent, on the cheap bdk:intake agent - fetches the issue, keeps it word for word in source/issue.md, and writes issue.md with the acceptance criteria listed verbatim as AC-n and the implementation hints and inputs as binding for the plan. Use when /bdk:plan or /bdk:design starts from an issue or an intent, or when asked to open a Change without planning or designing it.
+
 ## `/bdk:judge` {#judge}
 
 `/bdk:judge [<round-dir>] [--workdir <path>] [--change <path>|none] [--intent <file>]`
@@ -208,11 +216,11 @@ Judges the findings of a BDK review round - checks each against the code and the
 
 ## `/bdk:plan` {#plan}
 
-`/bdk:plan [change-name]`
+`/bdk:plan [change-name | #<issue> | <issue URL>]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the plan stage of a BDK Change - drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on a gap of the design. Resumes from the run files. Use when a Change has its acceptance criteria, and its design when it runs one, and needs a plan, when asked to "plan" a Change.
+Runs the plan stage of a BDK Change, from its name or straight from a tracker issue - opens the Change with intake, drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on missing acceptance criteria or a gap of the design. Resumes from the run files. Use when an issue with acceptance criteria, or a designed Change, needs a plan, when asked to "plan" a Change or issue #N.
 
 ## `/bdk:plan-draft` {#plan-draft}
 
@@ -246,21 +254,13 @@ Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
 The review of one GitHub pull request as the bdk:lead agent runs it - group reviews, integration and judge on the PR head in its own worktree, or with --verify on the commits since the previous review. Not for users: /bdk:pr-review is the command. Use when the bdk:lead agent is started with a prompt naming bdk:pr-review-round.
 
-## `/bdk:propose` {#propose}
-
-`/bdk:propose "<intent>" | #<issue> | <issue URL> [--name <change>]`
-
-Started by: you, or Claude when your request matches the description below.
-
-Opens a BDK Change from an intent or a tracker issue - saves the source, writes the proposal of its issue with the intent, acceptance criteria (AC-1..n) and what changes, checks conditional criteria in the code, and asks every scope question in one round. Use when starting a feature or fix in a BDK project, when asked to "start a change", "propose" or "open a change for issue #N".
-
 ## `/bdk:recon` {#recon}
 
-`/bdk:recon <change-name> <AC ids>`
+`/bdk:recon <change-name> [AC ids]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks the conditional or unclear acceptance criteria of a BDK proposal against the code and writes the facts with file:line, no recommendation, to explore/propose-recon.md. Use when /bdk:propose names AC to check before its decision round, or when asked whether a condition of a proposal holds in the code.
+Checks the conditional or unclear acceptance criteria of a BDK Change against the code and writes the facts with file:line, no recommendation, to explore/design-recon.md. Use when /bdk:design maps a Change whose issue has acceptance criteria, or when asked whether a condition of an acceptance criterion holds in the code.
 
 ## `/bdk:repair-wave` {#repair-wave}
 

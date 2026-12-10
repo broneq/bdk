@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared fixture: ledger-designed.sh where add-csv-export came from issue 7 through /bdk:propose:
+# Shared fixture: ledger-designed.sh where add-csv-export came from issue 7, opened before intake copied acceptance criteria verbatim:
 # the source saved word for word, a proposal with Intent and Acceptance (AC-4 asks for a semicolon
 # option), an empty scope log, and a design that leaves AC-4 out as "Decided without the user".
 # Verifier cases of the acceptance criteria start here.

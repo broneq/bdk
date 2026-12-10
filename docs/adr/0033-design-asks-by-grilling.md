@@ -17,6 +17,8 @@ measured-by:
 
 # ADR-0033: Design asks by grilling: frontiers in the conversation, Lavish on request
 
+> **Amended by [ADR-0040](0040-one-intake-two-entry-points.md).** When the acceptance criteria are missing or vague, they are the root of the decision tree: the first frontier grills them.
+
 ## Context and Problem Statement
 
 When the user is at the session, `/bdk:design` asks the user about the decisions the proposal and the code leave open. Until now the designer sorted its decisions into settled and open and showed only the open ones, all at once in the first round, on a Lavish form, for at most three rounds. Three things went wrong in use:

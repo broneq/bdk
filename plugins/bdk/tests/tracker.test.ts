@@ -10,6 +10,7 @@ import { gh } from "../src/shared/gh/index.ts";
 import { git } from "../src/shared/git/index.ts";
 import { trackerGroup } from "../src/tracker/index.ts";
 import { checkResult } from "../src/tracker/schema/check.ts";
+import { createResult } from "../src/tracker/schema/create.ts";
 import { fetchResult } from "../src/tracker/schema/fetch.ts";
 import { renderSplit } from "../src/tracker/render/split.ts";
 import { splitResult } from "../src/tracker/schema/split.ts";
@@ -147,14 +148,47 @@ describe("bdk tracker fetch", () => {
       blockedBy: [{ ref: `${REPO}#2`, state: "closed" }],
       files: { body: `${RUN}/issue.md`, meta: `${RUN}/issue.json` },
       calls: 1,
+      source: { path: `${RUN}/source/issue.md`, written: true },
     });
     expect(read(`${RUN}/issue.md`)).toBe(BODY);
+    expect(read(`${RUN}/source/issue.md`)).toBe(
+      [
+        `# Issue ${REPO}#7: Export`,
+        "",
+        `URL: https://github.com/${REPO}/issues/7`,
+        "State: open",
+        "",
+        "## Body",
+        "",
+        BODY.replace(/\n+$/, ""),
+        "",
+        "## Comments",
+        "",
+        "### ana, t",
+        "",
+        "Use ; as separator",
+        "",
+      ].join("\n"),
+    );
     expect(JSON.parse(read(`${RUN}/issue.json`))).toMatchObject({
       version: 1,
       tracker: "github",
       body: BODY,
       comments: [{ author: "ana", body: "Use ; as separator" }],
     });
+  });
+
+  it("keeps the source as the Change started on a later fetch", async () => {
+    issue({ number: 7, title: "Export", body: BODY, state: "OPEN" });
+    await ok(["tracker", "fetch", "7", "--run", "v3-7-export"]);
+    issue({ number: 7, title: "Export", body: "Edited on GitHub", state: "OPEN" });
+
+    const result = fetchResult.parse(await ok(["tracker", "fetch", "7", "--run", "v3-7-export"]));
+
+    expect(result.source).toEqual({ path: `${RUN}/source/issue.md`, written: false });
+    expect(read(`${RUN}/issue.md`)).toBe("Edited on GitHub");
+    expect(read(`${RUN}/source/issue.md`)).toContain(BODY.replace(/\n+$/, ""));
+    expect(read(`${RUN}/source/issue.md`)).toContain("## Comments\n\nNone.\n");
   });
 
   it("takes the repository from tracker.address over the origin remote", async () => {
@@ -200,7 +234,7 @@ describe("bdk tracker create", () => {
   it("creates the issue and its local copy in one call", async () => {
     issue({ number: 3, title: "Older", state: "OPEN" });
     write("proposal.md", BODY);
-    const result = fetchResult.parse(
+    const result = createResult.parse(
       await ok([
         "tracker",
         "create",

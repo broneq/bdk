@@ -10,7 +10,7 @@ import { readFrontmatter } from "../../shared/frontmatter/index.ts";
 import type { Entry, Files } from "../../shared/fs/index.ts";
 import { staleBy } from "../domain/inputs.ts";
 import type { Input, InputKind } from "../domain/inputs.ts";
-import { mergeParts, PART_STATUSES, sections } from "../domain/status.ts";
+import { hasAcceptance, mergeParts, PART_STATUSES, sections } from "../domain/status.ts";
 import type { ChangeSnapshot, Gate, Part, Report, Round, Wave } from "../domain/status.ts";
 import { currentInput, inputSchema, RUNS_DIR } from "./inputs.ts";
 
@@ -215,6 +215,7 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
         ? undefined
         : {
             proposal: heads.has("proposal"),
+            acceptance: issueText !== undefined && hasAcceptance(issueText),
             scenarios: heads.has("acceptance scenarios"),
             decisions: heads.has("key decisions"),
           },
@@ -251,7 +252,7 @@ export function existingChange(files: Files, cwd: string, change: string): strin
   throw new CliError(
     "env/no-change",
     `no Change: ${join(RUNS_DIR, name)}/ is missing`,
-    "Start the Change with /bdk:propose.",
+    'Start the Change from its issue with /bdk:plan #<n> or /bdk:design #<n>, or from an intent with /bdk:design "<intent>".',
   );
 }
 
@@ -276,7 +277,7 @@ export function onlyChange(files: Files, cwd: string): string {
     throw new CliError(
       "env/no-change",
       `no Change: no directory under ${RUNS_DIR}/ holds an issue.md`,
-      "Start a Change with /bdk:propose.",
+      'Start a Change from its issue with /bdk:plan #<n> or /bdk:design #<n>, or from an intent with /bdk:design "<intent>".',
     );
   throw new CliError(
     "usage/missing-argument",

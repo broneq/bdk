@@ -6,17 +6,18 @@ Notation in the diagrams: see the [glossary](./glossary.md#notation-in-the-diagr
 
 ## From intent to pull request
 
-Each stage is a command of its own, and each one ends its turn with a report that names the next command. A stage writes its result to files and starts at its first missing file, so any stage can be run again after a break.
+Each stage is a command of its own, and each one ends its turn with a report that names the next command. A Change starts at one of two entry points, picked by how well its issue is described ([ADR-0040](../../adr/0040-one-intake-two-entry-points.md)): `/bdk:plan #<n>` for an issue that states its acceptance criteria, `/bdk:design #<n>` or `/bdk:design "<intent>"` for a vague issue or an idea. Both first run `/bdk:intake`, a cheap block that opens the Change: it copies the issue word for word into `R/source/issue.md` and its acceptance criteria word for word into the `## Proposal` of `R/issue.md`. A stage writes its result to files and starts at its first missing file, so any stage can be run again after a break.
 
-A stage checks only that its input is there, never which path made it: design needs a `## Proposal`, plan needs acceptance criteria and a finished design when one was started, execute needs a passed plan and, after a design, an approved gate ([ADR-0031](../../adr/0031-stages-check-input-contracts-and-stale-by-input-hash.md)). So you may run the stages and their blocks in an order of your own, and edit `issue.md` or a plan part with any tool, such as a grilling session: each verifier report and gate records a hash of the input it judged, and once that input changes the file is [stale](./run-state.md#input-hashes-and-stale-files). The next `/bdk:design` or `/bdk:plan` runs the verifier again on the edit, and `bdk run status` reads the same files.
+A stage checks only that its input is there, never which path made it: design needs a `## Proposal` (intake writes it), plan needs acceptance criteria and a finished design when one was started, execute needs a passed plan and, after a design, an approved gate ([ADR-0031](../../adr/0031-stages-check-input-contracts-and-stale-by-input-hash.md)). So you may run the stages and their blocks in an order of your own, and edit `issue.md` or a plan part with any tool, such as a grilling session: each verifier report and gate records a hash of the input it judged, and once that input changes the file is [stale](./run-state.md#input-hashes-and-stale-files). The next `/bdk:design` or `/bdk:plan` runs the verifier again on the edit, and `bdk run status` reads the same files.
 
 ```mermaid
 flowchart TB
-  SETUP["/bdk:setup<br/>once per project"] --> PROP["/bdk:propose<br/>R/issue.md: Proposal"]
-  PROP --> DES["/bdk:design<br/>R/issue.md: scenarios,<br/>key decisions, proposed ADRs"]
+  SETUP["/bdk:setup<br/>once per project"] --> IN(["an issue or an intent"])
+  IN -->|"vague issue or intent"| DES["/bdk:design<br/>intake, then R/issue.md: AC grilled,<br/>scenarios, key decisions, proposed ADRs"]
+  IN -->|"issue with AC:<br/>intake, no design"| PLAN
   DES --> DG(["design gate<br/>policy.gates.design"])
   DG -.->|"request changes"| DES
-  DG -->|"approve: the issue<br/>synced to the tracker"| PLAN["/bdk:plan<br/>R/plan/parts/NN.md"]
+  DG -->|"approve: the issue created<br/>or synced to the tracker"| PLAN["/bdk:plan<br/>R/plan/parts/NN.md"]
   PLAN --> EXE["/bdk:execute<br/>code, a commit per part"]
   EXE --> AR["/bdk:auto-review<br/>rounds and fix passes"]
   AR --> TG(["/bdk:triage per round<br/>policy.gates.review"])
@@ -25,9 +26,9 @@ flowchart TB
   CLOSE --> PR(["pull request<br/>the user reviews and merges"])
 ```
 
-The spec of a Change is its issue ([tracker specs](./tracker-specs.md)): propose, design and plan work on its local copy and the run files under the git-ignored `.bdk/runs/<change>/`, and write to the tracker only at the design gate and at close, so nothing of the spec is committed. What the Change does to the project's ADRs, glossary and module map is proposed at design, accepted at the gate and checked again at close ([living documentation](./living-docs.md)). At the design gate a change too large for one pull request can be split into sub-issues, each its own Change with its own pull request. Three more entry points reuse these stages:
+The spec of a Change is its issue ([tracker specs](./tracker-specs.md)): intake, design and plan work on its local copy and the run files under the git-ignored `.bdk/runs/<change>/`, and write to the tracker only at the design gate and at close, so nothing of the spec is committed. What the Change does to the project's ADRs, glossary and module map is proposed at design, accepted at the gate and checked again at close ([living documentation](./living-docs.md)). At the design gate a change too large for one pull request can be split into sub-issues, each its own Change with its own pull request. Three more entry points reuse these stages:
 
-A Change that leaves nothing open skips the design ([ADR-0038](../../adr/0038-design-or-straight-to-the-plan.md)): propose names `/bdk:plan` as the next stage, the plan parts own its acceptance criteria in place of scenarios, `/bdk:verify-plan` checks those criteria against the source, and no gate stands before execute. `bdk run status` sends a Change with no scenarios, key decisions, design report or gate straight to the plan ([run state](./run-state.md#how-bdk-run-status-derives-the-stage)).
+A Change whose issue states its acceptance criteria can skip the design ([ADR-0038](../../adr/0038-design-or-straight-to-the-plan.md), [ADR-0040](../../adr/0040-one-intake-two-entry-points.md)): you start it with `/bdk:plan #<n>`, the plan parts own its acceptance criteria in place of scenarios and follow its `### Binding for the plan`, `/bdk:verify-plan` checks each criterion against the source word for word, and no gate stands before execute. A Change started from an intent has no issue until its design gate creates one. `bdk run status` sends a Change with no scenarios, key decisions, design report or gate straight to the plan when its issue holds an acceptance criterion, and to the design when it holds none ([run state](./run-state.md#how-bdk-run-status-derives-the-stage)).
 
 ```mermaid
 flowchart TB
@@ -48,10 +49,10 @@ Points where the user decides, and the setting that skips them:
 
 | Point | Skill | Asked when | Skipped when |
 |---|---|---|---|
-| Open questions of the intent | `/bdk:propose` | two readings change the scope, or a conditional AC does not hold | `policy.questions: decide-and-record` (recorded under `### Decided without the user`), except a question that changes an AC |
-| A change of an acceptance criterion | `/bdk:propose`, `/bdk:design-architecture` | an AC would be dropped, narrowed or reinterpreted | never: under `decide-and-record` it stays open as a scope-log entry `By: needs-user`, and the stage stops naming it |
+| Missing or vague acceptance criteria | `/bdk:design-architecture`, its first frontier | the issue or intent states no AC, or one with no result a test can compare | never: under `decide-and-record` it stays open as a scope-log entry `By: needs-user`, and the design stops naming it |
+| A change of an acceptance criterion | `/bdk:design-architecture` | an AC would be dropped, narrowed or reinterpreted | never: under `decide-and-record` it stays open as a scope-log entry `By: needs-user`, and the stage stops naming it |
 | Open design decisions, data-model changes | `/bdk:design-architecture` | a decision the proposal, code or conventions do not settle | `policy.questions: decide-and-record` (recorded as `Decided without the user:`) |
-| Design gate | `/bdk:design` | after a passing `verify-N.md`; with the intent page when the scope changed since propose | `policy.gates.design: auto`, unless the scope changed since the last approved gate |
+| Design gate | `/bdk:design` | after a passing `verify-N.md`; with the intent page when the scope changed since intake | `policy.gates.design: auto`, unless the scope changed since the last approved gate |
 | Retry blocked parts | `/bdk:execute` | the lead returns `Status: blocked` | never retried under `decide-and-record`: the stage stops |
 | Triage of findings | `/bdk:triage` | every round with undecided findings | `policy.gates.review: auto` (fixed policy table) |
 | Fix gate | `/bdk:debug` | after a `ready` diagnosis | `policy.gates.design: auto` |
@@ -80,5 +81,5 @@ flowchart TB
 
 ## Sources
 
-- `plugins/bdk/skills/*/SKILL.md`, in particular `propose`, `design`, `plan`, `execute`, `auto-review`, `close`, `debug`, `pr-review`
+- `plugins/bdk/skills/*/SKILL.md`, in particular `intake`, `design`, `plan`, `execute`, `auto-review`, `close`, `debug`, `pr-review`
 - `plugins/bdk/src/run/domain/status.ts` (`bdk run status`)

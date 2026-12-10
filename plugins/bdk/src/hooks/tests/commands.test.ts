@@ -207,12 +207,13 @@ describe("bdk hooks session-start", () => {
     expect(context.split("\n").length).toBeLessThanOrEqual(6);
     expect(context).toContain("BDK");
     expect(context).toContain(ROOT);
-    const stages = ["propose", "design", "plan", "execute", "auto-review", "close"];
+    const stages = ["design", "plan", "execute", "auto-review", "close"];
     const positions = stages.map((stage) => context.indexOf(`/bdk:${stage}`));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
     for (const command of ["/bdk:debug", "/bdk:pr-review"]) expect(context).toContain(command);
     expect(context).not.toContain("/bdk:run");
+    expect(context).not.toContain("/bdk:propose");
     expect(context).toMatch(/run the same command again/);
     expect(context).toMatch(/small edit .* directly, without a Change/);
   });

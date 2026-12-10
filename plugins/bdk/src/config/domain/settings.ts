@@ -96,6 +96,7 @@ const E2e = z.strictObject({
 /** The agent roles `models` configures; each is the `name` of an agent of the plugin. */
 export const MODEL_ROLES = [
   "lead",
+  "intake",
   "explorer",
   "verifier",
   "implementer",
@@ -407,7 +408,7 @@ export const SettingsSchema = z
       .default({})
       .meta({
         ...about(
-          "Model and effort per agent role, each role named after its agent: `lead`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `designer`, `ui-designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort.",
+          "Model and effort per agent role, each role named after its agent: `lead`, `intake`, `explorer`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `designer`, `ui-designer`, `planner` or `analyst`; a field not set leaves the agent on its default model and the session's effort.",
         ),
         entry: "role",
         examples: [

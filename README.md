@@ -19,10 +19,10 @@ Restart Claude Code, then:
 
 ```text
 /bdk:setup
-/bdk:propose "users can export the order list as CSV"
+/bdk:design "users can export the order list as CSV"
 ```
 
-`/bdk:setup` configures the project once. `/bdk:propose` opens a Change from the intent. Each stage is a command of its own, `/bdk:propose`, `/bdk:design`, `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close`, and each ends by naming the next one: you read what it produced and start the next stage yourself.
+`/bdk:setup` configures the project once. A Change starts from an issue or an intent: `/bdk:plan #42` plans an issue that states its acceptance criteria, `/bdk:design #42` or `/bdk:design "<intent>"` designs a vague issue or an idea first. Each stage is a command of its own, `/bdk:design`, `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close`, and each ends by naming the next one: you read what it produced and start the next stage yourself.
 
 ## The plugins
 

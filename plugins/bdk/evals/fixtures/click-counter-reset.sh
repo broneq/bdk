@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fixture for the design-ui cases (#524). The click-counter web app of click-counter.sh with its
-# "Add one" button working (app.js wired to `add-one`, a second commit), and a Change after
-# propose that changes the UI: `add-reset` (issue 6) asks for a "Reset" button that sets the count
+# "Add one" button working (app.js wired to `add-one`, a second commit), and a Change opened
+# that changes the UI: `add-reset` (issue 6) asks for a "Reset" button that sets the count
 # back to zero, and leaves open where it sits, what the page shows at zero and how the change is
 # announced. The configuration has a `browser` item, so /bdk:design starts the UI explorer beside
 # the code explorer; the eval sandbox cannot bind the port (../README.md, "Host limits"), so the

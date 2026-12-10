@@ -67,6 +67,21 @@ export function runPaths(run: string): RunPaths {
   return { body: join(RUNS_DIR, run, "issue.md"), meta: join(RUNS_DIR, run, "issue.json") };
 }
 
+/** `source/issue.md` of a run, relative to the project root. */
+export function sourcePath(run: string): string {
+  return join(RUNS_DIR, run, "source", "issue.md");
+}
+
+/**
+ * Writes the source once: a later fetch leaves it as the Change started, so the acceptance
+ * criteria are always checked against what was first asked. True when it wrote the file.
+ */
+export function writeSource(files: Files, root: string, path: string, text: string): boolean {
+  if (files.readText(join(root, path)) !== undefined) return false;
+  files.writeText(join(root, path), text);
+  return true;
+}
+
 export function writeLocal(files: Files, root: string, paths: RunPaths, issue: Issue): void {
   const meta = { version: 1, tracker: "github", ...issue };
   files.writeText(join(root, paths.meta), `${JSON.stringify(meta, null, 2)}\n`);

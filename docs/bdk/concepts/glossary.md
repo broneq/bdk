@@ -3,10 +3,11 @@
 | Term | Meaning |
 |---|---|
 | **Change** | One piece of work: one issue in the tracker, whose body is its spec ([tracker specs](./tracker-specs.md)), with its run directory `.bdk/runs/<change>/`, its own branch and one pull request. |
-| **Issue body** | The spec of a Change, kept in its issue: `## Proposal` (why, intent, acceptance `AC-n`), `## Acceptance scenarios` and `## Key decisions`. The run edits a local copy, `issue.md`, and writes it back at the design gate, at the fix gate of `/bdk:debug` and at close. |
+| **Issue body** | The spec of a Change, kept in its issue: `## Proposal` (intent, acceptance `AC-n`, binding for the plan, copied from the issue), `## Acceptance scenarios` and `## Key decisions`. The run edits a local copy, `issue.md`, and writes it back at the design gate, at the fix gate of `/bdk:debug` and at close. |
 | **Scenario** | A WHEN / THEN example under `## Acceptance scenarios`, named by its `###` heading, that can run against the product; the acceptance criterion of the whole run. |
 | **Sub-issue** | A piece of a Change too large for one pull request, split at the design gate; it runs as its own Change, `<change>-<key>`, from the plan, or from a design of its own bound by the parent's key decisions. |
-| **Stage** | One of propose, design, plan, execute, review, close: one command each. |
+| **Stage** | One of intake, design, plan, execute, review, close: one command each. Intake runs inside `/bdk:design` or `/bdk:plan`, whichever you start a Change with. |
+| **Intake** | The cheap block that opens a Change from an issue or an intent (`/bdk:intake` on `bdk:intake`): it keeps the issue word for word in `source/issue.md` and copies its acceptance criteria and implementation notes verbatim into `## Proposal`, rewriting nothing ([`/bdk:intake`](./orchestrators.md#bdk-intake)). |
 | **Orchestrator** | The command that runs a stage, such as `/bdk:design`; it composes blocks and applies the gate, and does no block's work. |
 | **Block** | One job inside a stage, such as `/bdk:verify-design`; every block is also a skill you can run alone. |
 | **Agent** | A subagent a block runs on, such as `bdk:verifier`, with its own model and tools ([agents](./agents.md)). |

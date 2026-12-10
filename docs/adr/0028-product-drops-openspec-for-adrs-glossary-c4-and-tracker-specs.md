@@ -7,6 +7,8 @@ enforced-by: none
 
 # ADR-0028: The product drops OpenSpec - living documentation is ADRs, a glossary and C4, the spec of a change lives in the issue tracker
 
+> **Amended by [ADR-0040](0040-one-intake-two-entry-points.md).** `/bdk:propose` is gone: intake copies an issue's acceptance criteria verbatim into the local `## Proposal`, and the issue of an intent is created by the design gate after the user approved its criteria. Read `/bdk:propose` below in these terms.
+
 ## Context and Problem Statement
 
 [ADR-0003](0003-v3-architecture-skills-first.md) (D2-2) made OpenSpec with a BDK schema the living documentation of a BDK project: every piece of work is an OpenSpec Change (proposal, spec deltas, design, plan parts), and `openspec archive` merges the spec deltas into `openspec/specs/`, the description of what the product does today. [ADR-0005](0005-repository-process-without-openspec.md) removed OpenSpec from this repository's own process and left the product on it. The reasons ADR-0005 gives apply to every project BDK is installed in:

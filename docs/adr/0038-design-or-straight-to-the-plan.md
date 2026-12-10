@@ -11,12 +11,13 @@ measured-by:
   - plugins/bdk/evals/diagnose-bug-related-defect
   - plugins/bdk/evals/debug-fix
   - plugins/bdk/evals/design-split-sub-design
-  - plugins/bdk/evals/propose-open-decision
 ---
 
 # ADR-0038: A Change runs a design or goes straight to the plan; scenarios are optional
 
 > Supersedes [ADR-0032](0032-light-design-and-sub-issue-designs.md). Amends [ADR-0016](0016-bug-fix-is-a-reproduced-one-part-change.md). Decision 3 of #542.
+
+> **Amended by [ADR-0040](0040-one-intake-two-entry-points.md).** `/bdk:propose` is gone, and with it its recommendation of the next stage: the user starts `/bdk:plan #N` for an issue with acceptance criteria or `/bdk:design` for a vague issue or an intent, after one intake that copies the criteria verbatim.
 
 ## Context and Problem Statement
 
