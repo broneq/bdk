@@ -72,25 +72,12 @@ describe("bdk rules for, built", () => {
     ]);
     expect([status, stderr]).toEqual([0, ""]);
     const result = forSchema.parse(JSON.parse(stdout));
-    expect(result.rules.map((rule) => rule.id)).toEqual([
-      "BDK-ARCH-3",
-      "BDK-ARCH-4",
-      "BDK-ARCH-8",
-      "BDK-CQ-1",
-      "BDK-DP-2",
-      "BDK-DP-4",
-      "BDK-DP-8",
-      "BDK-REACT-2",
-      "BDK-REACT-9",
-      "BDK-REACT-10",
-      "BDK-REACT-14",
-      "BDK-REACT-15",
-      "BDK-REACT-17",
-      "BDK-REACT-19",
-      "BDK-TS-7",
-      "API-1",
-      "UI-1",
-    ]);
+    const ids = result.rules.map((rule) => rule.id);
+    expect(ids).toEqual(
+      expect.arrayContaining(["BDK-ARCH-1", "BDK-TQ-1", "BDK-REACT-1", "BDK-TS-1"]),
+    );
+    expect(ids.filter((id) => id === "BDK-CQ-4" || /^BDK-(JS|PL)-/.test(id))).toEqual([]);
+    expect(ids.slice(-2)).toEqual(["API-1", "UI-1"]);
     expect(result.rules.find((rule) => rule.id === "UI-1")).toMatchObject({
       origin: "project",
       file: "docs/ui-1.md",
@@ -107,20 +94,45 @@ describe("bdk rules for, built", () => {
     expect(ids).toContain("BDK-TS-7");
     const design = bdk(["rules", "for", "--stage", "design", "--json"]);
     expect(forSchema.parse(JSON.parse(design.stdout)).rules.map((rule) => rule.id)).toEqual([
+      "BDK-ARCH-2",
       "BDK-ARCH-3",
       "BDK-ARCH-4",
       "BDK-ARCH-8",
       "BDK-DP-8",
+      "BDK-EJ-1",
+      "BDK-EJ-2",
+      "BDK-SEC-1",
+      "BDK-SEC-2",
+      "BDK-SEC-3",
+      "BDK-SEC-4",
+      "BDK-SEC-5",
+      "BDK-SEC-6",
+      "BDK-SEC-7",
+      "BDK-SEC-8",
+      "BDK-SEC-9",
     ]);
   });
 
   it("selects the plan rules of the pack: the ones a plan decides", () => {
     const plan = bdk(["rules", "for", "--stage", "plan", "--json"]);
     expect(forSchema.parse(JSON.parse(plan.stdout)).rules.map((rule) => rule.id)).toEqual([
+      "BDK-ARCH-1",
+      "BDK-ARCH-2",
       "BDK-ARCH-3",
       "BDK-ARCH-4",
+      "BDK-ARCH-5",
       "BDK-ARCH-8",
       "BDK-CQ-1",
+      "BDK-CQ-3",
+      "BDK-CQ-7",
+      "BDK-CQ-8",
+      "BDK-EJ-1",
+      "BDK-EJ-2",
+      "BDK-PL-1",
+      "BDK-PL-2",
+      "BDK-PL-3",
+      "BDK-TQ-1",
+      "BDK-TQ-11",
     ]);
   });
 });

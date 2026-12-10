@@ -6,15 +6,12 @@ import { RULE_KINDS, RULE_STAGES } from "../src/config/index.ts";
 import { isRuleFile, KINDS, parseRule, STAGES } from "../src/rules/domain/rule.ts";
 import type { Rule } from "../src/rules/domain/rule.ts";
 
-// The BDK rule pack as shipped (ADR-0012): every file valid, and every rule admitted by a
-// measurement on record.
+// The BDK rule pack as shipped (ADR-0037): every file valid, the stages its review set, and
+// every measurement a rule names on record.
 
 const PACK = join(import.meta.dirname, "..", "rules");
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const ADMITTED = ["effective", "corrects the model"];
-// A pack rule given the design stage after its admission names the row of its design-stage
-// measurement in evals/RULES.md (#522).
-const DESIGN_ROWS: Record<string, string> = { "BDK-DP-8": "BDK-DP-8.design.2026-12" };
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -70,22 +67,44 @@ describe("BDK rule pack", () => {
 
   it("keeps the plan stage only in the rules a plan decides", () => {
     const plan = rules.filter((rule) => rule.stages.includes("plan")).map((rule) => rule.id);
-    expect(plan.sort()).toEqual(["BDK-ARCH-3", "BDK-ARCH-4", "BDK-ARCH-8", "BDK-CQ-1"]);
+    expect(plan.sort()).toEqual([
+      "BDK-ARCH-1",
+      "BDK-ARCH-2",
+      "BDK-ARCH-3",
+      "BDK-ARCH-4",
+      "BDK-ARCH-5",
+      "BDK-ARCH-8",
+      "BDK-CQ-1",
+      "BDK-CQ-3",
+      "BDK-CQ-7",
+      "BDK-CQ-8",
+      "BDK-EJ-1",
+      "BDK-EJ-2",
+      "BDK-PL-1",
+      "BDK-PL-2",
+      "BDK-PL-3",
+      "BDK-TQ-1",
+      "BDK-TQ-11",
+    ]);
   });
 
   it("keeps the design stage only in the rules a design decides", () => {
     const design = rules.filter((rule) => rule.stages.includes("design")).map((rule) => rule.id);
-    expect(design.sort()).toEqual(["BDK-ARCH-3", "BDK-ARCH-4", "BDK-ARCH-8", "BDK-DP-8"]);
+    expect(design.sort()).toEqual([
+      "BDK-ARCH-2",
+      "BDK-ARCH-3",
+      "BDK-ARCH-4",
+      "BDK-ARCH-8",
+      "BDK-DP-8",
+      "BDK-EJ-1",
+      "BDK-EJ-2",
+      ...Array.from({ length: 9 }, (_, i) => `BDK-SEC-${i + 1}`),
+    ]);
   });
 
-  it.each(Object.entries(DESIGN_ROWS))(
-    "%s names a design-stage measurement that shows its effect",
-    (id, bullet) => {
-      expect(rules.find((rule) => rule.id === id)?.stages).toContain("design");
-      const text = readFileSync(join(REPO, "plugins/bdk/evals/RULES.md"), "utf8");
-      expect(ADMITTED).toContain(classOf(text, bullet));
-    },
-  );
+  it("keeps BDK-PL-4 out: v3 runs parts in one checkout (ADR-0019)", () => {
+    expect(rules.map((rule) => rule.id)).not.toContain("BDK-PL-4");
+  });
 
   it("ships the javascript, typescript and react language packs, each for its own files", () => {
     const globs = (language: string): string[] => [
@@ -96,10 +115,9 @@ describe("BDK rule pack", () => {
     expect(globs("react").sort()).toEqual(["**/*.jsx", "**/*.tsx"]);
   });
 
-  it.each(rules.map((rule): [string, Rule] => [rule.id, rule]))(
-    "%s names a measurement that shows its effect",
+  it.each(rules.flatMap((rule): [string, Rule][] => (rule.measured ? [[rule.id, rule]] : [])))(
+    "%s names a measurement on record that shows its effect",
     (_, rule) => {
-      expect(rule.measured, `${rule.file} has no measured field`).not.toBeNull();
       const { report, bullet, class: cls } = rule.measured ?? { report: "", bullet: "", class: "" };
       expect(ADMITTED).toContain(cls);
       const text = readFileSync(join(REPO, report), "utf8");

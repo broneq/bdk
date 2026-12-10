@@ -141,7 +141,7 @@ const Step = z.strictObject({
   use: text.optional().meta(about("Project skill or agent that runs instead of the step's block.")),
 });
 
-/** The stages and kinds of a rule (ADR-0012); `rules/domain/rule.ts` holds the same. */
+/** The stages and kinds of a rule (ADR-0037); `rules/domain/rule.ts` holds the same. */
 export const RULE_STAGES = ["design", "plan", "execute", "review"] as const;
 export const RULE_KINDS = ["house", "knowledge"] as const;
 /** The prefix of the BDK pack's rule ids. */

@@ -1,6 +1,6 @@
 # Rule-pack measurements
 
-Measurements that admit a rule of the pack (`plugins/bdk/rules/`) after draft 1's `docs/v3-draft1/evals/V3-EVAL-RULES-NOOP.md`, with the same two measurements and classes ([ADR-0012](../../../docs/adr/0012-rule-pack-admission-by-measurement.md)). A rule's `measured` field names its row in the table at the end, which `plugins/bdk/tests/rule-pack.test.ts` reads.
+Measurements of rules of the pack (`plugins/bdk/rules/`) after draft 1's `docs/v3-draft1/evals/V3-EVAL-RULES-NOOP.md`, with the same two measurements and classes. They were the admission of a rule under [ADR-0012](../../../docs/adr/0012-rule-pack-admission-by-measurement.md); since [ADR-0037](../../../docs/adr/0037-rule-pack-admission-by-review.md) a rule is admitted by review and a measurement is optional. A rule's `measured` field names its row in the table at the end, which `plugins/bdk/tests/rule-pack.test.ts` reads.
 
 ## BDK-CQ-4, comments (2026-12-04, #467)
 

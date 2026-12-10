@@ -8,25 +8,110 @@ The rules BDK ships. `bdk rules for` gives each role the rules of its stage that
 
 | Rule | Title | Files | Stages |
 |---|---|---|---|
+| [`BDK-ARCH-1`](#bdk-arch-1) | Dependency direction | `**` | plan, execute, review |
+| [`BDK-ARCH-2`](#bdk-arch-2) | Dependency Inversion (SOLID - DIP) | `**` | design, plan, execute, review |
 | [`BDK-ARCH-3`](#bdk-arch-3) | Interface Segregation (SOLID - ISP) | `**` | design, plan, execute, review |
 | [`BDK-ARCH-4`](#bdk-arch-4) | Premature abstraction | `**` | design, plan, execute, review |
+| [`BDK-ARCH-5`](#bdk-arch-5) | Single source of truth | `**` | plan, execute, review |
 | [`BDK-ARCH-8`](#bdk-arch-8) | Where knowledge goes | `**` | design, plan, execute, review |
 | [`BDK-CQ-1`](#bdk-cq-1) | Naming | `**` | plan, execute, review |
+| [`BDK-CQ-2`](#bdk-cq-2) | Function size | `**` | execute, review |
+| [`BDK-CQ-3`](#bdk-cq-3) | Single Responsibility (SOLID - SRP) | `**` | plan, execute, review |
 | [`BDK-CQ-4`](#bdk-cq-4) | Comments | `**` | execute, review |
+| [`BDK-CQ-5`](#bdk-cq-5) | Comments do not accrete | `**` | execute, review |
+| [`BDK-CQ-6`](#bdk-cq-6) | Error handling | `**` | execute, review |
+| [`BDK-CQ-7`](#bdk-cq-7) | Tests | `**` | plan, execute, review |
+| [`BDK-CQ-8`](#bdk-cq-8) | Async pipeline observability | `**` | plan, execute, review |
+| [`BDK-CQ-9`](#bdk-cq-9) | Regenerate a lockfile, never merge it by hand | `**/package-lock.json`, `**/npm-shrinkwrap.json`, `**/pnpm-lock.yaml`, `**/yarn.lock`, `**/bun.lock`, `**/bun.lockb`, `**/Cargo.lock`, `**/poetry.lock`, `**/uv.lock`, `**/Pipfile.lock`, `**/go.sum`, `**/Gemfile.lock`, `**/composer.lock`, `**/mix.lock`, `**/pubspec.lock`, `**/Package.resolved`, `**/packages.lock.json` | execute, review |
+| [`BDK-DP-1`](#bdk-dp-1) | Strategy | `**` | execute, review |
 | [`BDK-DP-2`](#bdk-dp-2) | Factory / Abstract Factory | `**` | execute, review |
+| [`BDK-DP-3`](#bdk-dp-3) | Observer / Event | `**` | execute, review |
 | [`BDK-DP-4`](#bdk-dp-4) | Decorator | `**` | execute, review |
+| [`BDK-DP-5`](#bdk-dp-5) | Repository | `**` | execute, review |
+| [`BDK-DP-6`](#bdk-dp-6) | Tell-Don't-Ask | `**` | execute, review |
+| [`BDK-DP-7`](#bdk-dp-7) | Extract-to-owner trigger | `**` | execute, review |
 | [`BDK-DP-8`](#bdk-dp-8) | Replace conditional with polymorphism | `**` | design, execute, review |
+| [`BDK-DP-9`](#bdk-dp-9) | Open/Closed (SOLID - OCP) | `**` | execute, review |
+| [`BDK-DP-10`](#bdk-dp-10) | Anti-patterns to avoid | `**` | execute, review |
+| [`BDK-DP-11`](#bdk-dp-11) | Pattern documentation | `**` | execute, review |
+| [`BDK-EJ-1`](#bdk-ej-1) | Quality over build cost | `**` | design, plan |
+| [`BDK-EJ-2`](#bdk-ej-2) | Fix what's clearly off, even if unrelated | `**` | design, plan |
+| [`BDK-JS-1`](#bdk-js-1) | ESM with named exports is the baseline | `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` | execute, review |
+| [`BDK-JS-2`](#bdk-js-2) | `async`/`await` over raw `.then` chains | `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` | execute, review |
+| [`BDK-JS-3`](#bdk-js-3) | Parallelize independent async work; await sequentially only when ordered | `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` | execute, review |
+| [`BDK-JS-4`](#bdk-js-4) | `===` always; `==` never | `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` | execute, review |
+| [`BDK-JS-5`](#bdk-js-5) | Chain errors with `Error.cause`; model failures as typed errors | `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` | execute, review |
+| [`BDK-JS-6`](#bdk-js-6) | Reach for the modern stdlib instead of hand-rolling | `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` | execute, review |
+| [`BDK-JS-7`](#bdk-js-7) | Mind the classic foot-guns | `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` | execute, review |
 | [`BDK-JS-8`](#bdk-js-8) | Treat untrusted keys as prototype-pollution vectors | `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` | execute, review |
+| [`BDK-PL-1`](#bdk-pl-1) | Definition of Done is reviewable | `**` | plan |
+| [`BDK-PL-2`](#bdk-pl-2) | No placeholders in executable fields | `**` | plan |
+| [`BDK-PL-3`](#bdk-pl-3) | Every part names its success measure | `**` | plan |
+| [`BDK-REACT-1`](#bdk-react-1) | Server Components by default | `**/*.jsx`, `**/*.tsx` | execute, review |
 | [`BDK-REACT-2`](#bdk-react-2) | Trust the React Compiler - drop manual memoization | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-3`](#bdk-react-3) | Forms go through Actions | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-4`](#bdk-react-4) | Data fetching is declarative - Suspense + `use()` | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-5`](#bdk-react-5) | State escalates only when shared | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-6`](#bdk-react-6) | Composition beats Context for prop drilling | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-7`](#bdk-react-7) | Semantic HTML first; ARIA only as repair | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-8`](#bdk-react-8) | Suspense + ErrorBoundary at meaningful granularity | `**/*.jsx`, `**/*.tsx` | execute, review |
 | [`BDK-REACT-9`](#bdk-react-9) | `ref` is a prop in React 19 | `**/*.jsx`, `**/*.tsx` | execute, review |
 | [`BDK-REACT-10`](#bdk-react-10) | State shape escalates with coupling, not size | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-11`](#bdk-react-11) | Component size measured in responsibilities, not lines | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-12`](#bdk-react-12) | Cap cohesive props around five; flag boolean explosion | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-13`](#bdk-react-13) | Extract custom hooks for reuse or for local readability - place by scope | `**/*.jsx`, `**/*.tsx` | execute, review |
 | [`BDK-REACT-14`](#bdk-react-14) | `useEffectEvent` over refs for latest-value handlers | `**/*.jsx`, `**/*.tsx` | execute, review |
 | [`BDK-REACT-15`](#bdk-react-15) | Optimistic UI is local; Suspense is structural | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-16`](#bdk-react-16) | Server Action errors: return for recoverable, throw for fatal | `**/*.jsx`, `**/*.tsx` | execute, review |
 | [`BDK-REACT-17`](#bdk-react-17) | Context for environment, store for hot state | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-REACT-18`](#bdk-react-18) | `<ViewTransition>` is an enhancement, not a routing primitive | `**/*.jsx`, `**/*.tsx` | execute, review |
 | [`BDK-REACT-19`](#bdk-react-19) | Asset preloading is declarative and co-located | `**/*.jsx`, `**/*.tsx` | execute, review |
+| [`BDK-SEC-1`](#bdk-sec-1) | Trust boundaries | `**` | design, execute, review |
+| [`BDK-SEC-2`](#bdk-sec-2) | Injection | `**` | design, execute, review |
+| [`BDK-SEC-3`](#bdk-sec-3) | Output encoding | `**` | design, execute, review |
+| [`BDK-SEC-4`](#bdk-sec-4) | Secrets | `**` | design, execute, review |
+| [`BDK-SEC-5`](#bdk-sec-5) | Authentication vs authorisation | `**` | design, execute, review |
+| [`BDK-SEC-6`](#bdk-sec-6) | Least privilege | `**` | design, execute, review |
+| [`BDK-SEC-7`](#bdk-sec-7) | Fail closed | `**` | design, execute, review |
+| [`BDK-SEC-8`](#bdk-sec-8) | Sensitive data exposure | `**` | design, execute, review |
+| [`BDK-SEC-9`](#bdk-sec-9) | Dependency hygiene | `**` | design, execute, review |
+| [`BDK-TQ-1`](#bdk-tq-1) | Every test names an observable behavior and the input that triggers it | `**` | plan, execute, review |
+| [`BDK-TQ-2`](#bdk-tq-2) | Banned - constant mirrors | `**` | execute, review |
+| [`BDK-TQ-3`](#bdk-tq-3) | Banned - interaction-only assertions | `**` | execute, review |
+| [`BDK-TQ-4`](#bdk-tq-4) | Banned - introspection smoke tests | `**` | execute, review |
+| [`BDK-TQ-5`](#bdk-tq-5) | Banned - type-declaration mirrors | `**` | execute, review |
+| [`BDK-TQ-6`](#bdk-tq-6) | Banned - shape-only assertions | `**` | execute, review |
+| [`BDK-TQ-7`](#bdk-tq-7) | Still allowed - generator and renderer output | `**` | execute, review |
+| [`BDK-TQ-8`](#bdk-tq-8) | Still allowed - schema and syntax validation of data files | `**` | execute, review |
+| [`BDK-TQ-9`](#bdk-tq-9) | Still allowed - strings that are the contract | `**` | execute, review |
+| [`BDK-TQ-10`](#bdk-tq-10) | Still allowed - bounded snapshots of generated artifacts | `**` | execute, review |
+| [`BDK-TQ-11`](#bdk-tq-11) | When the honest answer is no test, declare it | `**` | plan, execute, review |
+| [`BDK-TS-1`](#bdk-ts-1) | Turn on the checks `strict` leaves out | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-2`](#bdk-ts-2) | `unknown`, never `any`, at the edges | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-3`](#bdk-ts-3) | Annotate the boundaries; infer the interior | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-4`](#bdk-ts-4) | Model variants as discriminated unions | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-5`](#bdk-ts-5) | `satisfies` for config and literals - not `as` | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-6`](#bdk-ts-6) | `as` is an unchecked claim - earn it or remove it | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
 | [`BDK-TS-7`](#bdk-ts-7) | Avoid `enum`; reach for `as const` objects or unions | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-8`](#bdk-ts-8) | Generics serve readability, not cleverness | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-9`](#bdk-ts-9) | Template literal types for known, finite string sets only | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-10`](#bdk-ts-10) | Configure modules for your bundler | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-11`](#bdk-ts-11) | The npm dependency tree is the largest attack surface | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
+| [`BDK-TS-12`](#bdk-ts-12) | `verbatimModuleSyntax` keeps import intent honest | `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx` | execute, review |
 
 ## Architecture
+
+### `BDK-ARCH-1` {#bdk-arch-1}
+
+Kind: house · Stages: `plan`, `execute`, `review` · Files: `**`
+
+**Dependency direction.** No cycles. Layers (e.g. domain → infra) flow one way.
+
+### `BDK-ARCH-2` {#bdk-arch-2}
+
+Kind: house · Stages: `design`, `plan`, `execute`, `review` · Files: `**`
+
+**Dependency Inversion (SOLID - DIP).** High-level policy does not depend on low-level detail; both depend on an abstraction owned by the high-level side. The domain layer defines the interface (e.g. `UserRepository`); infra implements it. This is what lets the dependency arrow point inward - a complement to BDK-ARCH-1 (dependency direction), not a restatement of it.
 
 ### `BDK-ARCH-3` {#bdk-arch-3}
 
@@ -39,6 +124,12 @@ Kind: house · Stages: `design`, `plan`, `execute`, `review` · Files: `**`
 Kind: house · Stages: `design`, `plan`, `execute`, `review` · Files: `**`
 
 **Premature abstraction.** Three concrete instances before extracting an abstraction. Two similar functions is fine; an interface for "future implementations" is not.
+
+### `BDK-ARCH-5` {#bdk-arch-5}
+
+Kind: house · Stages: `plan`, `execute`, `review` · Files: `**`
+
+**Single source of truth.** Same fact should not be expressed in two places that can drift.
 
 ### `BDK-ARCH-8` {#bdk-arch-8}
 
@@ -54,13 +145,61 @@ Kind: house · Stages: `plan`, `execute`, `review` · Files: `**`
 
 **Naming.** Descriptive identifiers; no abbreviations unless idiomatic for the language.
 
+### `BDK-CQ-2` {#bdk-cq-2}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Function size.** One responsibility per function. Big functions become hard to test and review.
+
+### `BDK-CQ-3` {#bdk-cq-3}
+
+Kind: house · Stages: `plan`, `execute`, `review` · Files: `**`
+
+**Single Responsibility (SOLID - SRP).** A class or module has one reason to change. When a unit serves two unrelated stakeholders (persistence + formatting, parsing + transport), a change for one risks breaking the other - split it. Scales BDK-CQ-2 (function size) up to the class/module level.
+
 ### `BDK-CQ-4` {#bdk-cq-4}
 
 Kind: house · Stages: `execute`, `review` · Files: `**`
 
 **Comments.** Write no new comment; say it in the code. A comment that narrates the steps of a function becomes functions named after the steps; one that explains a name becomes a better name; one that explains a branch on a kind or a type becomes a design pattern; one that explains a decision or a workaround the code cannot make clear becomes an ADR with a one-line pointer (`// ADR-0012`). Allowed: a tool directive with a short reason (`eslint-disable`, `@ts-expect-error`, a pragma), a doc comment of a public library API that generates its documentation, a licence header, a one-line pointer to an ADR. No commented-out code; delete it.
 
+### `BDK-CQ-5` {#bdk-cq-5}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Comments do not accrete.** When editing code that already carries comments, rewrite the existing comment as one coherent statement instead of appending a sentence to it. Comment blocks grow one edit at a time until they outweigh the code they describe and stop being read. Leave a file's comment volume the same or smaller than you found it; a new constraint goes where BDK-CQ-4 sends it. If an edit makes an existing comment redundant, wrong, or partially true, delete or replace it - never leave the stale line standing next to the new one. A comment block longer than the code it introduces is a signal to cut it, not to keep growing it.
+
+### `BDK-CQ-6` {#bdk-cq-6}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Error handling.** Validate at system boundaries (user input, external APIs). Trust internal calls and framework guarantees. No defensive try/except around code that can't fail.
+
+### `BDK-CQ-7` {#bdk-cq-7}
+
+Kind: house · Stages: `plan`, `execute`, `review` · Files: `**`
+
+**Tests.** New public APIs have tests. Tests document intended behavior.
+
+### `BDK-CQ-8` {#bdk-cq-8}
+
+Kind: house · Stages: `plan`, `execute`, `review` · Files: `**`
+
+**Async pipeline observability.** If a feature spans an async pipeline (work crossing process/time boundaries - queue, worker, webhook chain) with ≥2 distinct external failure modes (auth, third-party API, parser, downstream mutation, queue), emit one structured log per state transition. Minimum shape: `event`, identifying id, outcome (`started` / `succeeded` / `failed:<reason>`). Without it, prod failures triage blind.
+
+### `BDK-CQ-9` {#bdk-cq-9}
+
+Kind: house · Stages: `execute`, `review` · Files: `**/package-lock.json`, `**/npm-shrinkwrap.json`, `**/pnpm-lock.yaml`, `**/yarn.lock`, `**/bun.lock`, `**/bun.lockb`, `**/Cargo.lock`, `**/poetry.lock`, `**/uv.lock`, `**/Pipfile.lock`, `**/go.sum`, `**/Gemfile.lock`, `**/composer.lock`, `**/mix.lock`, `**/pubspec.lock`, `**/Package.resolved`, `**/packages.lock.json`
+
+**Regenerate a lockfile, never merge it by hand.** A package manager's lockfile is generated from the manifests, and a hand-merged one can parse while it pins versions no install would choose or drops integrity hashes. On a conflict, take either side of the lockfile, merge the manifests it comes from, and run the package manager's install or lock command to write it again; commit the result it produces.
+
 ## Design patterns
+
+### `BDK-DP-1` {#bdk-dp-1}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Strategy.** Extract varying behaviour into a collaborator when the same algorithm is selected at runtime. Prefer over conditionals that grow with each new case.
 
 ### `BDK-DP-2` {#bdk-dp-2}
 
@@ -68,11 +207,35 @@ Kind: house · Stages: `execute`, `review` · Files: `**`
 
 **Factory / Abstract Factory.** Centralise object construction when creation logic is complex, varies by context, or must be swapped in tests. Do not use for trivial `new` calls.
 
+### `BDK-DP-3` {#bdk-dp-3}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Observer / Event.** Decouple producers from consumers when the producer should not know about its subscribers. Prefer over direct method calls when the subscriber set changes at runtime.
+
 ### `BDK-DP-4` {#bdk-dp-4}
 
 Kind: house · Stages: `execute`, `review` · Files: `**`
 
 **Decorator.** Add behaviour to an object without subclassing. Prefer over inheritance when the added behaviour is optional or composable.
+
+### `BDK-DP-5` {#bdk-dp-5}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Repository.** Isolate data-access logic behind a domain-facing interface. Keeps domain objects free of query language or ORM details.
+
+### `BDK-DP-6` {#bdk-dp-6}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Tell-Don't-Ask.** Behaviour lives with data. A `Document` object exposes `document.line(5).text()`; do not scatter helpers like `get_line_text(parse(src), 5)` that pull state out and operate on it externally. Counters Anemic model.
+
+### `BDK-DP-7` {#bdk-dp-7}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Extract-to-owner trigger.** When a second method that only reads or writes another object's data exists outside that object's class, move both into the owning class before a third accumulates externally - the ownership analogue of Rule of Three (BDK-ARCH-4, Premature abstraction) and of the OCP second-case trigger (BDK-DP-9).
 
 ### `BDK-DP-8` {#bdk-dp-8}
 
@@ -80,7 +243,81 @@ Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
 
 **Replace conditional with polymorphism.** When a switch or if-chain dispatches on a type tag (`if kind == "pdf": ... elif kind == "xml": ...`), push branches into subclasses or a Strategy. New cases extend code, not edit it.
 
+### `BDK-DP-9` {#bdk-dp-9}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Open/Closed (SOLID - OCP).** Modules are open for extension, closed for modification. Adding a behaviour should mean adding code (a new subclass, strategy, or handler), not editing a central switch every existing caller depends on. BDK-DP-8 (replace conditional with polymorphism) is OCP in practice; reach for it only once a second case actually appears, not speculatively.
+
+### `BDK-DP-10` {#bdk-dp-10}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Anti-patterns to avoid.** God class (one class knows everything), Shotgun surgery (one change touches many files), Primitive obsession (domain concepts as raw strings/ints), Anemic model (objects with only getters/setters and no behaviour).
+
+### `BDK-DP-11` {#bdk-dp-11}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Pattern documentation.** When proposing a pattern, name it, state the problem it solves, and show the proposed shape - not just the name.
+
+## Engineering judgment
+
+### `BDK-EJ-1` {#bdk-ej-1}
+
+Kind: house · Stages: `design`, `plan` · Files: `**`
+
+**Quality over build cost.** When comparing approaches, weight quality, simplicity, robustness, scalability, and long-term maintainability heavily. Give little weight to implementation effort or time-to-build - surface them for transparency, but they should rarely tip a recommendation. The usual cost/quality tradeoff assumes scarce human labor; that constraint does not hold when the implementation is carried out by AI agents.
+
+### `BDK-EJ-2` {#bdk-ej-2}
+
+Kind: house · Stages: `design`, `plan` · Files: `**`
+
+**Fix what's clearly off, even if unrelated.** If something in the codebase, design, or plan clearly looks wrong, inconsistent, or broken while working on something else, address it or flag it explicitly rather than looking past it because it is out of scope.
+
 ## Language pack: javascript
+
+### `BDK-JS-1` {#bdk-js-1}
+
+Kind: house · Language pack: `javascript` · Stages: `execute`, `review` · Files: `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx`
+
+**ESM with named exports is the baseline.** Default new code to `"type": "module"` and `import`/`export`; CommonJS adds interop friction and blocks modern tooling. Prefer named exports over a default - they survive refactors and tree-shake cleanly.
+
+### `BDK-JS-2` {#bdk-js-2}
+
+Kind: house · Language pack: `javascript` · Stages: `execute`, `review` · Files: `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx`
+
+**`async`/`await` over raw `.then` chains.** Awaited code reads top-to-bottom, produces usable stack traces, and makes `try/catch` the single error path. Reserve raw promise combinators for genuine concurrency, not sequential flow.
+
+### `BDK-JS-3` {#bdk-js-3}
+
+Kind: house · Language pack: `javascript` · Stages: `execute`, `review` · Files: `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx`
+
+**Parallelize independent async work; await sequentially only when ordered.** `await`-in-a-loop over independent tasks serializes them needlessly - collect the promises and use `Promise.all` (fail-fast) or `Promise.allSettled` (when every outcome matters). Await in sequence only when one step truly depends on the previous.
+
+### `BDK-JS-4` {#bdk-js-4}
+
+Kind: house · Language pack: `javascript` · Stages: `execute`, `review` · Files: `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx`
+
+**`===` always; `==` never.** Loose equality coerces in ways that surprise (`0 == ""`, `null == undefined`) and hides type confusion. Use strict equality and convert types explicitly when you mean to.
+
+### `BDK-JS-5` {#bdk-js-5}
+
+Kind: house · Language pack: `javascript` · Stages: `execute`, `review` · Files: `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx`
+
+**Chain errors with `Error.cause`; model failures as typed errors.** Wrap a low-level failure in a higher-level one with `{ cause }` so the original stack and context survive. Define named error classes carrying structured fields (`statusCode`, `field`, `retryable`) rather than encoding state in message strings - and never swallow an error to silence it.
+
+### `BDK-JS-6` {#bdk-js-6}
+
+Kind: knowledge · Language pack: `javascript` · Stages: `execute`, `review` · Files: `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` · Source: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/groupBy> · Verified: 2026-09-30
+
+**Reach for the modern stdlib instead of hand-rolling.** `Object.groupBy`/`Map.groupBy` replace reduce-based grouping, `Array.prototype.at` handles negative indexing, logical-assignment operators (`??=`, `&&=`, `||=`) tidy defaults, and iterator helpers (`.map`/`.filter`/`.take` on iterators) process large or infinite sequences lazily without materializing intermediates. Native paths are clearer and faster than utility-library equivalents.
+
+### `BDK-JS-7` {#bdk-js-7}
+
+Kind: knowledge · Language pack: `javascript` · Stages: `execute`, `review` · Files: `**/*.js`, `**/*.mjs`, `**/*.cjs`, `**/*.jsx` · Source: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isNaN> · Verified: 2026-09-30
+
+**Mind the classic foot-guns.** Floating-point equality (`0.1 + 0.2 !== 0.3`), `NaN !== NaN` (use `Number.isNaN`), mutating a collection mid-iteration, and `this` rebinding in detached methods or callbacks all produce silent wrong answers. Use arrow functions or explicit binding to keep `this` stable.
 
 ### `BDK-JS-8` {#bdk-js-8}
 
@@ -88,13 +325,75 @@ Kind: house · Language pack: `javascript` · Stages: `execute`, `review` · Fil
 
 **Treat untrusted keys as prototype-pollution vectors.** Deep-merging or assigning from attacker-controlled JSON lets `__proto__`/`constructor`/`prototype` keys mutate `Object.prototype` and poison every object. Use `Object.create(null)` or `Map` for untrusted data, reject those keys, and avoid known-vulnerable deep-merge utilities.
 
+## Plan
+
+### `BDK-PL-1` {#bdk-pl-1}
+
+Kind: house · Stages: `plan` · Files: `**`
+
+**Definition of Done is reviewable.** List only conditions a reviewer can check in review: no deployment steps, no manual QA, no "the test used to fail". A condition nobody can check in review is a wish, not a criterion.
+
+### `BDK-PL-2` {#bdk-pl-2}
+
+Kind: house · Stages: `plan` · Files: `**`
+
+**No placeholders in executable fields.** Commands, file paths, test names and code in a plan are written out in full. A `<TBD>`, `...` or "similar to above" in a field an agent executes becomes a guess at run time.
+
+### `BDK-PL-3` {#bdk-pl-3}
+
+Kind: house · Stages: `plan` · Files: `**`
+
+**Every part names its success measure.** Each plan part states the observable result that shows it is done, so its verification checks that result rather than the diff.
+
 ## Language pack: react
+
+### `BDK-REACT-1` {#bdk-react-1}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Server Components by default.** Keep `"use client"` boundaries small and push them deep into the tree. Interactive islands stay isolated; the rest renders server-side so less JS ships to the client.
 
 ### `BDK-REACT-2` {#bdk-react-2}
 
 Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
 
 **Trust the React Compiler - drop manual memoization.** Avoid `useMemo`, `useCallback`, `React.memo` unless a measured regression or a third-party reference-equality contract requires them. Hand-rolled memoization fights the compiler and rots fast.
+
+### `BDK-REACT-3` {#bdk-react-3}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Forms go through Actions.** Use server/form actions with `useActionState`, `useFormStatus`, and `useOptimistic` instead of hand-rolled pending/error state. Less code, less drift between UI and request lifecycle.
+
+### `BDK-REACT-4` {#bdk-react-4}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Data fetching is declarative - Suspense + `use()`.** Read promises with `use()` inside components wrapped in a Suspense boundary. Co-locate fallback UI with the data dependency; do not invent loading flags in component state.
+
+### `BDK-REACT-5` {#bdk-react-5}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**State escalates only when shared.** Start with `useState` local. Promote to `Context` only for genuinely cross-cutting concerns (theme, auth, locale) where re-render impact is bounded. Reach for an external store when state is high-frequency, deeply shared, or has its own caching/refetch logic.
+
+### `BDK-REACT-6` {#bdk-react-6}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Composition beats Context for prop drilling.** When tempted to pipe a prop through layers, restructure with `children` / slot props instead. Context is a global broadcast, not a shortcut around component design.
+
+### `BDK-REACT-7` {#bdk-react-7}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Semantic HTML first; ARIA only as repair.** Use `<button>`, `<nav>`, `<header>`, `<form>` and their native semantics before adding `role` / `aria-*`. ARIA enhances elements whose native semantics fall short - it does not substitute for them.
+
+### `BDK-REACT-8` {#bdk-react-8}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Suspense + ErrorBoundary at meaningful granularity.** Pair each Suspense boundary with an ErrorBoundary so a single async failure does not blank the page. Use `onCaughtError` / `onUncaughtError` at the root to centralize observability.
 
 ### `BDK-REACT-9` {#bdk-react-9}
 
@@ -108,6 +407,24 @@ Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `
 
 **State shape escalates with coupling, not size.** `useState` per independent value; `useReducer` when transitions are interdependent or form a small state machine; `useActionState` for form mutations (a reducer wired to an action). Line count is not the trigger - predictable state transitions are.
 
+### `BDK-REACT-11` {#bdk-react-11}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Component size measured in responsibilities, not lines.** Split when a component juggles distinct concerns (fetching + form + layout + animation) or when it resists a clean name. Premature extraction harms colocation; a long component with one clear job is healthier than five tightly-coupled fragments.
+
+### `BDK-REACT-12` {#bdk-react-12}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Cap cohesive props around five; flag boolean explosion.** Multiple booleans (`isLoading`, `isError`, `isDisabled`, `isRounded`) encode an exponential state space - collapse to a variant discriminant (`status: 'idle' | 'loading' | 'error'`). Beyond five props, prefer composition (`children`, slots) or a single config object over more positional flags.
+
+### `BDK-REACT-13` {#bdk-react-13}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Extract custom hooks for reuse or for local readability - place by scope.** Reusable hooks live in a shared hooks directory; single-component helpers live alongside the component. Readability-driven extraction is fine when the hook carries real logic (Effects, state machines, derived data). Avoid no-op wrappers like `useMount` or one-line `useState` aliases - they hide dependency bugs without buying anything.
+
 ### `BDK-REACT-14` {#bdk-react-14}
 
 Kind: knowledge · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx` · Source: <https://react.dev/reference/react/useEffectEvent> · Verified: 2026-09-30
@@ -120,11 +437,23 @@ Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `
 
 **Optimistic UI is local; Suspense is structural.** Keep `useOptimistic` inside the component that owns the mutation; let Suspense boundaries one level up handle genuine pending states. Mixing the two causes loading skeletons to flash during rollback.
 
+### `BDK-REACT-16` {#bdk-react-16}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**Server Action errors: return for recoverable, throw for fatal.** Returning an error object from an action keeps optimistic UI and form state intact; throwing triggers rollback and the nearest ErrorBoundary. The choice is UX, not style - pick deliberately.
+
 ### `BDK-REACT-17` {#bdk-react-17}
 
 Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
 
 **Context for environment, store for hot state.** Context fits stable, low-frequency values (theme, auth, locale). High-frequency or fan-out state (cursor position, page index, large derived lists) belongs in an external store even with the Compiler - Context still re-renders every consumer.
+
+### `BDK-REACT-18` {#bdk-react-18}
+
+Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `**/*.jsx`, `**/*.tsx`
+
+**`<ViewTransition>` is an enhancement, not a routing primitive.** Reach for it only when morphing shared elements adds perceived polish (gallery, dashboard tab swap). Wrapping every route transition adds animation cost and complexity without UX gain.
 
 ### `BDK-REACT-19` {#bdk-react-19}
 
@@ -132,12 +461,202 @@ Kind: house · Language pack: `react` · Stages: `execute`, `review` · Files: `
 
 **Asset preloading is declarative and co-located.** Call `preload` / `preinit` from `react-dom` at the component that depends on the asset, not in a global bootstrap. Co-location lets Server Components stream the hint with the markup that needs it.
 
+## Security
+
+### `BDK-SEC-1` {#bdk-sec-1}
+
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
+
+**Trust boundaries.** Treat all data crossing into the system from outside - user input, request bodies, query params, headers, file contents, third-party API responses - as untrusted until validated. Validate shape, type, and range at the boundary; trust it thereafter. This is the security half of the "validate at boundaries" code-quality rule.
+
+### `BDK-SEC-2` {#bdk-sec-2}
+
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
+
+**Injection.** Never build interpreted strings (SQL, shell, HTML, LDAP, template, command) by concatenating untrusted input. Use parameterised queries, prepared statements, and library-provided escaping. The rule is structural: data and code must travel in separate channels.
+
+### `BDK-SEC-3` {#bdk-sec-3}
+
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
+
+**Output encoding.** Encode data for the context it lands in (HTML body, attribute, URL, JS, log line) at the point of output, not at input. The same value is safe in one sink and dangerous in another; encode per-sink.
+
+### `BDK-SEC-4` {#bdk-sec-4}
+
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
+
+**Secrets.** No credentials, tokens, keys, or connection strings in source, logs, error messages, or client-shipped code. Read them from the environment or a secrets manager. A secret that reaches a log or a stack trace is a leaked secret.
+
+### `BDK-SEC-5` {#bdk-sec-5}
+
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
+
+**Authentication vs authorisation.** Authenticate once at the edge; authorise on every privileged action. Check that _this_ principal may act on _this_ resource at the point of use - never infer authorisation from a prior auth step or a hidden client-side field.
+
+### `BDK-SEC-6` {#bdk-sec-6}
+
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
+
+**Least privilege.** Grant the narrowest scope that works - DB roles, API tokens, file permissions, IAM policies. Default-deny; widen only with justification. A component compromised with narrow privilege does bounded damage.
+
+### `BDK-SEC-7` {#bdk-sec-7}
+
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
+
+**Fail closed.** On error, ambiguity, or a missing check, deny access rather than allow it. An auth check that throws must block the action, not fall through to the success path.
+
+### `BDK-SEC-8` {#bdk-sec-8}
+
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
+
+**Sensitive data exposure.** Do not return more than the caller needs - strip internal fields, stack traces, and version banners from responses. Errors shown to users say what failed, not how the system is built.
+
+### `BDK-SEC-9` {#bdk-sec-9}
+
+Kind: house · Stages: `design`, `execute`, `review` · Files: `**`
+
+**Dependency hygiene.** Treat third-party packages as attack surface. Pin versions, prefer maintained libraries over hand-rolled crypto/parsers, and remove unused dependencies - each one is code you did not write but ship.
+
+## Test quality
+
+### `BDK-TQ-1` {#bdk-tq-1}
+
+Kind: house · Stages: `plan`, `execute`, `review` · Files: `**`
+
+**Every test names an observable behavior and the input that triggers it.** Before writing a test, state a plausible product change that would make it fail. If no such change exists, the test verifies nothing - do not write it. A missing test is visible; a test that cannot fail is worse, because it reads as coverage.
+
+### `BDK-TQ-2` {#bdk-tq-2}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Banned - constant mirrors.** Asserting that a constant equals its own definition catches nothing: any change edits both sides at once. If the value matters, assert the behavior that depends on it.
+
+### `BDK-TQ-3` {#bdk-tq-3}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Banned - interaction-only assertions.** Asserting that a collaborator was called, with no assertion on the produced result or the resulting state, pins the current implementation in place while proving nothing about what it produces.
+
+### `BDK-TQ-4` {#bdk-tq-4}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Banned - introspection smoke tests.** Asserting that a symbol exists, is callable, or that a module loads verifies the language, not the code.
+
+### `BDK-TQ-5` {#bdk-tq-5}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Banned - type-declaration mirrors.** Asserting a value's type where the signature already declares it duplicates the type checker and fails only where the type checker would have failed first.
+
+### `BDK-TQ-6` {#bdk-tq-6}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Banned - shape-only assertions.** Asserting that a structure has certain fields or a certain size, without asserting what any value means, passes on entirely wrong data.
+
+### `BDK-TQ-7` {#bdk-tq-7}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Still allowed - generator and renderer output.** Asserting that a template renderer resolved a marker, or that a resolver selected the right branch, exercises real code even though the output is text. The bans on prose tests cover hand-written prose, not testing the code that produces text.
+
+### `BDK-TQ-8` {#bdk-tq-8}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Still allowed - schema and syntax validation of data files.** Parsing a configuration or data file and checking it conforms to its schema is verification of an artifact, not a word test.
+
+### `BDK-TQ-9` {#bdk-tq-9}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Still allowed - strings that are the contract.** Command output format, protocol field names, stable error codes, and exit codes are a public interface; assert them.
+
+### `BDK-TQ-10` {#bdk-tq-10}
+
+Kind: house · Stages: `execute`, `review` · Files: `**`
+
+**Still allowed - bounded snapshots of generated artifacts** when the artifact is the deliverable and the comparison is over structure, not prose.
+
+### `BDK-TQ-11` {#bdk-tq-11}
+
+Kind: house · Stages: `plan`, `execute`, `review` · Files: `**`
+
+**When the honest answer is no test, declare it.** If a change is non-executable content and the only test anyone could write is on the banned list, say so and rely on review. Padding a change with a test that cannot fail is worse than an explicitly untested change, because it hides the gap.
+
 ## Language pack: typescript
+
+### `BDK-TS-1` {#bdk-ts-1}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**Turn on the checks `strict` leaves out.** `noUncheckedIndexedAccess` (index access yields `T | undefined`) and `exactOptionalPropertyTypes` (optional ≠ implicitly `undefined`) catch a whole class of null/optional bugs that the `strict` bundle alone misses. Enable both in production code.
+
+### `BDK-TS-2` {#bdk-ts-2}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**`unknown`, never `any`, at the edges.** `any` switches off the type checker and lets unsafe values flow silently through the program; `unknown` forces an explicit narrow before use. Use it for parsed JSON, API responses, and external input - `any` is a finding unless a tool directive with its reason justifies it (BDK-CQ-4).
+
+### `BDK-TS-3` {#bdk-ts-3}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**Annotate the boundaries; infer the interior.** Declare parameter and return types on exported functions, public class members, and module APIs - they are the contract. Let inference handle local variables and implementation detail, where annotations are just noise that drifts.
+
+### `BDK-TS-4` {#bdk-ts-4}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**Model variants as discriminated unions.** Give each variant a shared literal tag (`type`/`kind`/`status`) so control-flow narrowing resolves the union precisely and exhaustiveness checks catch the missing case. Prefer this over inheritance or a bag of optional fields for any closed set of states.
+
+### `BDK-TS-5` {#bdk-ts-5}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**`satisfies` for config and literals - not `as`.** `satisfies` checks an expression against a type _without widening_ it, keeping the narrow inferred type while still validating shape. Reach for it before an annotation (which widens) and far before an assertion (which lies). Use `const` type parameters to preserve literals through generics instead of sprinkling `as const`.
+
+### `BDK-TS-6` {#bdk-ts-6}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**`as` is an unchecked claim - earn it or remove it.** A type assertion tells the compiler to stop checking; it generates no runtime guard and can be flat-out wrong. Replace assertions with type guards, narrowing, or validation. Every `as` (and especially `as any`) is a review checkpoint.
 
 ### `BDK-TS-7` {#bdk-ts-7}
 
 Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
 
 **Avoid `enum`; reach for `as const` objects or unions.** Runtime `enum` emits real objects, has surprising reverse-mapping and `const enum` inlining pitfalls, and bloats bundles. An `as const` object or a string-literal union expresses the same finite set with clearer semantics and no runtime cost.
+
+### `BDK-TS-8` {#bdk-ts-8}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**Generics serve readability, not cleverness.** Deeply nested conditional and recursive mapped types that are harder to read than the logic they guard are a liability - they wreck compile times and IDE responsiveness and lock the code to a TypeScript expert. Extract complex types under names that say what they mean, and ask whether a plain type would do.
+
+### `BDK-TS-9` {#bdk-ts-9}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**Template literal types for known, finite string sets only.** They shine on route patterns, event names, and CSS-class conventions where the set is static and small. Large interpolated unions explode compile time; pair any externally-sourced string with runtime validation regardless.
+
+### `BDK-TS-10` {#bdk-ts-10}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**Configure modules for your bundler.** With a modern bundler set `moduleResolution: "bundler"`, `verbatimModuleSyntax: true`, and `isolatedModules: true` so imports behave as written, type-only imports stay erasable, and per-file transpilers (esbuild, swc) don't choke. TypeScript 7's native compiler is a drop-in performance upgrade - no semantic changes, so the same config carries over.
+
+### `BDK-TS-11` {#bdk-ts-11}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**The npm dependency tree is the largest attack surface.** Typosquatted names, compromised releases, and `postinstall` scripts run with your privileges and can exfiltrate secrets at install time. Pin with a committed lockfile, install with `npm ci` and `ignore-scripts` in CI, minimize transitive depth, and screen packages (e.g. Socket) before adding them.
+
+### `BDK-TS-12` {#bdk-ts-12}
+
+Kind: house · Language pack: `typescript` · Stages: `execute`, `review` · Files: `**/*.ts`, `**/*.mts`, `**/*.cts`, `**/*.tsx`
+
+**`verbatimModuleSyntax` keeps import intent honest.** Without explicit `import type`, the compiler's elision heuristics can drop an import whose only purpose is a runtime side effect (polyfill, global registration) - or accidentally retain a type-only one. Enabling it makes runtime-vs-type imports explicit and prevents that silent class of bug.
 
 :::
