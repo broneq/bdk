@@ -24,6 +24,8 @@ export interface InputNames {
   readonly split: readonly string[];
   /** The plan part files `plan/parts/NN.md`, by name. */
   readonly parts: readonly string[];
+  /** `checklist.md` exists: its definition joins the plan input. */
+  readonly checklist: boolean;
 }
 
 /** The run-directory-relative paths a kind of input covers, in a stable order. */
@@ -32,7 +34,10 @@ export function inputPaths(kind: InputKind, names: InputNames): string[] {
   const own =
     kind === "design"
       ? names.split.map((name) => `design/${name}`)
-      : names.parts.map((name) => `plan/parts/${name}`);
+      : [
+          ...(names.checklist ? ["checklist.md"] : []),
+          ...names.parts.map((name) => `plan/parts/${name}`),
+        ];
   return [...issue, ...[...own].sort()];
 }
 

@@ -46,11 +46,11 @@ flowchart TB
 |---|---|---|
 | design | `/bdk:design-architecture` | treats each rule as a constraint on the design, and names the rule's id in the decision that follows it |
 | design | `bdk:verifier` in `/bdk:verify-design` | fails a design that breaks a rule, unless a decision records your agreement to depart from it |
-| plan | `/bdk:plan-draft` | follows the rules when it cuts the parts and writes the tasks, and names the id in the part or task that follows one |
+| plan | `/bdk:plan-draft` | follows the rules when it cuts the parts and writes the tasks, names the id in the part or task that follows one, and writes each part's rule items into `checklist.md` with `bdk rules checklist` |
 | plan | `bdk:verifier` in `/bdk:verify-plan` | checks each part against the rules selected for its `files`, and fails a part that breaks one |
 | execute | `bdk:implementer` in `/bdk:implement-part` | writes the part's code following them |
-| execute | `bdk:conformer` in `/bdk:conform-part` | checks each changed line against them and fixes what it can without changing behaviour |
-| review | `bdk:reviewer` in `/bdk:review-group` | reports a changed line that breaks one, as a finding that names the rule's id (`bdk findings add --rule`) |
+| execute | `bdk:conformer` in `/bdk:conform-part` | checks each changed line against them and fixes what it can without changing behaviour; answers each rule item of the part in `checklist.md` with evidence |
+| review | `bdk:reviewer` in `/bdk:review-group` | reports a changed line that breaks one, as a finding that names the rule's id (`bdk findings add --rule`); checks each answered rule item of the part again, and reports a wrong one with its item (`--item`) |
 | review | `bdk:comment-auditor` in `/bdk:comment-audit` | judges each comment the round adds against `BDK-CQ-4` alone; switching `BDK-CQ-4` off, or narrowing its `paths`, switches the audit off for those files |
 | review | `bdk:judge` in `/bdk:judge` | reads the rule a finding cites before it sets the level |
 
@@ -68,6 +68,10 @@ Rules are not the only instructions the code agents read. Your project's instruc
 | `bdk:judge` in `/bdk:judge` | reads the cited file, checks that it says what the finding quotes and binds the finding's file, then levels it like a broken rule: `should-fix` at most, or `not-a-problem` when the file does not say it |
 
 `bdk:integration-reviewer` does not read them: an instruction binds the lines of a file, and every changed file has a group reviewer that reads it whole. A convention you want checked in every project that uses BDK, or switched off per project, belongs in a rule; one that holds only for your project can stay in your instruction files.
+
+## The rules checklist
+
+Reading a rule is not checking it. So the plan also turns the rules of each part into items of the Change's `checklist.md`: `bdk rules checklist --stage execute --part 01 --files <file>...` prints one open row per rule that binds the part's files, its check the rule's bold lead and first sentence. The conformer answers each item after the part is built (`ok`, `violation` or `n/a`, with evidence), the group reviewer checks every answer again, the judge levels the violations, and `/bdk:close` refuses an item left open or violated without a decision. The checklist also holds the plan's own items, its key decisions and interfaces: [the rules checklist](./run-state.md#the-rules-checklist).
 
 ## How a role's rules are chosen
 
@@ -163,5 +167,5 @@ To reword a BDK rule, switch it off and add your own version with an id of your 
 
 ## Sources
 
-- `plugins/bdk/rules/` (the pack and its README), `plugins/bdk/evals/RULES.md` (the measurements), `plugins/bdk/src/rules/` (`bdk rules for`), `plugins/bdk/src/config/` (the `rules` settings)
+- `plugins/bdk/rules/` (the pack and its README), `plugins/bdk/evals/RULES.md` (the measurements), `plugins/bdk/src/rules/` (`bdk rules for`, `bdk rules checklist`), `plugins/bdk/src/config/` (the `rules` settings)
 - `plugins/bdk/skills/design-architecture/`, `verify-design/`, `plan-draft/`, `verify-plan/`, `implement-part/`, `conform-part/`, `review-group/`, `judge/`

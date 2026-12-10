@@ -8,9 +8,10 @@ export interface ListFilters {
   readonly decision?: string | undefined;
 }
 
-function where({ file, line, rule }: Finding): string {
+function where({ file, line, rule, item }: Finding): string {
   const place = file === undefined ? "-" : line === undefined ? file : `${file}:${line}`;
-  return rule === undefined ? place : `${place} [${rule}]`;
+  const cited = rule === undefined ? place : `${place} [${rule}]`;
+  return item === undefined ? cited : `${cited} {${item}}`;
 }
 
 function row(finding: Finding): string[] {

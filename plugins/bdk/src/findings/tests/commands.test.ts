@@ -413,6 +413,28 @@ describe("bdk findings list", () => {
     ]);
   });
 
+  it("records, keys and renders the checklist item a finding is about", async () => {
+    const files = new MemoryFiles();
+    const add = (item: string): Promise<Outcome> =>
+      bdk(
+        files,
+        ...["findings", "add", LOG, "--source", "review-group", "--summary", "short name"],
+        ...["--file", "a.ts", "--rule", "BDK-CQ-1", "--item", item],
+      );
+    const first = (await add("01.BDK-CQ-1")).stdout.trim();
+    const other = (await add("02.BDK-CQ-1")).stdout.trim();
+    expect(first).toBe(
+      findingId({ file: "a.ts", rule: "BDK-CQ-1", item: "01.BDK-CQ-1", summary: "x" }),
+    );
+    expect(other).not.toBe(first);
+    expect(first).not.toBe(findingId({ file: "a.ts", rule: "BDK-CQ-1", summary: "x" }));
+    const result = listResult.parse(await json(files, "findings", "list", LOG));
+    expect(result.findings.map((finding) => finding.item)).toEqual(["01.BDK-CQ-1", "02.BDK-CQ-1"]);
+    expect((await bdk(files, "findings", "list", LOG)).stdout.split("\n")[2]).toBe(
+      `${first}  -  -  a.ts [BDK-CQ-1] {01.BDK-CQ-1}  short name  (review-group)`,
+    );
+  });
+
   it("folds a missing log in an existing directory to zero findings", async () => {
     const files = new MemoryFiles([DIR]);
     const result = listResult.parse(await json(files, "findings", "list", LOG));

@@ -39,6 +39,11 @@ export function add(files: Files): Command {
       file: { type: "string", description: "The file it is in" },
       line: { type: "string", description: "The line in --file, a positive integer" },
       rule: { type: "string", description: "The rule or check it breaks; part of the dedupe key" },
+      item: {
+        type: "string",
+        description:
+          "The checklist.md item it is about, <part>.<id> (e.g. 01.BDK-CQ-1); part of the dedupe key",
+      },
       evidence: { type: "string", description: "What shows it: output, a quote, steps" },
     },
     run(input) {
@@ -49,6 +54,7 @@ export function add(files: Files): Command {
         file: text(input, "file"),
         line: lineNumber(text(input, "line")),
         rule: text(input, "rule"),
+        item: text(input, "item"),
         evidence: text(input, "evidence"),
       });
       return { data: result, text: renderAdd(result) };

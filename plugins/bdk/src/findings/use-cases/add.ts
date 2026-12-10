@@ -13,6 +13,7 @@ export interface AddInput {
   readonly file?: string | undefined;
   readonly line?: number | undefined;
   readonly rule?: string | undefined;
+  readonly item?: string | undefined;
   readonly evidence?: string | undefined;
 }
 

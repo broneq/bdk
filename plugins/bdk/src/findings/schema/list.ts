@@ -14,6 +14,7 @@ const finding = z.strictObject({
   file: z.string().optional(),
   line: z.int().positive().optional(),
   rule: z.string().optional(),
+  item: z.string().optional(),
   evidence: z.string().optional(),
   level: z.enum(LEVELS).nullable(),
   levelReason: z.string().optional(),

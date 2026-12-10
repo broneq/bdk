@@ -13,7 +13,8 @@ Questions you answer with a read command:
 - Where a Change stands, what stage it is in, and which reports or gates are stale because their input changed: `bdk run status [<change>]`, without an argument for the only Change under `.bdk/runs/`. The input hashes a verifier report or gate records: `bdk run inputs`.
 - What a review round holds, by level and decision: `bdk findings list <log>`; the log is `.bdk/runs/<change>/review/round-<N>/findings.jsonl`.
 - Whether the plan parts of a Change fit the limits and name each scenario of its issue (or, without scenarios, each AC id) once: `bdk plan check <dir> --issue <issue.md>`.
-- Which rules a role reads for its stage and files: `bdk rules for`.
+- Which rules a role reads for its stage and files: `bdk rules for`; the same rules as open checklist items of a part: `bdk rules checklist`.
+- Whether a Change's rules checklist keeps its format, and which items no status or review decision closed: `bdk run checklist <change>`.
 - Which ADRs bind a set of paths, and whether the ADRs and their index are consistent: `bdk adr for --files <path>` and `bdk adr check`.
 - Whether the C4 architecture doc agrees with its module map and the source tree: `bdk arch check`.
 - What a branch changes and how reviewers split it: `bdk git scope <base>` and `bdk git groups <base>`; the comments a range adds: `bdk git comments <from>..<to>`.

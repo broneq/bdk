@@ -1,6 +1,6 @@
 ---
 name: plan-draft
-description: 'Writes the plan parts of a BDK Change - files, the scenarios or acceptance criteria each part owns, and tasks as contracts, cut into few waves and checked with bdk plan check - and fixes them after a failed plan verification. Use when a Change has its acceptance criteria, and its design when it ran one, and needs an implementation plan, or when plan/verify-N.md failed.'
+description: 'Writes the plan parts of a BDK Change - files, the scenarios or acceptance criteria each part owns, and tasks as contracts, cut into few waves and checked with bdk plan check - and its rules checklist, and fixes them after a failed plan verification. Use when a Change has its acceptance criteria, and its design when it ran one, and needs an implementation plan, or when plan/verify-N.md failed.'
 argument-hint: "[change name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Read Write Edit Glob Grep Agent
 ---
@@ -24,7 +24,7 @@ This block runs on the `bdk:planner` agent, whose instructions start with "You a
 - The block above says `BDK not configured: run /bdk:setup` or `BDK configuration invalid`: write nothing, pass that line on, stop.
 - The Change is the argument. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; none or several: name them, ask which, stop.
 - The Change needs `.bdk/runs/<change>/issue.md` with `## Proposal` and its acceptance criteria (`AC-<n>` under `### Acceptance`). A Change that ran a design also has `## Key decisions` and usually `## Acceptance scenarios`; a Change without a design has neither, and its parts own its AC ids (ADR-0038). Name what is missing and stop. When its `## Acceptance scenarios` says `Split into sub-issues.`, plan nothing: name, for each key of `design/split.json`, `/bdk:plan-draft <change>-<key>` (`design: none`) or `/bdk:design <change>-<key>` (`design: full`) and stop.
-- Glob `.bdk/runs/<change>/plan/verify-*.md`. The one with the highest number is the last report. When it exists and its frontmatter does not say `verdict: pass`, go to step 6. Otherwise, when parts exist, you are redrafting: keep what still holds.
+- Glob `.bdk/runs/<change>/plan/verify-*.md`. The one with the highest number is the last report. When it exists and its frontmatter does not say `verdict: pass`, go to step 7. Otherwise, when parts exist, you are redrafting: keep what still holds.
 
 Done when you know the Change and whether this is a draft or a fix.
 
@@ -92,24 +92,41 @@ Each present scenario gets a `Verified by:` line of its own, in the task that ad
 
 Done when every scenario (or, without scenarios, every AC id) is named in one part, every task has its three lines, and every present scenario has its own `Verified by:` line with the ending.
 
-## 5. Check
+## 5. Write the checklist
+
+Write `.bdk/runs/<change>/checklist.md`: what the conformer checks after each part is built, item by item, and the review checks again. One section `## Part NN` per part, in part order, each holding one table:
+
+1. **Rule items.** Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" rules checklist --stage execute --part <NN> --files <path> --files <path> ...` with every path of the part's `files`. It prints the table header and one `rule` row per rule that binds those files; paste them as printed.
+2. **Plan items** (kind `plan`), appended to the part's table: one per key decision the part carries out (`Key decision D2 holds: ...`), one per task `Interface` other than `none` (`task 2: exportCsv is exported with the signature the task names`), and one for the existing code the part follows as its pattern, when a task names one (`follows src/report.ts:10-40`).
+3. **Own items** (kind `own`): what can go wrong in this part that no rule, scenario or plan item covers, and that a reader of the code can check (`the CSV header is written once also for an empty ledger`). None is fine; never restate a scenario, which its test checks.
+
+Each row is `| <NN>.<id> | <kind> | <check> | open | |`: the id unique in the file (`01.KD-2`, `01.T-2`, `01.OWN-1`), the check one line that a reader answers yes or no from the code, a `|` inside it written `\|`. A part without items keeps its section with the header alone. Every item starts `open`, with an empty evidence cell.
+
+When you redraft or fix parts, rewrite the sections of the parts you changed, and run step 1 again for a part whose `files` changed.
+
+Done when every part has its section, and its rule rows are those `bdk rules checklist` printed for its files.
+
+## 6. Check
 
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check .bdk/runs/<change>/plan/parts --issue .bdk/runs/<change>/issue.md`. Exit 1 lists problems under `problems:`: fix each (split an oversized part, quote an id, remove an `isolation` key, break a dependency cycle, give a present scenario its own `Verified by:` line with the ending, give a scenario no part names to the part that makes it true, keep a scenario two parts name in one of them, write a `Scenario:` line exactly as the issue's `###` heading, give an AC id no part names to the part that makes it true) and run it again. Exit 3 is an environment problem: pass it on and stop.
 
-Done when it exits 0 and its `parts:` rows show no part above seven eighths of its byte limit (otherwise step 3, then check again). Keep its `waves:` lines for the reply.
+Then run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run checklist <change>`. Exit 1 lists the format problems of `checklist.md` under `problems:` (a row without its five cells, an id without its part prefix, a part without its section): fix each and run it again.
 
-## 6. Fix after a failed verification
+Done when both exit 0 and the `parts:` rows show no part above seven eighths of its byte limit (otherwise step 3, then check again). Keep the `waves:` lines for the reply.
 
-Read the last report. Fix every item under `## Must address` in the parts it names; apply a `## Should consider` item only when it changes no other part. Leave every other part as it is. Then run step 5; a fix may use the room of step 3, so here only the check's own limits apply.
+## 7. Fix after a failed verification
+
+Read the last report. Fix every item under `## Must address` in the parts it names (or in `checklist.md`, when it names an item); apply a `## Should consider` item only when it changes no other part. Leave every other part as it is. Bring the sections of the changed parts in line as step 5 says. Then run step 6; a fix may use the room of step 3, so here only the check's own limits apply.
 
 Done when every `Must address` item is fixed and the check exits 0.
 
-## 7. Reply
+## 8. Reply
 
 Briefly:
 
 - the part files written or changed, each with its goal in a few words;
 - the waves from `bdk plan check` (`1: 01`, `2: 02 03`) and the number of waves;
+- `checklist.md` with its item count per kind (`12 rule, 5 plan, 2 own`);
 - that every scenario (or AC id) is owned by one part, or which are not and why;
 - the scenarios marked `(behaviour present)`, each with the code location that satisfies it;
 - after a fix: the report IDs fixed (`Fixed: M1, M3`);

@@ -6,6 +6,7 @@ export interface Keyed {
   readonly file?: string | undefined;
   readonly line?: number | undefined;
   readonly rule?: string | undefined;
+  readonly item?: string | undefined;
   readonly summary: string;
 }
 
@@ -18,9 +19,12 @@ export function normalise(text: string): string {
     .trim();
 }
 
-export function dedupeKey({ file, line, rule, summary }: Keyed): string {
+/** A checklist item joins the key only when given, so the ids of findings without one stay. */
+export function dedupeKey({ file, line, rule, item, summary }: Keyed): string {
   const what = rule === undefined ? `summary:${normalise(summary)}` : `rule:${rule}`;
-  return [file ?? "", line === undefined ? "" : String(line), what].join("\u001f");
+  const parts = [file ?? "", line === undefined ? "" : String(line), what];
+  if (item !== undefined) parts.push(`item:${item}`);
+  return parts.join("\u001f");
 }
 
 export function findingId(finding: Keyed): string {

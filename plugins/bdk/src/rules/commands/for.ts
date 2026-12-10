@@ -8,14 +8,14 @@ import { renderFor } from "../render/for.ts";
 import { rulesFor } from "../use-cases/for.ts";
 import type { RulesDeps } from "../use-cases/for.ts";
 
-function stageOf(value: unknown): Stage {
+export function stageOf(value: unknown, verb = "for"): Stage {
   const stage = STAGES.find((name) => name === value);
   if (stage !== undefined) return stage;
   const given = typeof value === "string" ? `, not ${value}` : "";
   throw new CliError(
     "usage/invalid-argument",
     `--stage must be one of ${STAGES.join(", ")}${given}`,
-    "Run bdk rules for --help for its flags.",
+    `Run bdk rules ${verb} --help for its flags.`,
   );
 }
 

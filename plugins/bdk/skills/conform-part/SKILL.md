@@ -1,6 +1,6 @@
 ---
 name: conform-part
-description: 'Checks the uncommitted diff of one implemented plan part against the execute rules, the project instructions and the part''s tasks, fixes what it can without changing behaviour, and writes the conform report. Use when a part is implemented and about to be committed, when asked to clean up or check a part against the rules, or when the execute lead conforms a part.'
+description: 'Checks the uncommitted diff of one implemented plan part against the execute rules, the project instructions, the part''s tasks and its checklist items, fixes what it can without changing behaviour, fills the items and writes the conform report. Use when a part is implemented and about to be committed, when asked to clean up or check a part against the rules, or when the execute lead conforms a part.'
 argument-hint: "[<change>] <part-id> [--run-dir <path>] [--parts <dir>]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(mkdir -p *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git show *) Read Grep Glob Edit Write Agent
 ---
@@ -28,7 +28,7 @@ Done when you are `bdk:conformer`, or the agent has answered.
 - Change: the first argument when two are given. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
 - Part: `<part-id>.md` in `--parts <dir>` when given (the execute lead passes the absolute directory of a review round's fix parts), else in `.bdk/runs/<change>/plan/parts/`. Without a part id, or when the file is missing, list the parts there and stop. A fix part's tasks name the findings they fix; read each in the round's log `<parts dir>/../../findings.jsonl` (`bdk findings list <log>`) for its failure scenario.
 - Run directory: `--run-dir <path>` when given, else `.bdk/runs/<change>/`. Run `mkdir -p <run-dir>/execute`.
-- Implementer report: `<run-dir>/execute/part-<part-id>.md`. When it is missing or its first line is not `Status: done`, write the report of step 6 with `Verdict: FAIL` and one `Left` item naming that, change nothing, and reply.
+- Implementer report: `<run-dir>/execute/part-<part-id>.md`. When it is missing or its first line is not `Status: done`, write the report of step 7 with `Verdict: FAIL` and one `Left` item naming that, change nothing, and reply.
 
 Done when you know the part, the run directory, and that the part was implemented.
 
@@ -49,22 +49,24 @@ Done when you have every changed line of the part.
 3. The project instructions: `CLAUDE.md` and `AGENTS.md` in the project root and in each directory on the way to a changed path, and each `.claude/rules/*.md` whose `paths` match one.
 4. The acceptance scenarios the tasks are verified by, under `## Acceptance scenarios` in `.bdk/runs/<change>/issue.md`, or the AC ids the part owns, under `### Acceptance` of its `## Proposal` (a Change without a design, ADR-0038).
 5. The ADRs that bind the diff: `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <path> --files <path> ...` with every changed path; read the records it prints.
+6. The checklist items, in `.bdk/runs/<change>/checklist.md`: the rows of the section `## Part <part-id>`. For a fix part, the items its findings name instead (the `{<item>}` of a finding in `bdk findings list`), wherever their rows are. Without a checklist, or without items to check, skip it.
 
 Judge from the code. What the implementer report says it did is a claim, not evidence.
 
-Done when you have the list of rules, instructions and tasks to check each line against.
+Done when you have the list of rules, instructions, tasks and checklist items to check each line against.
 
 ## 4. Check each changed line
 
-Against three sources:
+Against four sources:
 
 1. **Rules.** Each rule from step 3 that a changed line breaks. Cite it by its id (`BDK-CQ-4`).
 2. **Project instructions.** Each instruction a changed line breaks. Cite the file (`CLAUDE.md`).
 3. **Tasks.** For each task: its files hold the change; its `Interface` holds as written - the name, the signature, exported or private; its `Verified by` test exists; and the code does what the task and its scenarios say. Cite it as `task <n>`.
+4. **Checklist items.** Each item of step 3 answered from the code: a `rule` item as its rule, a `plan` item (a key decision, an interface, the pattern the part follows) and an `own` item as its check says. Cite it by its id (`01.KD-2`).
 
 Leave formatting and anything a linter checks to the linter.
 
-Done when every changed line was checked against all three.
+Done when every changed line was checked against all four, and every checklist item has its answer.
 
 ## 5. Fix or leave
 
@@ -91,7 +93,19 @@ When you edited nothing, run no check: the code is what the implementer's last c
 
 Done when each violation is fixed or left, and the checks ran after the last fix, or you edited nothing and know the implementer's verdict.
 
-## 6. Write the report
+## 6. Fill the checklist
+
+Skip this step when step 3 found no checklist items. Otherwise, with Edit, set the `Status` and `Evidence` cells of each item of step 3 in `.bdk/runs/<change>/checklist.md`, and change no other cell or row:
+
+- `ok`: the code keeps it after your fixes. Evidence: where you checked it (`src/export.js:3-20: every identifier spelled out`).
+- `violation`: it is broken and left, as in step 5. Evidence: the file and line, and why it was left; the same item goes to `Left`.
+- `n/a`: nothing the part changed reaches it. Evidence: why (`no React file changed`).
+
+Never leave an item of step 3 `open`. Write a `|` inside a cell as `\|`. Then run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" run checklist <change>`; when it lists `problems:`, fix your rows and run it again.
+
+Done when every item of step 3 is `ok`, `violation` or `n/a` with its evidence, and the command lists no problem.
+
+## 7. Write the report
 
 Write `<run-dir>/execute/conform-<part-id>.md`, replacing an earlier one:
 
@@ -109,14 +123,18 @@ Verdict: FAIL
 - checks/conform-03.json: pass
   - test/export.test.js: the implementer's
   - test/notes.test.js: imports src/notes.js, edited
+
+## Checklist
+- 03: 6 items: 4 ok, 1 violation (03.KD-1), 1 n/a.
 ```
 
 - `## Checks` names `checks/conform-<part-id>.json: <verdict>` followed by one indented line per test it picked (`  - <path>: <why>`), when you ran the checks, else `checks/<part-id>.json: <verdict>, unchanged`.
-- `Verdict: FAIL` if and only if the check verdict is `fail`, a `Left` item names a task, or the implementer report was missing or not done. A rule or an instruction left does not fail the part by itself: the review reads `Left`.
+- `## Checklist` names the part, its item count and the count per status, with the id of each `violation`; `- None.` without items.
+- `Verdict: FAIL` if and only if the check verdict is `fail`, a `Left` item names a task or a `plan` item, or the implementer report was missing or not done. A rule, an instruction or an `own` item left does not fail the part by itself: the review reads `Left` and the checklist.
 - An empty section holds `- None.`
 
 Done when the report exists and its first line is the verdict.
 
-## 7. Reply
+## 8. Reply
 
 Reply with two lines: the verdict line and the report path.

@@ -19,7 +19,7 @@ Command groups:
   git          Review scope, reviewer groups and new comments of a branch
   hooks        Hook commands of the bdk plugin (SessionStart, PreToolUse)
   plan         Check the plan parts of a Change
-  rules        The rules a role reads for its stage and files
+  rules        The rules a role reads for its stage and files, and their checklist items
   run          State of a Change from its run files
   tracker      Read and write the change's issue on GitHub with few calls
 
@@ -480,6 +480,7 @@ Flags:
   --file <value>      The file it is in
   --line <value>      The line in --file, a positive integer
   --rule <value>      The rule or check it breaks; part of the dedupe key
+  --item <value>      The checklist.md item it is about, <part>.<id> (e.g. 01.BDK-CQ-1); part of the dedupe key
   --evidence <value>  What shows it: output, a quote, steps
   --help, -h          Show help
   --version           Print the bdk version
@@ -808,10 +809,11 @@ Each line under `problems:` starts with the kind of the problem (`check` in `--j
 ```text
 Usage: bdk rules <verb> [arguments] [flags]
 
-The rules a role reads for its stage and files
+The rules a role reads for its stage and files, and their checklist items
 
 Commands:
-  for  Print the rules a role of a stage reads for a set of files
+  for        Print the rules a role of a stage reads for a set of files
+  checklist  Print one open checklist item per rule a role of a stage follows for a set of files, as checklist.md table rows
 
 Flags:
   --help, -h  Show help
@@ -842,6 +844,28 @@ Exit codes:
   4  internal error
 ```
 
+### `bdk rules checklist` {#rules-checklist}
+
+```text
+Usage: bdk rules checklist [flags]
+
+Print one open checklist item per rule a role of a stage follows for a set of files, as checklist.md table rows
+
+Flags:
+  --stage <value>  The stage: design, plan, execute, review (required)
+  --files <value>  A file the part changes; without any, every path matches (repeatable)
+  --part <value>   The plan part, e.g. 01: each item id becomes <part>.<rule id>
+  --help, -h       Show help
+  --version        Print the bdk version
+  --json           Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
 ## `bdk run` {#run}
 
 ```text
@@ -850,8 +874,9 @@ Usage: bdk run <verb> [arguments] [flags]
 State of a Change from its run files
 
 Commands:
-  status  Render the open stage of a Change, its stale reports and gates and its parts, derived from its run directory
-  inputs  Print the input block (each input file of a Change with its hash) a verifier report or a gate file records
+  status     Render the open stage of a Change, its stale reports and gates and its parts, derived from its run directory
+  inputs     Print the input block (each input file of a Change with its hash) a verifier report or a gate file records
+  checklist  Check the format of a Change's checklist.md against its plan parts, and list the items no status or review decision closed
 
 Flags:
   --help, -h  Show help
@@ -901,6 +926,30 @@ Flags:
 
 Exit codes:
   0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk run checklist` {#run-checklist}
+
+```text
+Usage: bdk run checklist <change> [flags]
+
+Check the format of a Change's checklist.md against its plan parts, and list the items no status or review decision closed
+
+Arguments:
+  <change>  The Change, a directory of .bdk/runs/
+
+Flags:
+  --closed    Also answer no when an item is open or a violation without a decision
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
+
+Exit codes:
+  0  success
+  1  the checklist breaks its format; with --closed also when an item is not closed
   2  usage error
   3  environment error
   4  internal error
