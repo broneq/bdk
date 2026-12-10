@@ -127,16 +127,17 @@ The verifier budget is `policy.budgets.verifier` (default 3) passes per run. On 
 ```mermaid
 flowchart TB
   L00["#n: /bdk:intake<br/>Agent bdk:intake, haiku"] --> L0
-  L0{{"design finished,<br/>or none and an AC?"}} -->|"design started,<br/>not finished"| LS0["stop: /bdk:design first"]
-  L0 -->|"no design, no AC"| LSA["stop: /bdk:design &lt;change&gt;<br/>grills the AC"]
-  L0 -->|"yes"| DRAFT["/bdk:plan-draft<br/>bdk:planner"]
+  L0{{"design finished,<br/>or none and an AC?"}} -->|"no"| LS0["stop: /bdk:design first<br/>(it grills a missing AC)"]
+  L0 -->|"yes"| EXP["/bdk:plan-explore-check"]
+  EXP -->|"follow-ups answered"| DRAFT["/bdk:plan-draft<br/>bdk:planner"]
   DRAFT -->|"R/plan/parts/NN.md"| CHECK["bdk plan check<br/>waves, sizes"]
   DRAFT -.->|"a gap of the design"| LS1["stop: answer it<br/>in /bdk:design"]
   CHECK -->|"exit 1, first time"| DRAFT
-  CHECK -->|"exit 1 again"| LS2["stop: limits are<br/>plan.part.max-tasks,<br/>plan.part.max-files,<br/>plan.part.max-bytes"]
-  CHECK -->|"exit 0"| VP["/bdk:verify-plan<br/>Agent bdk:verifier, opus"]
-  VP -->|"R/plan/verify-N.md"| V{{"verdict"}}
-  V -->|"FAIL, budget left"| FIXP["/bdk:plan-draft fixes<br/>Must address"] --> CHECK
+  CHECK -->|"exit 1 again"| LS2["stop: limits are<br/>plan.part.*"]
+  CHECK -->|"exit 0"| VP["/bdk:verify-plan<br/>per group + --cross,<br/>or --recheck<br/>bdk:verifier, opus"]
+  VP -->|"share reports"| JP["/bdk:judge-plan<br/>bdk:judge, fable"]
+  JP -->|"R/plan/verify-N.md"| V{{"verdict"}}
+  V -->|"FAIL, budget left"| FIXP["/bdk:plan-draft<br/>fixes blocking"] --> CHECK
   V -->|"FAIL, budget spent"| LS3["stop"]
   V -->|"PASS"| PUBP["bdk tracker sync<br/>--publish plan:<br/>BDK plan comment,<br/>R/plan/published.md"]
   PUBP --> DONE["next: /bdk:execute"]
@@ -144,9 +145,13 @@ flowchart TB
 
 `/bdk:plan #<n>` (or an issue URL) first runs `/bdk:intake` and takes the Change its reply names; `/bdk:plan <change>` plans an open Change. A Change without a design is planned from its acceptance criteria as the issue states them, with no question asked: its parts own its `AC-<n>` and follow its `### Binding for the plan`, and `/bdk:verify-plan` checks each AC against `R/source/issue.md` word for word, no source item left out. Without an AC the plan stops and names `/bdk:design <change>`.
 
-"Design finished" means `issue.md` holds `## Acceptance scenarios` and `## Key decisions` and a current `design/published.md` stands for it: a published design needs no report of its own (a run rebuilt from the tracker, or a sub-issue's, whose planner and verifier also read the key decisions of the parent named by `parent` in its `design/published.md`). A Change split into sub-issues is not planned: `/bdk:plan` names `/bdk:plan <change>-<key>` for each. A later pass continues the same verifier with `SendMessage`. The verifier runs each `bdk` call as a Bash command of its own, so your permission rule for `bdk` covers it; when a call it needs is still denied, it writes no report, and `/bdk:plan` stops and shows the denied command instead of a verdict. On a new start, `/bdk:plan` starts at the draft (no part), the check (parts, no report), the fix (last report `FAIL`), the publication (last report `PASS`, no current `plan/published.md`) or the report (a current `plan/published.md`).
+"Design finished" means `issue.md` holds `## Acceptance scenarios` and `## Key decisions` and a current `design/published.md` stands for it: a published design needs no report of its own (a run rebuilt from the tracker, or a sub-issue's, whose planner and verifier also read the key decisions of the parent named by `parent` in its `design/published.md`). A Change split into sub-issues is not planned: `/bdk:plan` names `/bdk:plan <change>-<key>` for each. The verifier runs each `bdk` call as a Bash command of its own, so your permission rule for `bdk` covers it; when a call it needs is still denied, it writes no report, and `/bdk:plan` stops and shows the denied command instead of a verdict. On a new start, `/bdk:plan` starts at the draft (no part), the check (parts, no report), the fix (last report `FAIL`), the publication (last report `PASS`, no current `plan/published.md`) or the report (a current `plan/published.md`).
 
-A plan whose last report passes is published, never put to an approval question: `bdk tracker sync --publish plan` adds `checklist.md` and every part, each in a fence, as the `BDK plan` comment, or edits it in place, publishes `issue.md` as the `BDK design` comment when that comment does not hold it yet (a Change planned straight from its issue), and writes `R/plan/published.md`. `bdk run status` keeps the Change at the plan until then (`the plan is not published`). A plan larger than a comment allows stops with `env/comment-too-long`; on `env/comment-changed` `/bdk:plan` fetches, as `/bdk:design` does.
+Before the draft, `/bdk:plan` makes sure the exploration is enough to plan: a Change planned straight from its issue gets the code map and the prior art first, `/bdk:plan-explore-check` rates the explore index per dimension (`modules`, `callers`, `tests`, `prior-art`, `building-blocks`, `constraints`) as enough, partial or missing, and the explorer answers each follow-up it orders, at the level of a part. The check runs once per Change.
+
+A verification pass is shared out ([ADR-0042](../../adr/0042-plan-verification-in-shares-rated-by-a-judge.md)): `bdk plan check` cuts the parts into verify groups, each within `plan.verify.max-context-tokens` (120000) of parts and the files they list, and `/bdk:plan` starts one verifier per group and one cross-part verifier in one message, each writing a share report under `plan/verify-N/`. The `bdk:judge` (`models.judge`, fable) then rates each remark blocking, non-blocking or wrong against the code and writes `plan/verify-N.md`: only blocking remarks fail the pass and go back to the planner, a wrong one is rejected with its evidence. The planner fixes only those, writes the places it changed to `plan/fixed-N.md`, and the next pass is one recheck verifier that reads only those places, so a fix never draws new remarks on text nobody touched. `policy.budgets.verifier` counts passes. The plan ends with `plan/overview.md`: a TL;DR of at most five lines, the risks, the choices the planner made and what it left outside the acceptance criteria. The verifier runs each `bdk` call as a Bash command of its own, so your permission rule for `bdk` covers it; when a call it needs is still denied, it writes no report, and `/bdk:plan` stops and shows the denied command instead of a verdict. On a new start, `/bdk:plan` starts at the draft (no part), the check (parts, no report), the fix (last report `FAIL`) or the report (last report `PASS`).
+
+A plan whose last report passes is published, never put to an approval question: `bdk tracker sync --publish plan` adds `plan/overview.md`, `checklist.md` and every part, each in a fence, as the `BDK plan` comment, or edits it in place, publishes `issue.md` as the `BDK design` comment when that comment does not hold it yet (a Change planned straight from its issue), and writes `R/plan/published.md`. `bdk run status` keeps the Change at the plan until then (`the plan is not published`). A plan larger than a comment allows stops with `env/comment-too-long`; on `env/comment-changed` `/bdk:plan` fetches, as `/bdk:design` does.
 
 A gap of the design is a choice about what the product does that the issue's scenarios and key decisions leave open: a case a new behaviour reaches counts even when no scenario names it, when its answers differ in a way you would care about, such as whether `--out <path>` overwrites a file that already exists. Ordinary input handling that the Change's error rules settle by analogy is the planner's choice, not a gap. `/bdk:plan-draft` names each gap in its reply and decides none; `/bdk:plan` then stops before any verifier pass, quotes the gaps and names `/bdk:design <change>`. Behaviour the Change does not touch is not a gap and stays as the code has it.
 

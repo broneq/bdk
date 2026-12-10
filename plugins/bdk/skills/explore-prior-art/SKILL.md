@@ -1,7 +1,7 @@
 ---
 name: explore-prior-art
 description: 'Finds what a BDK Change can build on - features of the repository that already do something similar and the functions, modules and dependencies it can reuse, each with file:line - and writes them to explore/design-prior-art.md. Use when a Change is about to be designed, when asked what already exists for a proposal or what it can reuse, or when /bdk:design maps a Change.'
-argument-hint: "[change-name]"
+argument-hint: "[change-name] [--stage plan]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Read Grep Glob Write Agent
 ---
 
@@ -25,7 +25,7 @@ Done when you are `bdk:explorer`, or the agent has answered.
 
 ## 1. Find the Change
 
-The argument names the Change. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to search for, and stop.
+The argument names the Change; `--stage plan` after it means `/bdk:plan` asked, for a Change planned without a design, and you write `stage: plan` into the front matter (`design` otherwise). Without a Change, take the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to search for, and stop.
 
 Read `.bdk/runs/<change>/issue.md` whole: its `## Proposal` says what the Change adds or changes, and its `### Binding for the plan`, when present, may already name a base. When `.bdk/runs/<change>/explore/design-recon.md` exists, read it too and build on its facts. Done when you know what the Change adds or changes, in a few verbs and nouns.
 
@@ -38,7 +38,7 @@ Prior art is a feature of this repository that already does what the Change does
 - the history: `git log --oneline -i --grep=<word>` for each main word, and `git show --stat <commit>` of a hit, to find a feature added the same way before;
 - the docs and the ADR index at `docs.adr.index` of the configuration above, when it exists: a decision that already fixed how such a feature is built.
 
-For each hit, read the files that define it, its entry point and its test, and note what it shares with the Change (the same input, the same output channel, the same flow) and where it differs. A feature you only matched by name, without reading it, is not prior art. Done when you searched each verb and noun and the entry points of the same kind.
+With `--stage plan`, also search at the size of one plan part: a sibling function or command a part can copy, and a test of the same shape. For each hit, read the files that define it, its entry point and its test, and note what it shares with the Change (the same input, the same output channel, the same flow) and where it differs. A feature you only matched by name, without reading it, is not prior art. Done when you searched each verb and noun and the entry points of the same kind.
 
 ## 3. Search for building blocks
 
@@ -54,7 +54,7 @@ Write `.bdk/runs/<change>/explore/design-prior-art.md` (create the directories):
 ---
 question: What does the repository already have that <change> can build on?
 summary: <one line: the closest prior art, or none, and the main building blocks>
-stage: design
+stage: <design or plan>
 covers: [prior-art, building-blocks]
 files: [<every project file you read for it>]
 ---

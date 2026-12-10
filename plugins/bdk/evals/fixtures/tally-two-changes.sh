@@ -30,6 +30,10 @@ depends-on: []
 files: [bin/tally.js]
 ---
 
+## Pattern
+
+- New: no code of the project does this yet; the part sets its own shape.
+
 ## Tasks
 
 1. $what

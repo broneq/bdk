@@ -30,6 +30,10 @@ The acceptance scenarios of the issue describe the error `tally add` prints for 
 
 - None.
 
+## Pattern
+
+- New: no code of the project does this yet; the part sets its own shape.
+
 ## Tasks
 
 1. Fix f-4b2e91c07a35: add the scenario `### Amount that is not a number` under `## Acceptance scenarios` of `.bdk/runs/add-total/issue.md`: WHEN `tally add abc` runs, THEN it prints `tally: not an amount: abc` to stderr, exits 1 and the ledger is unchanged

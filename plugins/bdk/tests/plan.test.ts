@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -37,6 +37,10 @@ function part(
       "---",
       "",
       `# Part ${id}`,
+      "",
+      "## Pattern",
+      "",
+      "- New: a test part.",
       "",
       "## Tasks",
       "",
@@ -88,7 +92,7 @@ describe("bdk plan check", () => {
     expect((await bdk(["plan", "check", PARTS])).stdout).toBe(stdout);
   });
 
-  it("reports an oversized part and a cycle with their part ids and exits 1, but no shared file", async () => {
+  it("reports an oversized part, a cycle and a file two parts of one wave share, by part id", async () => {
     part("01", { pad: 9000 });
     part("02", { deps: ["01"], files: ["src/shared.ts"] });
     part("03", { deps: ["01"], files: ["src/shared.ts", "src/b.ts"] });
@@ -96,14 +100,33 @@ describe("bdk plan check", () => {
     part("05", { deps: ["04"] });
     const { code, stdout } = await bdk(["plan", "check", PARTS]);
     expect(code).toBe(1);
-    expect(stdout).toMatch(/^plan: 5 parts, 2 waves, 2 problems\n/);
+    expect(stdout).toMatch(/^plan: 5 parts, 2 waves, 3 problems\n/);
     expect(stdout).toContain("waves:\n  1: 01\n  2: 02 03\n");
     const problems = stdout.split("problems:\n")[1]?.split("\n") ?? [];
     expect(problems[0]).toMatch(/^ {2}max-bytes 01: \d+ bytes, above plan\.part\.max-bytes 8192$/);
     expect(problems.slice(1)).toEqual([
       "  cycle 04,05: parts 04 and 05 depend on each other in a cycle",
+      "  shared-file 02,03: parts 02 and 03 of wave 2 both list src/shared.ts",
       "",
     ]);
+  });
+
+  it("checks a code pattern against the project's files and sizes the verify groups by them", async () => {
+    write("src/report.ts", "line\n".repeat(30));
+    part("01", { files: ["src/report.ts"] });
+    write(
+      `${PARTS}/01.md`,
+      readFileSync(join(project, PARTS, "01.md"), "utf8").replace(
+        "- New: a test part.",
+        "- `src/report.ts:10-40` writes the report; the part follows it.",
+      ),
+    );
+    const { code, stdout } = await bdk(["plan", "check", PARTS]);
+    expect(code).toBe(1);
+    expect(stdout).toContain(
+      "  pattern 01: pattern src/report.ts:10-40 ends past line 30, the end of the file\n",
+    );
+    expect(stdout).toMatch(/verify-groups: max-context-tokens 120000\n {2}1: 01 \(~\d+ tokens\)\n/);
   });
 
   it("prints a JSON result that matches the schema", async () => {
@@ -113,7 +136,7 @@ describe("bdk plan check", () => {
     const result = checkResult.parse(JSON.parse(stdout));
     expect(result).toMatchObject({
       ok: false,
-      limits: { maxTasks: 5, maxFiles: 10, maxBytes: 8192 },
+      limits: { maxTasks: 5, maxFiles: 10, maxBytes: 8192, maxContextTokens: 120000 },
       waves: [{ wave: 1, parts: ["01"] }],
       problems: [{ check: "max-tasks", parts: ["01"] }],
     });

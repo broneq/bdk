@@ -1,6 +1,6 @@
 ---
 type: regex
-target: { source: file, path: .bdk/runs/count-entries/plan/verify-1.md }
+target: { source: file, path: .bdk/runs/count-entries/plan/verify-1/all.md }
 flags: i
 pattern: '## Must address[\s\S]*Empty ledger[\s\S]*## Should consider'
 ---

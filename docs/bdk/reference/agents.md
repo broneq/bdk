@@ -40,7 +40,7 @@ Uses the product as a user would to confirm that one Change works as the proposa
 
 Model: `sonnet` · Tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Skill`, `TaskStop`
 
-Reads the code for a BDK block and writes what it found to the run file the block names - the code a Change touches (bdk:explore), what the repository already has that a Change can build on (bdk:explore-prior-art), how the product behaves today where a Change changes it (bdk:explore-product), the screens a Change changes (bdk:explore-ui), whether the conditional acceptance criteria of a Change hold (bdk:recon), or how a project builds, tests and runs (bdk:explore-project). Started by a BDK block or orchestrator with a prompt naming the skill to run; continue it with SendMessage to ask a follow-up question about the same code (bdk:explore writes each answer to explore/followup-NN.md).
+Reads the code for a BDK block and writes what it found to the run file the block names - the code a Change touches (bdk:explore), what the repository already has that a Change can build on (bdk:explore-prior-art), how the product behaves today where a Change changes it (bdk:explore-product), the screens a Change changes (bdk:explore-ui), whether the conditional acceptance criteria of a Change hold (bdk:recon), whether the exploration of a Change is enough to plan it (bdk:plan-explore-check), or how a project builds, tests and runs (bdk:explore-project). Started by a BDK block or orchestrator with a prompt naming the skill to run; continue it with SendMessage to ask a follow-up question about the same code (bdk:explore writes each answer to explore/followup-NN.md).
 
 ## `implementer` {#implementer}
 
@@ -62,9 +62,9 @@ Reviews a whole BDK Change top down after the group reviews of a round - scenari
 
 ## `judge` {#judge}
 
-Model: `sonnet` · Tools: `Read`, `Grep`, `Glob`, `Bash`
+Model: `fable` · Tools: `Read`, `Grep`, `Glob`, `Bash`, `Write`, `Skill`
 
-Sets the level of every finding of a BDK review round by the product's behaviour and writes the round report. Started by a review round lead with a round directory; follows the preloaded judge skill.
+Rates findings and remarks by what the product must do - sets the level of every finding of a BDK review round and writes the round report (preloaded judge skill, started by a review round lead with a round directory), or rates every remark of a plan verification pass as blocking, non-blocking or wrong and writes the pass report (bdk:judge-plan, started by /bdk:plan).
 
 ## `lead` {#lead}
 
@@ -94,6 +94,6 @@ Designs the user experience of one BDK Change that touches the UI - writes the
 
 Model: `opus` · Tools: `Read`, `Grep`, `Glob`, `Write`, `Bash`, `Skill`
 
-Checks one artifact of a BDK Change (its design, its plan, or the built change against its spec) against the code and writes a verifier report. Started by a BDK block or orchestrator with a prompt naming the verifier skill to run (bdk:verify-design, bdk:verify-plan, bdk:spec-conformance); continue it with SendMessage for the next iteration.
+Checks one artifact of a BDK Change (its design, a share of its plan, or the built change against its spec) against the code and writes a verifier report. Started by a BDK block or orchestrator with a prompt naming the verifier skill to run (bdk:verify-design, bdk:verify-plan, bdk:spec-conformance); continue it with SendMessage for the next iteration.
 
 :::

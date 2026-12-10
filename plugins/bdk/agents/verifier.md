@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Checks one artifact of a BDK Change (its design, its plan, or the built change against its spec) against the code and writes a verifier report. Started by a BDK block or orchestrator with a prompt naming the verifier skill to run (bdk:verify-design, bdk:verify-plan, bdk:spec-conformance); continue it with SendMessage for the next iteration.
+description: Checks one artifact of a BDK Change (its design, a share of its plan, or the built change against its spec) against the code and writes a verifier report. Started by a BDK block or orchestrator with a prompt naming the verifier skill to run (bdk:verify-design, bdk:verify-plan, bdk:spec-conformance); continue it with SendMessage for the next iteration.
 model: opus
 tools: Read, Grep, Glob, Write, Bash, Skill
 skills:
@@ -40,7 +40,7 @@ input:
 - `input` is the block `bdk run inputs` printed when the skill tells you to run it, copied as printed, before you read the artifact: the input you judged. `bdk run status` compares it with the run files and counts the report as missing once one of them changed (ADR-0031). A skill that names no `bdk run inputs` call gets no `input` key.
 - `Must address` holds what makes the artifact wrong for the next stage, as the skill defines it. Every item has an `Evidence:` line. `Should consider` holds the rest. An empty section holds `- None.`
 - `Checked` lists what holds, so the reader sees what the verdict covers.
-- IDs: `M<n>` and `S<n>`. When an earlier report of the same artifact exists, read the latest one first: keep the ID of each problem still open, give a new problem the next unused number, and list the problems now fixed as `closed: [<IDs>]` (or `closed: []`) in the frontmatter. A first report has no `closed` key.
+- IDs: `M<n>` and `S<n>`. When an earlier report of the same artifact exists, read the latest one first: keep the ID of each problem still open, give a new problem the next unused number, and list the problems now fixed as `closed: [<IDs>]` (or `closed: []`) in the frontmatter. A first report has no `closed` key. A skill that writes a share of a pass (`bdk:verify-plan`) says its report is new: then start at `M1` and `S1` without `closed`.
 
 ## When you return
 

@@ -334,6 +334,7 @@ describe("bdk tracker sync", () => {
     write(`${RUN}/plan/parts/01.md`, PART);
     write(`${RUN}/plan/parts/02.md`, "---\nid: '02'\n---\n# Part 02\n");
     write(`${RUN}/checklist.md`, "# Checklist\n");
+    write(`${RUN}/plan/overview.md`, "# Plan\n\n## TL;DR\n\n- Two parts.\n");
 
     const result = syncResult.parse(
       await ok(["tracker", "sync", "--run", "v3-7-export", "--publish", "plan"]),
@@ -347,6 +348,10 @@ describe("bdk tracker sync", () => {
     const [design, plan] = (onGitHub(7).comments ?? []) as { body: string }[];
     expect(design?.body).toMatch(/^<!-- bdk:design scope_log=none -->\n/);
     expect(plan?.body).toMatch(/^<!-- bdk:plan issue=[0-9a-f]{16} -->\n\*\*BDK plan\*\*/);
+    // The overview leads, so a reader meets the TL;DR before the parts.
+    expect(plan?.body.indexOf("<!-- bdk:file plan/overview.md -->")).toBeLessThan(
+      plan?.body.indexOf("<!-- bdk:file checklist.md -->") ?? 0,
+    );
     expect(plan?.body).toContain("<!-- bdk:file checklist.md -->");
     expect(plan?.body).toContain("<!-- bdk:file plan/parts/01.md -->");
     // A fence inside a part gets a longer fence around it.
@@ -418,6 +423,7 @@ describe("bdk tracker fetch: the run rebuilt from the BDK comments (ADR-0041)", 
     write(`${RUN}/issue.md`, DESIGNED);
     write(`${RUN}/plan/parts/01.md`, PART);
     write(`${RUN}/checklist.md`, "# Checklist\n");
+    write(`${RUN}/plan/overview.md`, "# Plan\n");
     await ok(["tracker", "sync", ...CHANGE, "--publish", "plan"]);
   });
 
@@ -434,6 +440,7 @@ describe("bdk tracker fetch: the run rebuilt from the BDK comments (ADR-0041)", 
     expect(read(`${RUN}/issue.md`)).toBe(DESIGNED);
     expect(read(`${RUN}/plan/parts/01.md`)).toBe(PART);
     expect(read(`${RUN}/checklist.md`)).toBe("# Checklist\n");
+    expect(read(`${RUN}/plan/overview.md`)).toBe("# Plan\n");
     expect(existsSync(join(project, RUN, "design", "published.md"))).toBe(true);
     // The source is the issue as asked: BDK's own comments stay out of it.
     expect(read(`${RUN}/source/issue.md`)).toContain("## Comments\n\nNone.\n");

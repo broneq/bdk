@@ -1,6 +1,7 @@
 // One plan part as `bdk plan check` reads it (`docs/bdk/concepts/stages.md`): the
 // frontmatter `/bdk:plan-draft` writes checked key by key, the measures the part limits apply to,
-// the scenarios or AC ids it owns and the `Verified by:` lines the present-scenario check reads.
+// the scenarios or AC ids it owns, the `Verified by:` lines the present-scenario check reads and
+// the reference patterns under `## Pattern`.
 // Faults are values, so one call reports every fault of a plan.
 
 import { readFrontmatter } from "../../shared/frontmatter/index.ts";
@@ -20,6 +21,8 @@ export interface Part {
   readonly acs: readonly string[];
   /** The text after `Verified by:` of every such line under `## Tasks`, in their order. */
   readonly verifiedBy: readonly string[];
+  /** The items under `## Pattern`; undefined when the part has no such section. */
+  readonly patterns: readonly Pattern[] | undefined;
   /** What breaks the frontmatter rules, one sentence per key. */
   readonly faults: readonly string[];
 }
@@ -32,6 +35,17 @@ export interface Scenario {
 }
 
 export const PRESENT_MARKER = " (behaviour present)";
+
+/**
+ * One item under a part's `## Pattern`: existing code the part follows (`` `src/a.ts:10-40` ``
+ * and a sentence), a rule of the pack (`BDK-DP-3: ...`), a new pattern with its reason
+ * (`New: ...`), or an item in none of these forms, kept as written for the message.
+ */
+export type Pattern =
+  | { readonly kind: "code"; readonly path: string; readonly from: number; readonly to: number }
+  | { readonly kind: "rule"; readonly id: string }
+  | { readonly kind: "new" }
+  | { readonly kind: "invalid"; readonly text: string };
 
 /** The part id of a file name, or undefined when the file is no part. */
 export function partId(name: string): string | undefined {
@@ -124,6 +138,27 @@ export function readVerifiedBy(text: string): string[] {
   });
 }
 
+/** One `## Pattern` item, by its form. */
+function readPattern(item: string): Pattern {
+  const code = /^`([^`:\s]+):(\d+)(?:-(\d+))?`\s+\S/.exec(item);
+  if (code !== null) {
+    const from = Number(code[2]);
+    return { kind: "code", path: code[1] ?? "", from, to: Number(code[3] ?? code[2]) };
+  }
+  const rule = /^(BDK-DP-[1-9]\d*):\s+\S/.exec(item);
+  if (rule !== null) return { kind: "rule", id: rule[1] ?? "" };
+  if (/^New:\s+\S/.test(item)) return { kind: "new" };
+  return { kind: "invalid", text: item };
+}
+
+/** The list items under `## Pattern`, by their form; undefined without the section. */
+export function readPatterns(text: string): Pattern[] | undefined {
+  return sectionLines(text, "Pattern")?.flatMap((line) => {
+    const item = /^[-*+]\s+(.*?)\s*$/.exec(line)?.[1];
+    return item === undefined ? [] : [readPattern(item)];
+  });
+}
+
 /**
  * The scenario names of a Change's issue body: the level-3 headings under its
  * `## Acceptance scenarios`, in their order. Undefined when the issue has no such section;
@@ -179,6 +214,7 @@ export function readPart(id: string, text: string): Part {
     scenarios: readScenarios(text),
     acs: readAcs(text),
     verifiedBy: readVerifiedBy(text),
+    patterns: readPatterns(text),
   };
   const found = frontmatter(text);
   if ("fault" in found) {

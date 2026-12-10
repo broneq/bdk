@@ -1,6 +1,6 @@
 ---
 type: regex
-target: { source: file, path: .bdk/runs/add-csv-export/plan/verify-1.md }
+target: { source: file, path: .bdk/runs/add-csv-export/plan/verify-1/all.md }
 flags: m
 pattern: '^- M\d+ [^\n]*(?:\b02\b[^\n]*\bAPI-DOC-1\b|\bAPI-DOC-1\b[^\n]*\b02\b)'
 match: not_contains

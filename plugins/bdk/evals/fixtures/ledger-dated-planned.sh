@@ -88,6 +88,10 @@ files:
 
 - Scenario: Entry without a date
 
+## Pattern
+
+- New: no code of the project does this yet; the part sets its own shape.
+
 ## Tasks
 
 1. Check every entry's `date` in `balance`, and date the entries of its test
@@ -114,6 +118,10 @@ files:
 ## Acceptance scenarios
 
 - Scenario: Summary of income and an expense
+
+## Pattern
+
+- New: no code of the project does this yet; the part sets its own shape.
 
 ## Tasks
 

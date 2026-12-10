@@ -76,7 +76,7 @@ function rebuildDesign(ctx: Context, issue: Issue): Rebuilt {
   return same ? "current" : "rebuilt";
 }
 
-/** `checklist.md` and the plan parts from the `BDK plan` comment. */
+/** The plan overview, `checklist.md` and the plan parts from the `BDK plan` comment. */
 function rebuildPlan(ctx: Context, issue: Issue): Rebuilt {
   const comment = findPublication(issue.comments, "plan");
   if (comment === undefined) return "none";

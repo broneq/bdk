@@ -2,8 +2,8 @@
 # Shared fixture: tiny-ledger configured for BDK with the GitHub tracker acme/tiny-ledger, and
 # the Change add-csv-export ready to plan, written into the current directory: issue 12 with its
 # proposal, acceptance scenarios and key decisions in .bdk/runs/add-csv-export/issue.md (the local
-# copy `bdk tracker` keeps, synced when the design was published), the explorer's code map, an
-# empty scope log and the design's publication record; no plan parts. See ../README.md, "Shared fixtures".
+# copy `bdk tracker` keeps, synced when the design was published), the explorers' code map, prior art and
+# index, an empty scope log and the design's publication record; no plan parts. See ../README.md, "Shared fixtures".
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -105,6 +105,7 @@ cat > "$run/explore/design-code.md" <<'MD'
 question: What code does add-csv-export touch?
 summary: src/ledger.js has balance(entries); no CSV writer and no command-line entry exist.
 stage: design
+covers: [modules, callers, tests, constraints]
 files: [src/ledger.js, src/ledger.test.js, package.json]
 ---
 # Explore: add-csv-export
@@ -124,6 +125,35 @@ files: [src/ledger.js, src/ledger.test.js, package.json]
 
 ## Unsure
 - None.
+MD
+
+cat > "$run/explore/design-prior-art.md" <<'MD'
+---
+question: What does the repository already have that add-csv-export can build on?
+summary: No export or command exists yet; balance and its test are the only code to follow.
+stage: design
+covers: [prior-art, building-blocks]
+files: [src/ledger.js, src/ledger.test.js, package.json]
+---
+# Prior art: add-csv-export
+
+## Prior art
+- None found: searched export, csv, write, format, report, bin and command; the repository has no entry point and no output format yet.
+- `src/ledger.test.js:1` tests `balance` with `node:test` and `node:assert/strict`, one `test` per case: the shape a new module's test follows.
+
+## Building blocks
+- `src/ledger.js:1` `balance(entries)` sums `entry.amount` with `reduce`; the export needs no sum.
+- No dependency: `package.json` declares none, so the command parses its arguments by hand.
+
+## Unsure
+- None.
+MD
+
+cat > "$run/explore/index.md" <<'MD'
+# Explore: add-csv-export
+
+- [design-code.md](design-code.md) (design; covers modules, callers, tests, constraints) What code does add-csv-export touch? - src/ledger.js has balance(entries); no CSV writer and no command-line entry exist.
+- [design-prior-art.md](design-prior-art.md) (design; covers prior-art, building-blocks) What does the repository already have that add-csv-export can build on? - No export or command exists yet; balance and its test are the only code to follow.
 MD
 
 printf '# Scope log: add-csv-export\n\nAppend only. An AC changes only through an entry By: user.\n' > "$run/scope-log.md"

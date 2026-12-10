@@ -54,7 +54,7 @@ Exploration notes stay in `.bdk/runs/<id>/`, never on the issue.
 
 ## The BDK comments
 
-`bdk tracker sync --run <id> --publish design` publishes `issue.md` as the `BDK design` comment; `--publish plan` publishes `checklist.md` and the plan parts as the `BDK plan` comment, and the design with it when the design comment does not hold the current `issue.md` (a Change planned straight from its issue publishes its proposal that way). The first line of each is a hidden marker that finds it again:
+`bdk tracker sync --run <id> --publish design` publishes `issue.md` as the `BDK design` comment; `--publish plan` publishes `plan/overview.md`, `checklist.md` and the plan parts as the `BDK plan` comment, and the design with it when the design comment does not hold the current `issue.md` (a Change planned straight from its issue publishes its proposal that way). The first line of each is a hidden marker that finds it again:
 
 ```markdown
 <!-- bdk:design scope_log=SL-2 -->
@@ -82,7 +82,7 @@ Exploration notes stay in `.bdk/runs/<id>/`, never on the issue.
 `````
 
 - The design marker names the last scope-log entry the design holds; the plan marker the hash of the `issue.md` the plan was made from, so a newer design makes the plan stale.
-- The plan holds one fenced block per file, each fence longer than any fence inside it, after a hidden marker line naming the file's path (left out of the example above). Only `checklist.md` and `plan/parts/NN.md` are allowed.
+- The plan holds one fenced block per file, each fence longer than any fence inside it, after a hidden marker line naming the file's path (left out of the example above). Only `plan/overview.md`, `checklist.md` and `plan/parts/NN.md` are allowed, the overview first.
 - When a BDK comment exists, the next publication edits it, the oldest one when there are several; a comment is never posted twice. The command writes nothing when the comment already holds the text.
 - Every publication writes its record, `design/published.md` or `plan/published.md` ([run state](./run-state.md)): the comment's URL, the scope-log entry and the input hashes. A current record is the stage's end in `bdk run status`; an edit of its input after the publication makes it stale, as for any record ([ADR-0031](../../adr/0031-stages-check-input-contracts-and-stale-by-input-hash.md)).
 - A comment holds at most 65536 characters; a larger publication stops before any write (`env/comment-too-long`).
@@ -94,7 +94,7 @@ With another tracker, the agent publishes the same two comments as `tracker.inst
 | File | Written by | What it holds |
 |---|---|---|
 | `.bdk/runs/<id>/issue.md` | intake, the design and `bdk tracker fetch`, which rebuilds it from the `BDK design` comment | the spec the run works from and edits in place |
-| `.bdk/runs/<id>/checklist.md`, `plan/parts/NN.md` | the plan, and `bdk tracker fetch`, which rebuilds them from the `BDK plan` comment | the plan |
+| `.bdk/runs/<id>/plan/overview.md`, `checklist.md`, `plan/parts/NN.md` | the plan, and `bdk tracker fetch`, which rebuilds them from the `BDK plan` comment | the plan |
 | `.bdk/runs/<id>/source/issue.md` | `bdk tracker fetch`, on the first fetch of the run only (its result names it under `source`, with `written: true` or `false`) | the issue word for word: title, URL, state, body and every comment but BDK's own, the reference the AC are checked against; a later fetch keeps it |
 | `.bdk/runs/<id>/issue.json` | `bdk tracker` only | what GitHub held at the last read or write: reference, title, state, body, parent, sub-issues with their blockers, blockers and comments with their ids; the BDK comments in it are the base a later publication is compared against |
 | `.bdk/runs/<id>/replaced/<path>` | `bdk tracker fetch` | a run file the fetch replaced with the tracker's version, kept as it was |

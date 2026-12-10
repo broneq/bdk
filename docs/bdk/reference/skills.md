@@ -152,15 +152,15 @@ The execute stage of a Change as the bdk:lead agent runs it - builds the plan pa
 
 ## `/bdk:explore` {#explore}
 
-`/bdk:explore [change-name] [follow-up NN: question]`
+`/bdk:explore [change-name] [--stage plan] [follow-up NN [for the plan]: question]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - to explore/design-code.md, and answers follow-up questions of the design stage. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.
+Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - to explore/design-code.md, and answers follow-up questions of the design and plan stages. Use when a Change is about to be designed or planned without a map, when asked what code a proposal touches, or when /bdk:design or /bdk:plan needs the code map.
 
 ## `/bdk:explore-prior-art` {#explore-prior-art}
 
-`/bdk:explore-prior-art [change-name]`
+`/bdk:explore-prior-art [change-name] [--stage plan]`
 
 Started by: you, or Claude when your request matches the description below.
 
@@ -222,13 +222,21 @@ Started by: you, or Claude when your request matches the description below.
 
 Judges the findings of a BDK review round - checks each against the code and the rule it cites, sets its level by what the product does, and writes the round report. Use when a review round or a user asks to judge, level, rate or triage the findings of a round, or to finish a review round.
 
+## `/bdk:judge-plan` {#judge-plan}
+
+`/bdk:judge-plan [change-name] [--pass <N>]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Rates every remark of one verification pass of a BDK plan as blocking, non-blocking or wrong against the code and the issue, and writes the pass report with its verdict, plan/verify-N.md. Use when the verifiers of a plan pass are done, when /bdk:plan judges a pass, or when asked to judge the remarks on a plan.
+
 ## `/bdk:plan` {#plan}
 
 `/bdk:plan [change-name | #<issue> | <issue URL>]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the plan stage of a BDK Change, from its name or straight from a tracker issue - opens the Change with intake, drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent, then publishes the plan as the BDK plan comment of the issue. Stops on missing acceptance criteria or a gap of the design. Resumes from the run files. Use when an issue with acceptance criteria, or a designed Change, needs a plan, when asked to "plan" a Change or issue #N.
+Runs the plan stage of a BDK Change, from its name or straight from a tracker issue - opens the Change with intake, checks its exploration and orders follow-ups, drafts the plan parts, verifies them in parallel shares rated by a judge until a pass has nothing blocking or the verifier budget is spent, then publishes the plan as the BDK plan comment of the issue. Stops on missing acceptance criteria or a gap of the design. Resumes from the run files. Use when an issue with acceptance criteria, or a designed Change, needs a plan, when asked to "plan" a Change or issue #N.
 
 ## `/bdk:plan-draft` {#plan-draft}
 
@@ -236,7 +244,15 @@ Runs the plan stage of a BDK Change, from its name or straight from a tracker is
 
 Started by: you, or Claude when your request matches the description below.
 
-Writes the plan parts of a BDK Change - files, the scenarios or acceptance criteria each part owns, and tasks as contracts, cut into few waves and checked with bdk plan check - and its rules checklist, and fixes them after a failed plan verification. Use when a Change has its acceptance criteria, and its design when it ran one, and needs an implementation plan, or when plan/verify-N.md failed.
+Writes the plan of a BDK Change - parts with disjoint files per wave, the scenarios or acceptance criteria each part owns, a reference pattern and tasks as contracts, checked with bdk plan check - with its rules checklist and an overview of TL;DR and risks, and fixes the blocking remarks of a failed plan verification. Use when a Change has its acceptance criteria, and its design when it ran one, and needs an implementation plan, or when plan/verify-N.md failed.
+
+## `/bdk:plan-explore-check` {#plan-explore-check}
+
+`/bdk:plan-explore-check [change-name]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Decides from the explore index of a BDK Change whether its exploration is enough to plan, dimension by dimension, and writes the follow-up questions the plan needs answered first to plan/explore-check.md. Use when /bdk:plan is about to draft, or when asked whether a Change is explored enough to plan.
 
 ## `/bdk:plan-fixes` {#plan-fixes}
 
@@ -336,10 +352,10 @@ Checks the user experience, acceptance scenarios and key decisions of a BDK Chan
 
 ## `/bdk:verify-plan` {#verify-plan}
 
-`/bdk:verify-plan [change name]`
+`/bdk:verify-plan [change name] [--pass <N>] [--parts <id>,<id> | --cross | --recheck]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Checks the plan parts of a BDK Change against the code and the scenarios and key decisions of its issue before execute, and writes a PASS or FAIL report. Use when a Change has plan parts and they should be checked before implementing, or when asked to check or verify a plan.
+Checks one share of the plan of a BDK Change before execute - a group of parts against the code, the whole plan across its parts, or only the places a fix changed - and writes the remarks the plan judge rates. Use when a Change has plan parts and they should be checked before implementing, or when asked to check or verify a plan.
 
 :::

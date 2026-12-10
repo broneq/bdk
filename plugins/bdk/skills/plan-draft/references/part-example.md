@@ -1,6 +1,6 @@
 # A worked part
 
-Part 02 of a Change `add-login-throttle`, whose part 01 added the store contract. It runs in wave 2 beside part 03 (the admin page), which touches other files.
+Part 02 of a Change `add-login-throttle`, whose part 01 added the store contract. It runs in wave 2 beside part 03 (the admin page), which touches other files: the parts of a wave may be built at the same time, so they never share one.
 
 ```markdown
 ---
@@ -25,6 +25,10 @@ After five failed logins for one account within 15 minutes, the login endpoint a
 - Scenario: Window ends
 - Scenario: Wrong password (behaviour present)
 
+## Pattern
+
+- `src/auth/lockout.ts:12-38` counts failed password resets per account in a window over a store; the throttle takes its window arithmetic and its store calls.
+
 ## Tasks
 
 1. Count failures per account in a sliding window
@@ -40,6 +44,7 @@ After five failed logins for one account within 15 minutes, the login endpoint a
 
 Why it works:
 
+- `## Pattern` points the implementer at code it can open and copy, at the narrowest lines that show it; `bdk plan check` checks that the file holds those lines. Without such code, the item would be `- New: <why nothing fits>`, or a rule `- BDK-DP-<n>: <how it shapes the part>`.
 - The part repeats the contract of part 01 (`AttemptStore` and its two methods), so its implementer never opens part 01.
 - Every path in `File:` is in `files`, tests included.
 - `Interface:` gives signatures and the wire format, not bodies; the implementer chooses how to build them.

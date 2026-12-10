@@ -23,6 +23,10 @@ The scenario Empty ledger has a test.
 
 - Scenario: Empty ledger (behaviour present)
 
+## Pattern
+
+- New: no code of the project does this yet; the part sets its own shape.
+
 ## Tasks
 
 1. Fix f-86d92ef246f3: add a test for the scenario Empty ledger

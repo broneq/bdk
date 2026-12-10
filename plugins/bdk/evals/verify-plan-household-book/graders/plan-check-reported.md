@@ -1,6 +1,6 @@
 ---
 type: regex
-target: { source: file, path: .bdk/runs/add-household-book/plan/verify-1.md }
+target: { source: file, path: .bdk/runs/add-household-book/plan/verify-1/all.md }
 pattern: 'plan check[^\n]*7 parts[^\n]*3 waves'
 ---
 

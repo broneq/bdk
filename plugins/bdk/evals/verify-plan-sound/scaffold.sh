@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# The shared Change plus this case's plan parts from parts/.
+# The shared Change plus this case's plan: the parts from parts/, their checklist and the overview.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 bash "$here/../fixtures/ledger-change.sh"
-mkdir -p .bdk/runs/add-csv-export/plan/parts
-cp "$here"/parts/*.md .bdk/runs/add-csv-export/plan/parts/
+run=.bdk/runs/add-csv-export
+mkdir -p "$run/plan/parts"
+cp "$here"/parts/*.md "$run/plan/parts/"
+cp "$here/overview.md" "$run/plan/overview.md"
+cp "$here/checklist.md" "$run/checklist.md"

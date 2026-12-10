@@ -32,7 +32,10 @@ describe("defaults", () => {
         budgets: { "part-attempts": 3, "review-rounds": 3, verifier: 3 },
         escalation: { model: "opus" },
       },
-      plan: { part: { "max-tasks": 5, "max-files": 10, "max-bytes": 8192 } },
+      plan: {
+        part: { "max-tasks": 5, "max-files": 10, "max-bytes": 8192 },
+        verify: { "max-context-tokens": 120000 },
+      },
       steps: {},
       execution: { lead: "background", "max-parallel": 10 },
       docs: {

@@ -34,6 +34,10 @@ files:
 - Scenario: Empty ledger
 - Scenario: Help
 
+## Pattern
+
+- New: no code of the project does this yet; the part sets its own shape.
+
 ## Tasks
 
 1. Add the command `tally total`

@@ -7,7 +7,7 @@ const plural = (count: number, noun: string): string =>
   `${String(count)} ${noun}${count === 1 ? "" : "s"}`;
 
 export function renderCheck(result: CheckResult): string {
-  const { limits, issue, parts, waves, problems } = result;
+  const { limits, issue, parts, waves, verifyGroups, problems } = result;
   const verdict = problems.length === 0 ? "ok" : plural(problems.length, "problem");
   const lines = [
     `plan: ${plural(parts.length, "part")}, ${plural(waves.length, "wave")}, ${verdict}`,
@@ -47,6 +47,15 @@ export function renderCheck(result: CheckResult): string {
       lines.push(`  ${cells.join("  ")}`);
     }
   } else lines.push("parts: none");
+
+  if (verifyGroups.length > 0) {
+    lines.push(`verify-groups: max-context-tokens ${String(limits.maxContextTokens)}`);
+    for (const group of verifyGroups) {
+      lines.push(
+        `  ${String(group.group)}: ${group.parts.join(" ")} (~${String(group.tokens)} tokens)`,
+      );
+    }
+  }
 
   if (problems.length > 0) {
     lines.push("problems:");
