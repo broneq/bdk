@@ -10,6 +10,8 @@ measured-by:
 
 # ADR-0031: Stages check the contract of their input; a changed input makes everything after it stale
 
+> **Amended by [ADR-0041](0041-design-and-plan-as-tracker-comments.md).** The gate file is gone: the publication records `design/published.md` and `plan/published.md` take its place in the input contracts and the stale cascade, and a current record stands for its stage. When the run files and the published comments disagree, the tracker wins and rebuilds the run files.
+
 ## Context and Problem Statement
 
 BDK runs a Change two ways: the autopilot `/bdk:run`, which asks `bdk run status` for the open stage and calls its skill, and the user, who calls stages and blocks in an order of their own: a design alone, a plan without a full design, `verify-plan` or `explore` on their own, a design reworked after the plan. The user also edits the run files through other tools, such as a grilling session that rewrites the scenarios or an acceptance criterion of `issue.md`, outside any BDK block.

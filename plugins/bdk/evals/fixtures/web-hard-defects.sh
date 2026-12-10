@@ -150,7 +150,7 @@ git init --quiet --initial-branch=main
 git add .
 git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: account page"
 
-# The spec of the Change: issue 6 as the design gate left it, and its local copy (ignored by git).
+# The spec of the Change: issue 6 as the published design left it, and its local copy (ignored by git).
 mkdir -p .bdk/runs/add-account-page/design .git/bdk-eval/issues
 cat > .bdk/runs/add-account-page/issue.md <<'MD'
 ## Proposal
@@ -206,7 +206,7 @@ Orders, the note and the profile are sections of one page, each saved by its own
 
 - [A help bar fixed at the bottom of a narrow screen] -> nothing may sit under it.
 MD
-printf -- '---\ngate: approved\nby: user\n---\n' > .bdk/runs/add-account-page/design/gate.md
+printf -- '---\ncomment: "https://github.com/acme/account-page/issues/6#issuecomment-61"\n---\n' > .bdk/runs/add-account-page/design/published.md
 node -e '
 const fs = require("node:fs");
 const body = fs.readFileSync(".bdk/runs/add-account-page/issue.md", "utf8");

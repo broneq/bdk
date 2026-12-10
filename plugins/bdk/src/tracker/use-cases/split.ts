@@ -9,7 +9,7 @@ import { formatRef } from "../domain/ref.ts";
 import { missingRelations, missingSubs, splitProblems } from "../domain/split.ts";
 import type { SplitResult } from "../schema/split.ts";
 import { readSplit } from "../store/split.ts";
-import { readLocal, runPaths, writeMeta } from "../store/local.ts";
+import { readMeta, runPaths, writeMeta } from "../store/local.ts";
 import { connect, refOf } from "./github.ts";
 import type { TrackerDeps } from "./github.ts";
 import { readIssue } from "./read.ts";
@@ -27,8 +27,8 @@ export function split(deps: TrackerDeps, input: { run: string; file: string }): 
     );
   }
   const github = connect(deps);
-  const local = readLocal(deps.files, github.root, paths);
-  const { issue: parent, repositoryId } = readIssue(github, refOf(local.issue.ref, github.repo));
+  const local = readMeta(deps.files, github.root, paths);
+  const { issue: parent, repositoryId } = readIssue(github, refOf(local.ref, github.repo));
 
   const byTitle = new Map(parent.subIssues.map((sub) => [sub.title, sub]));
   const missing = missingSubs(subs, parent.subIssues);
@@ -74,8 +74,8 @@ export function split(deps: TrackerDeps, input: { run: string; file: string }): 
     ...sub,
     blockedBy: [...sub.blockedBy, ...(added.get(sub.ref) ?? [])],
   }));
-  // The base body stays the one the run's edits of issue.md started from.
-  const recorded = { ...parent, body: local.issue.body, subIssues };
+  // The comments stay the base a later publication compares the tracker's against.
+  const recorded = { ...parent, comments: local.comments, subIssues };
   writeMeta(deps.files, github.root, paths, recorded);
   return {
     ...summarize(recorded, paths, github.calls()),

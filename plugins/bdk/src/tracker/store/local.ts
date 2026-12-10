@@ -1,6 +1,7 @@
 // The local copy of the change's issue (`docs/bdk/concepts/tracker-specs.md`):
-// `.bdk/runs/<id>/issue.md` holds the body the run edits, `issue.json` what the tracker held when
-// it was last read or written, its body included, the base a later write is compared against.
+// `.bdk/runs/<id>/issue.md` holds the spec the run works from and publishes as the `BDK design`
+// comment (ADR-0041), `issue.json` what the tracker held when it was last read or written, its body
+// and comments included, the base a later publication is compared against.
 
 import { join, resolve } from "node:path";
 import { z } from "zod";
@@ -33,6 +34,7 @@ const localFile = z.object({
   blockedBy: z.array(linked),
   comments: z.array(
     z.object({
+      id: z.string().nullable().default(null),
       author: z.string().nullable(),
       createdAt: z.string(),
       url: z.string(),
@@ -42,13 +44,6 @@ const localFile = z.object({
 });
 
 const issueFields = localFile.omit({ version: true, tracker: true });
-
-export interface LocalCopy {
-  /** What the tracker held at the last read or write. */
-  readonly issue: Issue;
-  /** The body in `issue.md`, as the run left it. */
-  readonly body: string;
-}
 
 export interface RunPaths {
   /** Relative to the project root, for messages and results. */
@@ -82,25 +77,19 @@ export function writeSource(files: Files, root: string, path: string, text: stri
   return true;
 }
 
-export function writeLocal(files: Files, root: string, paths: RunPaths, issue: Issue): void {
-  const meta = { version: 1, tracker: "github", ...issue };
-  files.writeText(join(root, paths.meta), `${JSON.stringify(meta, null, 2)}\n`);
-  files.writeText(join(root, paths.body), issue.body);
-}
-
-/** Updates only `issue.json`: the run's edits in `issue.md` stay as they are. */
+/** Writes `issue.json`: what the tracker holds. `issue.md` is the run's, never written here. */
 export function writeMeta(files: Files, root: string, paths: RunPaths, issue: Issue): void {
   const meta = { version: 1, tracker: "github", ...issue };
   files.writeText(join(root, paths.meta), `${JSON.stringify(meta, null, 2)}\n`);
 }
 
-export function readLocal(files: Files, root: string, paths: RunPaths): LocalCopy {
+/** What the tracker held at the last read or write of the run, from `issue.json`. */
+export function readMeta(files: Files, root: string, paths: RunPaths): Issue {
   const metaText = files.readText(join(root, paths.meta));
-  const body = files.readText(join(root, paths.body));
-  if (metaText === undefined || body === undefined) {
+  if (metaText === undefined) {
     throw new CliError(
       "env/no-local-copy",
-      `no local copy of the issue: ${metaText === undefined ? paths.meta : paths.body} is missing`,
+      `no local copy of the issue: ${paths.meta} is missing`,
       "Fetch the issue first: bdk tracker fetch <issue> --run <id>.",
     );
   }
@@ -126,7 +115,7 @@ export function readLocal(files: Files, root: string, paths: RunPaths): LocalCop
     );
   }
   // Zod drops the keys a schema does not name: the file's own fields leave the issue.
-  return { issue: issueFields.parse(parsed.data), body };
+  return issueFields.parse(parsed.data);
 }
 
 /** A text file the caller names, relative to the working directory. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shared fixture: a configured BDK project (GitHub tracker acme/tally) with a Node CLI `tally`, and
-# the Change `count-entries` (issue 7; acceptance scenarios and key decisions approved at the
-# design gate, no plan) in .bdk/runs/count-entries/. The issue changes `tally total` and the usage
+# the Change `count-entries` (issue 7; acceptance scenarios and key decisions published to the
+# issue, no plan) in .bdk/runs/count-entries/. The issue changes `tally total` and the usage
 # line, and its scenarios keep three the code already satisfies ("Total of added amounts", "Empty
 # ledger", "Unknown command") next to two it does not ("Count flag"; "Help", whose usage line must
 # name --count). Five scenarios, three present - the shape of the #260 Change at block size. One
@@ -187,11 +187,11 @@ files: [bin/tally.js, test/total.test.js, package.json]
 MD
 
 printf '# Scope log: count-entries\n\nAppend only. An AC changes only through an entry By: user.\n' > "$run/scope-log.md"
-printf -- '---\ngate: approved\nby: user\n---\n' > "$run/design/gate.md"
+printf -- '---\ncomment: "https://github.com/acme/tally/issues/7#issuecomment-71"\n---\n' > "$run/design/published.md"
 
 git init --quiet --initial-branch=main
 
-# The issue as GitHub holds it after the design gate, and its local copy (run-issue.sh).
+# The issue as GitHub holds it after the published design, and its local copy (run-issue.sh).
 mkdir -p .git/bdk-eval/issues
 node -e '
 const fs = require("node:fs");

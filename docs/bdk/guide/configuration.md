@@ -169,7 +169,6 @@ The team commits `.bdk/settings.yaml`; each developer can put personal values in
 # .bdk/settings.yaml - the team's choices
 policy:
   gates:
-    design: manual
     review: manual
 rules:
   BDK-DP-2:
@@ -252,7 +251,6 @@ A Jira or other tracker needs `address` and `instructions`: how an agent reads, 
 ```yaml
 policy:
   gates:
-    design: auto
     review: auto
   questions: decide-and-record
 ```

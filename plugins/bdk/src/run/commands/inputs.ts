@@ -1,4 +1,4 @@
-// `bdk run inputs <change> --for <design|plan>`: the input block a verifier report or a gate file
+// `bdk run inputs <change> --for <design|plan>`: the input block a verifier report or a publication record
 // writes into its frontmatter.
 
 import type { Command } from "../../shared/cli/index.ts";
@@ -15,7 +15,7 @@ function kind(value: unknown): InputKind {
   throw new CliError(
     "usage/invalid-argument",
     `--for must be ${INPUT_KINDS.join(" or ")}`,
-    "design: a design report or a gate file; plan: a plan report.",
+    "design: a design report or design/published.md; plan: a plan report or plan/published.md.",
   );
 }
 
@@ -23,7 +23,7 @@ export function inputsCommand(deps: RunDeps): Command {
   return {
     verb: "inputs",
     summary:
-      "Print the input block (each input file of a Change with its hash) a verifier report or a gate file records",
+      "Print the input block (each input file of a Change with its hash) a verifier report or a publication record holds",
     arguments: [
       { name: "change", description: "The Change, a directory of .bdk/runs/", required: true },
     ],
@@ -31,7 +31,7 @@ export function inputsCommand(deps: RunDeps): Command {
       for: {
         type: "string",
         description:
-          "design (issue.md and a proposed split: a design report, design/gate.md, debug/gate.md) or plan (issue.md and the plan parts: a plan report)",
+          "design (issue.md and a proposed split: a design report, design/published.md) or plan (issue.md, checklist.md and the plan parts: a plan report, plan/published.md)",
       },
     },
     run({ args, flags }) {

@@ -1,4 +1,4 @@
-// `bdk run inputs`: the input a verifier report or a gate file of a Change records, as the run
+// `bdk run inputs`: the input a verifier report or a publication record of a Change records, as the run
 // directory holds it now (ADR-0031).
 
 import type { InputKind } from "../domain/inputs.ts";

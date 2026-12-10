@@ -1,15 +1,9 @@
 #!/usr/bin/env bash
 # A passing design of add-csv-export whose scope log holds SL-1, a design-stage answer of the user
-# that narrowed AC-4 to a delimiter argument, and SL-2, one that changed the intent to CSV text, under an automatic design gate. A lavish-axi stub in
-# node_modules opens any page.
+# that narrowed AC-4 to a delimiter argument, and SL-2, one that changed the intent to CSV text. A lavish-axi stub in node_modules
+# opens any page.
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/ledger-acceptance.sh"
-cat >> .bdk/settings.yaml <<'YAML'
-policy:
-  gates:
-    design: auto
-YAML
-
 run=.bdk/runs/add-csv-export
 cat >> "$run/scope-log.md" <<'MD'
 

@@ -1,5 +1,5 @@
 // The `adr` command group (ADR-0028): the index, the check, the acceptance or rejection at the
-// design gate and the derived status of a project's architecture decision records, and the records
+// design's publication and the derived status of a project's architecture decision records, and the records
 // that bind a set of paths. `/bdk:adr` writes them.
 
 import type { Group } from "../shared/cli/index.ts";

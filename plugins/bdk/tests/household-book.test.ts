@@ -127,15 +127,15 @@ describe("household-book.sh: ready to plan", () => {
     expect(new Set(scenarios).size).toBe(71);
   });
 
-  it("holds an approved design: the gate names the last report, which passes", () => {
+  it("holds a published design: the last report passes, the record names the issue comment", () => {
     const runs = join(ready, ".bdk/runs/add-household-book/design");
     const last = Math.max(
       ...readdirSync(runs).map((name) => Number(/^verify-(\d+)\.md$/.exec(name)?.[1] ?? 0)),
     );
     const report = `verify-${String(last)}.md`;
     expect(readFileSync(join(runs, report), "utf8")).toMatch(/^---\nverdict: pass\n/);
-    expect(readFileSync(join(runs, "gate.md"), "utf8")).toBe(
-      `---\ngate: approved\nby: user\nreport: design/${report}\n---\n`,
+    expect(readFileSync(join(runs, "published.md"), "utf8")).toBe(
+      '---\ncomment: "https://github.com/acme/ledger/issues/21#issuecomment-211"\n---\n',
     );
   });
 
@@ -184,10 +184,13 @@ describe("household-book-planned.sh: ready to execute", () => {
     expect([...named].sort()).toEqual([...scenarios].sort());
   });
 
-  it("adds the plan and its passing check report to the run directory, with no commit", () => {
+  it("adds the plan, its passing check report and its publication record, with no commit", () => {
     expect(git(planned, "log", "--format=%s")).toBe(git(ready, "log", "--format=%s"));
     const report = join(planned, RUN, "plan/verify-1.md");
     expect(readFileSync(report, "utf8")).toMatch(/^---\nverdict: pass\n/);
+    expect(readFileSync(join(planned, RUN, "plan/published.md"), "utf8")).toBe(
+      '---\ncomment: "https://github.com/acme/ledger/issues/21#issuecomment-212"\n---\n',
+    );
   });
 });
 
@@ -220,11 +223,11 @@ describe("household-book-queued.sh: ready for execute, review and close", () => 
     expect(existsSync(join(queued, ".git/bdk-eval/bin/gh"))).toBe(true);
   });
 
-  it("runs unattended: auto gates, decide-and-record, a foreground lead", () => {
+  it("runs unattended: an auto review gate, decide-and-record, a foreground lead", () => {
     const config = loadConfig({ files, cwd: queued, home: join(queued, "..", "home"), env: {} });
     expect(config.status).toBe("ok");
     if (config.status !== "ok") return;
-    expect(config.settings.policy.gates).toEqual({ design: "auto", review: "auto" });
+    expect(config.settings.policy.gates).toEqual({ review: "auto" });
     expect(config.settings.policy.questions).toBe("decide-and-record");
     expect(config.settings.execution.lead).toBe("foreground");
   });
@@ -244,10 +247,11 @@ describe("household-book-uncorrected.sh: queued as run 1 of the B1 measurement f
     expect(importPart).not.toContain("resolve(");
   });
 
-  it("keeps the design gate on verify-2.md and every scenario of the queued state", () => {
-    expect(readFileSync(join(uncorrected, DESIGN_RUNS, "gate.md"), "utf8")).toBe(
-      "---\ngate: approved\nby: user\nreport: design/verify-2.md\n---\n",
+  it("ends the design reports at verify-2.md, keeps the publication and every scenario", () => {
+    expect(readFileSync(join(uncorrected, DESIGN_RUNS, "published.md"), "utf8")).toBe(
+      readFileSync(join(queued, DESIGN_RUNS, "published.md"), "utf8"),
     );
+    expect(existsSync(join(uncorrected, DESIGN_RUNS, "verify-2.md"))).toBe(true);
     expect(existsSync(join(uncorrected, DESIGN_RUNS, "verify-3.md"))).toBe(false);
     expect(issueScenarios(uncorrected)).toEqual(issueScenarios(queued));
   });

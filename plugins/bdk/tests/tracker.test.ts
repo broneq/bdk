@@ -8,6 +8,9 @@ import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 import { gh } from "../src/shared/gh/index.ts";
 import { git } from "../src/shared/git/index.ts";
+import { runGroup } from "../src/run/index.ts";
+import { statusResult } from "../src/run/schema/status.ts";
+import { formatDesign } from "../src/tracker/domain/publication.ts";
 import { trackerGroup } from "../src/tracker/index.ts";
 import { checkResult } from "../src/tracker/schema/check.ts";
 import { createResult } from "../src/tracker/schema/create.ts";
@@ -96,6 +99,7 @@ async function bdk(
         gh: (cwd, ghArgs, input) => gh(cwd, ghArgs, input, GH),
         git: (cwd, gitArgs) => git(cwd, gitArgs),
       }),
+      runGroup({ files, cwd: project }),
     ],
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
@@ -116,6 +120,19 @@ async function fails(args: readonly string[]): Promise<{ code: number; error: st
 }
 
 const BODY = "## Proposal\nExport the ledger as CSV.\n";
+const DESIGNED = `${BODY}\n## Acceptance scenarios\n### Header row\n- WHEN the ledger is exported\n- THEN the first row names the columns\n\n## Key decisions\n\n### D1: The separator is ;\nThe users' locale reads it.\n`;
+const PART = "---\nid: '01'\n---\n# Part 01\n\n```ts\nexport const x = 1;\n```\n";
+const PUBLISH_DESIGN = ["tracker", "sync", "--run", "v3-7-export", "--publish", "design"];
+
+/** Edits comment `index` of issue `number` on the offline GitHub, as a person would. */
+function editComment(number: number, index: number, edit: (body: string) => string): void {
+  const record = onGitHub(number);
+  const comments = (record.comments ?? []) as { body: string }[];
+  const comment = comments[index];
+  if (comment === undefined) throw new Error(`no comment ${String(index)} on #${String(number)}`);
+  comments[index] = { ...comment, body: edit(comment.body) };
+  issue({ ...record, comments });
+}
 
 describe("bdk tracker fetch", () => {
   it("reads the issue, its parent, blockers, sub-issues and comments in one call", async () => {
@@ -149,6 +166,7 @@ describe("bdk tracker fetch", () => {
       files: { body: `${RUN}/issue.md`, meta: `${RUN}/issue.json` },
       calls: 1,
       source: { path: `${RUN}/source/issue.md`, written: true },
+      rebuilt: { design: "none", plan: "none", replaced: [] },
     });
     expect(read(`${RUN}/issue.md`)).toBe(BODY);
     expect(read(`${RUN}/source/issue.md`)).toBe(
@@ -178,7 +196,7 @@ describe("bdk tracker fetch", () => {
     });
   });
 
-  it("keeps the source as the Change started on a later fetch", async () => {
+  it("keeps the source as the Change started, and the run's unpublished issue.md, on a later fetch", async () => {
     issue({ number: 7, title: "Export", body: BODY, state: "OPEN" });
     await ok(["tracker", "fetch", "7", "--run", "v3-7-export"]);
     issue({ number: 7, title: "Export", body: "Edited on GitHub", state: "OPEN" });
@@ -186,7 +204,8 @@ describe("bdk tracker fetch", () => {
     const result = fetchResult.parse(await ok(["tracker", "fetch", "7", "--run", "v3-7-export"]));
 
     expect(result.source).toEqual({ path: `${RUN}/source/issue.md`, written: false });
-    expect(read(`${RUN}/issue.md`)).toBe("Edited on GitHub");
+    expect(read(`${RUN}/issue.md`)).toBe(BODY);
+    expect(JSON.parse(read(`${RUN}/issue.json`))).toMatchObject({ body: "Edited on GitHub" });
     expect(read(`${RUN}/source/issue.md`)).toContain(BODY.replace(/\n+$/, ""));
     expect(read(`${RUN}/source/issue.md`)).toContain("## Comments\n\nNone.\n");
   });
@@ -231,7 +250,7 @@ describe("bdk tracker fetch", () => {
 });
 
 describe("bdk tracker create", () => {
-  it("creates the issue and its local copy in one call", async () => {
+  it("creates the issue and records it in one call, leaving the run's issue.md as it is", async () => {
     issue({ number: 3, title: "Older", state: "OPEN" });
     write("proposal.md", BODY);
     const result = createResult.parse(
@@ -248,7 +267,8 @@ describe("bdk tracker create", () => {
     );
     expect(result).toMatchObject({ ref: `${REPO}#4`, state: "open", calls: 1 });
     expect(onGitHub(4)).toMatchObject({ title: "Export", body: BODY, state: "OPEN" });
-    expect(read(`${RUN}/issue.md`)).toBe(BODY);
+    expect(JSON.parse(read(`${RUN}/issue.json`))).toMatchObject({ ref: `${REPO}#4`, comments: [] });
+    expect(existsSync(join(project, RUN, "issue.md"))).toBe(false);
   });
 
   it("needs a title", async () => {
@@ -269,59 +289,96 @@ describe("bdk tracker sync", () => {
     const result = syncResult.parse(await ok(["tracker", "sync", "--run", "v3-7-export"]));
     expect(result).toMatchObject({
       calls: 0,
-      written: { body: false, comment: null, state: false, parentClosed: false },
+      written: { comment: null, state: false, parentClosed: false, published: [] },
     });
   });
 
-  it("writes the edited body and a gate comment in one read and one write", async () => {
-    const designed = `${BODY}\n## Acceptance scenarios\n### Header row\n- WHEN the ledger is exported\n- THEN the first row names the columns\n`;
-    write(`${RUN}/issue.md`, designed);
-    write(`${RUN}/gate.md`, "Design gate: approved by the user.");
+  it("publishes issue.md as the BDK design comment, edited in place, never the body", async () => {
+    write(`${RUN}/issue.md`, DESIGNED);
+    write(`${RUN}/scope-log.md`, "# Scope log\n\n## SL-1\n- AC: AC-1\n- By: user\n");
 
-    const result = syncResult.parse(
-      await ok(["tracker", "sync", "--run", "v3-7-export", "--comment-file", `${RUN}/gate.md`]),
-    );
+    const first = syncResult.parse(await ok(PUBLISH_DESIGN));
 
-    expect(result).toMatchObject({
+    const url = `https://github.com/${REPO}/issues/7#issuecomment-71`;
+    expect(first).toMatchObject({
       calls: 2,
       written: {
-        body: true,
-        comment: expect.stringContaining("#issuecomment-") as string,
-        state: false,
+        comment: null,
+        published: [{ kind: "design", url, written: true, record: `${RUN}/design/published.md` }],
       },
     });
-    expect(onGitHub(7)).toMatchObject({
-      body: designed,
-      comments: [{ body: "Design gate: approved by the user." }],
-    });
-    expect(JSON.parse(read(`${RUN}/issue.json`))).toMatchObject({ body: designed });
-    // The base moved with the write: a second sync has nothing to write.
-    expect(syncResult.parse(await ok(["tracker", "sync", "--run", "v3-7-export"])).calls).toBe(0);
+    expect(onGitHub(7).body).toBe(BODY);
+    expect(onGitHub(7).comments).toEqual([
+      expect.objectContaining({ body: formatDesign(DESIGNED, "SL-1") }),
+    ]);
+    expect(read(`${RUN}/design/published.md`)).toMatch(
+      new RegExp(
+        `^---\\ncomment: "${url}"\\nscope_log: "SL-1"\\ninput:\\n  issue\\.md: [0-9a-f]{16}\\n---\\n$`,
+      ),
+    );
+
+    write(`${RUN}/issue.md`, `${DESIGNED}\n### D2: Quote text fields\nA description may hold ;.\n`);
+    const second = syncResult.parse(await ok(PUBLISH_DESIGN));
+    expect(second.written.published).toEqual([
+      { kind: "design", url, written: true, record: `${RUN}/design/published.md` },
+    ]);
+    expect(onGitHub(7).comments).toHaveLength(1);
+    expect(JSON.stringify(onGitHub(7).comments)).toContain("D2: Quote text fields");
+
+    const third = syncResult.parse(await ok(PUBLISH_DESIGN));
+    expect(third).toMatchObject({ calls: 1, written: { published: [{ written: false }] } });
   });
 
-  it("stops on a body changed on GitHub since the fetch, and goes through after the merge", async () => {
-    write(`${RUN}/issue.md`, `${BODY}run edit\n`);
-    issue({ number: 7, title: "Export", body: `${BODY}human edit\n`, state: "OPEN" });
+  it("publishes the plan and the design together in one read and one write", async () => {
+    write(`${RUN}/issue.md`, DESIGNED);
+    write(`${RUN}/plan/parts/01.md`, PART);
+    write(`${RUN}/plan/parts/02.md`, "---\nid: '02'\n---\n# Part 02\n");
+    write(`${RUN}/checklist.md`, "# Checklist\n");
 
-    expect(await fails(["tracker", "sync", "--run", "v3-7-export"])).toEqual({
+    const result = syncResult.parse(
+      await ok(["tracker", "sync", "--run", "v3-7-export", "--publish", "plan"]),
+    );
+
+    expect(result.calls).toBe(2);
+    expect(result.written.published.map((each) => [each.kind, each.written])).toEqual([
+      ["design", true],
+      ["plan", true],
+    ]);
+    const [design, plan] = (onGitHub(7).comments ?? []) as { body: string }[];
+    expect(design?.body).toMatch(/^<!-- bdk:design scope_log=none -->\n/);
+    expect(plan?.body).toMatch(/^<!-- bdk:plan issue=[0-9a-f]{16} -->\n\*\*BDK plan\*\*/);
+    expect(plan?.body).toContain("<!-- bdk:file checklist.md -->");
+    expect(plan?.body).toContain("<!-- bdk:file plan/parts/01.md -->");
+    // A fence inside a part gets a longer fence around it.
+    expect(plan?.body).toContain("````markdown\n---\nid: '01'");
+    expect(read(`${RUN}/plan/published.md`)).toMatch(/plan\/parts\/02\.md: [0-9a-f]{16}/);
+  });
+
+  it("refuses to publish a plan without a part", async () => {
+    write(`${RUN}/issue.md`, DESIGNED);
+    expect(await fails(["tracker", "sync", "--run", "v3-7-export", "--publish", "plan"])).toEqual({
       code: 3,
-      error: `env/body-changed: the body of ${REPO}#7 changed on GitHub since the local copy was read; GitHub's body is in ${RUN}/issue.remote.md`,
+      error: `env/no-plan: nothing to publish: ${RUN}/plan/parts/ holds no part`,
     });
-    expect(read(`${RUN}/issue.remote.md`)).toBe(`${BODY}human edit\n`);
-    expect(onGitHub(7).body).toBe(`${BODY}human edit\n`);
-
-    write(`${RUN}/issue.md`, `${BODY}human edit\nrun edit\n`);
-    const result = syncResult.parse(await ok(["tracker", "sync", "--run", "v3-7-export"]));
-    expect(result.written.body).toBe(true);
-    expect(onGitHub(7).body).toBe(`${BODY}human edit\nrun edit\n`);
   });
 
-  it("takes a body changed on GitHub into the local copy when the run did not edit it", async () => {
-    issue({ number: 7, title: "Export", body: `${BODY}human edit\n`, state: "OPEN" });
-    write(`${RUN}/close.md`, "Closed by the PR.");
-    await ok(["tracker", "sync", "--run", "v3-7-export", "--comment-file", `${RUN}/close.md`]);
-    expect(read(`${RUN}/issue.md`)).toBe(`${BODY}human edit\n`);
-    expect(onGitHub(7).body).toBe(`${BODY}human edit\n`);
+  it("stops when the BDK comment changed on GitHub since the run read it: the tracker wins", async () => {
+    write(`${RUN}/issue.md`, DESIGNED);
+    await ok(PUBLISH_DESIGN);
+    editComment(7, 0, (body) => body.replace("first row", "header row"));
+    write(`${RUN}/issue.md`, `${DESIGNED}run edit\n`);
+
+    expect(await fails(PUBLISH_DESIGN)).toEqual({
+      code: 3,
+      error: `env/comment-changed: the BDK design comment of ${REPO}#7 changed on the tracker since the run last read it`,
+    });
+    expect(JSON.stringify(onGitHub(7).comments)).toContain("header row");
+  });
+
+  it("refuses a --publish other than design or plan", async () => {
+    expect(
+      (await fails(["tracker", "sync", "--run", "v3-7-export", "--publish", "review"])).code,
+    ).toBe(2);
   });
 
   it("closes and reopens the issue", async () => {
@@ -349,6 +406,88 @@ describe("bdk tracker sync", () => {
       error:
         "env/no-local-copy: no local copy of the issue: .bdk/runs/v3-9-other/issue.json is missing",
     });
+  });
+});
+
+describe("bdk tracker fetch: the run rebuilt from the BDK comments (ADR-0041)", () => {
+  const CHANGE = ["--run", "v3-7-export"];
+
+  beforeEach(async () => {
+    issue({ number: 7, title: "Export", body: BODY, state: "OPEN" });
+    await ok(["tracker", "fetch", "7", ...CHANGE]);
+    write(`${RUN}/issue.md`, DESIGNED);
+    write(`${RUN}/plan/parts/01.md`, PART);
+    write(`${RUN}/checklist.md`, "# Checklist\n");
+    await ok(["tracker", "sync", ...CHANGE, "--publish", "plan"]);
+  });
+
+  async function stage(): Promise<string> {
+    return statusResult.parse(await ok(["run", "status", "v3-7-export"])).stage;
+  }
+
+  it("rebuilds a run deleted locally, which resumes after the plan", async () => {
+    rmSync(join(project, RUN), { recursive: true });
+
+    const result = fetchResult.parse(await ok(["tracker", "fetch", "7", ...CHANGE]));
+
+    expect(result.rebuilt).toEqual({ design: "rebuilt", plan: "rebuilt", replaced: [] });
+    expect(read(`${RUN}/issue.md`)).toBe(DESIGNED);
+    expect(read(`${RUN}/plan/parts/01.md`)).toBe(PART);
+    expect(read(`${RUN}/checklist.md`)).toBe("# Checklist\n");
+    expect(existsSync(join(project, RUN, "design", "published.md"))).toBe(true);
+    // The source is the issue as asked: BDK's own comments stay out of it.
+    expect(read(`${RUN}/source/issue.md`)).toContain("## Comments\n\nNone.\n");
+    expect(await stage()).toBe("execute");
+  });
+
+  it("leaves current run files as they are", async () => {
+    const result = fetchResult.parse(await ok(["tracker", "fetch", "7", ...CHANGE]));
+    expect(result.rebuilt).toEqual({ design: "current", plan: "current", replaced: [] });
+    expect(await stage()).toBe("execute");
+  });
+
+  it("the tracker wins over a local edit: replaced, kept under replaced/", async () => {
+    write(`${RUN}/issue.md`, `${DESIGNED}local edit\n`);
+    write(`${RUN}/plan/parts/02.md`, "# Part 02, not published\n");
+
+    const result = fetchResult.parse(await ok(["tracker", "fetch", "7", ...CHANGE]));
+
+    expect(result.rebuilt).toEqual({
+      design: "rebuilt",
+      plan: "rebuilt",
+      replaced: [`${RUN}/replaced/issue.md`, `${RUN}/replaced/plan/parts/02.md`],
+    });
+    expect(read(`${RUN}/issue.md`)).toBe(DESIGNED);
+    expect(existsSync(join(project, RUN, "plan", "parts", "02.md"))).toBe(false);
+    expect(read(`${RUN}/replaced/issue.md`)).toBe(`${DESIGNED}local edit\n`);
+    expect(read(`${RUN}/replaced/plan/parts/02.md`)).toBe("# Part 02, not published\n");
+    expect(await stage()).toBe("execute");
+  });
+
+  it("takes a comment edited on GitHub; a plan published against an older design turns stale", async () => {
+    editComment(7, 0, (body) => body.replace("first row", "header row"));
+
+    const result = fetchResult.parse(await ok(["tracker", "fetch", "7", ...CHANGE]));
+
+    expect(result.rebuilt).toMatchObject({ design: "rebuilt", plan: "current" });
+    expect(read(`${RUN}/issue.md`)).toContain("THEN the header row names the columns");
+    const status = statusResult.parse(await ok(["run", "status", "v3-7-export"]));
+    expect(status).toMatchObject({
+      stage: "plan",
+      stale: [{ file: "plan/published.md", why: "issue.md changed" }],
+    });
+  });
+
+  it("names a comment it cannot read back and changes nothing", async () => {
+    editComment(7, 1, (body) =>
+      body.replace(/<!-- bdk:file [^>]+ -->\n/g, "<!-- bdk:file ../../x -->\n"),
+    );
+
+    const result = fetchResult.parse(await ok(["tracker", "fetch", "7", ...CHANGE]));
+
+    expect(result.rebuilt.plan).toBe("unreadable: ../../x is not a plan file");
+    expect(read(`${RUN}/plan/parts/01.md`)).toBe(PART);
+    expect(existsSync(join(project, "x"))).toBe(false);
   });
 });
 
@@ -440,7 +579,7 @@ describe("bdk tracker split", () => {
     ]);
     expect(onGitHub(9)).toMatchObject({ parent: 7, body: "export scenarios", blockedBy: [8] });
     expect(onGitHub(10)).toMatchObject({ parent: 7, blockedBy: [8, 9] });
-    // The run's unsynced edit stays, and so does the base it started from.
+    // The run's unpublished edit stays.
     expect(read(`${RUN}/issue.md`)).toBe(`${BODY}edited, not synced\n`);
     expect(JSON.parse(read(`${RUN}/issue.json`))).toMatchObject({
       body: BODY,
@@ -597,7 +736,7 @@ describe("bdk tracker check", () => {
   ].join("\n");
   const changed = SPEC.replace("every entry", "every entry and its currency");
 
-  function synced(body: string): void {
+  function synced(spec: string): void {
     write(
       `${RUN}/issue.json`,
       JSON.stringify({
@@ -608,11 +747,19 @@ describe("bdk tracker check", () => {
         url: `https://github.com/${REPO}/issues/7`,
         title: "Export",
         state: "open",
-        body,
+        body: "The issue as filed.",
         parent: null,
         subIssues: [],
         blockedBy: [],
-        comments: [],
+        comments: [
+          {
+            id: "IC_7_1",
+            author: "bdk",
+            createdAt: "t",
+            url: `https://github.com/${REPO}/issues/7#issuecomment-71`,
+            body: formatDesign(spec, "SL-1"),
+          },
+        ],
       }),
     );
   }
@@ -628,14 +775,14 @@ describe("bdk tracker check", () => {
     });
   });
 
-  it("answers no for an AC changed without a scope-log entry after the last gate", async () => {
+  it("answers no for an AC changed without a scope-log entry after the last published design", async () => {
     write(`${RUN}/issue.md`, changed);
     synced(SPEC);
     write(
       `${RUN}/scope-log.md`,
       "# Scope log\n\n## SL-1\n- AC: AC-1\n- By: user\n\n## SL-2\n- AC: AC-1\n- By: needs-user\n",
     );
-    write(`${RUN}/design/gate.md`, "---\nscope_log: SL-1\n---\n");
+    write(`${RUN}/design/published.md`, '---\nscope_log: "SL-1"\n---\n');
     const result = await bdk(["tracker", "check", "--run", "v3-7-export"]);
     expect(result.code).toBe(1);
     expect(checkResult.parse(result.json).acChanges).toEqual([
@@ -652,7 +799,7 @@ describe("bdk tracker check", () => {
     write(`${RUN}/issue.md`, changed);
     synced(SPEC);
     write(`${RUN}/scope-log.md`, "## SL-1\n- AC: AC-1\n\n## SL-2\n- AC: AC-1\n- By: user\n");
-    write(`${RUN}/design/gate.md`, "---\nscope_log: SL-1\n---\n");
+    write(`${RUN}/design/published.md`, '---\nscope_log: "SL-1"\n---\n');
     const result = checkResult.parse(await ok(["tracker", "check", "--run", "v3-7-export"]));
     expect(result.ok).toBe(true);
     expect(result.acChanges.map((change) => change.logged)).toEqual([true]);

@@ -423,15 +423,12 @@ export const SettingsSchema = z
       .strictObject({
         gates: z
           .strictObject({
-            design: gate(
-              "`manual`: you approve a verified design before `/bdk:plan`, and a bug diagnosis before `/bdk:debug` builds the fix; `auto`: both are approved without asking.",
-            ),
             review: gate(
               "`manual`: you decide fix, accept or defer for each finding of a review round; `auto`: triage decides by each finding's level.",
             ),
           })
           .prefault({})
-          .meta(about("Where a run stops for your decision.")),
+          .meta(about("Where a stage stops for your decision.")),
         design: z
           .strictObject({
             ux: z
@@ -487,7 +484,7 @@ export const SettingsSchema = z
         ),
         examples: [
           {
-            gates: { design: "auto", review: "auto" },
+            gates: { review: "auto" },
             questions: "decide-and-record",
             budgets: { "part-attempts": 4, "review-rounds": 2 },
           },

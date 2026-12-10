@@ -3,18 +3,23 @@
 // against what was asked.
 
 import type { Issue } from "./github.ts";
+import { kindOf } from "./publication.ts";
 
 /** A text without its trailing line breaks: the file's own blank lines separate the sections. */
 function trimEnd(text: string): string {
   return text.replace(/\n+$/, "");
 }
 
-/** `source/issue.md`: the title, URL, state, body and every comment, exactly as fetched. */
+/**
+ * `source/issue.md`: the title, URL, state, body and every comment, exactly as fetched, but BDK's
+ * own `BDK design` and `BDK plan` comments: they are what a run made of the issue, not what was asked.
+ */
 export function sourceText(issue: Issue): string {
+  const asked = issue.comments.filter((comment) => kindOf(comment.body) === undefined);
   const comments =
-    issue.comments.length === 0
+    asked.length === 0
       ? ["None."]
-      : issue.comments.flatMap((comment) => [
+      : asked.flatMap((comment) => [
           `### ${comment.author ?? "ghost"}, ${comment.createdAt}`,
           "",
           trimEnd(comment.body),

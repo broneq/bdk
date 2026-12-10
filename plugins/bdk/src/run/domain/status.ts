@@ -50,8 +50,12 @@ export interface Report {
   readonly stale: string | null;
 }
 
-/** The gate file that approves the design: `design/gate.md`, or `debug/gate.md` of a bug fix. */
-export interface Gate {
+/**
+ * The publication record of a stage (ADR-0041): `design/published.md` or `plan/published.md`,
+ * written when the stage published its result to the tracker, or rebuilt it from there. `stale`
+ * says why the input it recorded no longer matches the run files, null when it does.
+ */
+export interface Published {
   readonly file: string;
   readonly stale: string | null;
 }
@@ -87,9 +91,11 @@ export interface ChangeSnapshot {
         readonly decisions: boolean;
       }
     | undefined;
-  /** `design/gate.md`, or `debug/gate.md` of a bug fix: its frontmatter says `gate: approved`. */
-  readonly gate: Gate | undefined;
-  /** `design/split.json` exists: the Change was split into sub-issues at its design gate. */
+  /** `design/published.md`: the design (or the spec of a Change without one) is published. */
+  readonly designPublished: Published | undefined;
+  /** `plan/published.md`: the plan is published. */
+  readonly planPublished: Published | undefined;
+  /** `design/split.json` exists: the Change was split into sub-issues at the end of its design. */
   readonly split: boolean;
   /** The part files in `plan/parts/`. */
   readonly planParts: number;
@@ -172,8 +178,10 @@ function stage(
 }
 
 /**
- * The stale files of a Change (ADR-0031): a report or gate whose input changed, and every file
- * after it, since a stale file counts as missing. Once a review round exists the review owns
+ * The stale files of a Change (ADR-0031): a report or publication record whose input changed, and
+ * every file after it, since a stale file counts as missing. A current publication record stands
+ * for its stage: the verifier report before it is not checked, so a run rebuilt from the tracker
+ * (ADR-0041) does not verify again what was published. Once a review round exists the review owns
  * `issue.md` (a fix part corrects a scenario in it), so nothing before it is checked any more.
  */
 function staleFiles(change: ChangeSnapshot): Stale[] {
@@ -184,10 +192,13 @@ function staleFiles(change: ChangeSnapshot): Stale[] {
     why = own ?? why;
     if (why !== null) found.push({ file, why });
   };
-  const { designVerify, gate, planVerify } = change;
-  if (designVerify !== undefined) check(`design/${designVerify.name}`, designVerify.stale);
-  if (gate !== undefined) check(gate.file, gate.stale);
-  if (planVerify !== undefined) check(`plan/${planVerify.name}`, planVerify.stale);
+  const stage = (dir: string, report: Report | undefined, record: Published | undefined): void => {
+    const current = record?.stale === null && why === null;
+    if (report !== undefined && !current) check(`${dir}/${report.name}`, report.stale);
+    if (record !== undefined) check(record.file, record.stale);
+  };
+  stage("design", change.designVerify, change.designPublished);
+  stage("plan", change.planVerify, change.planPublished);
   return found;
 }
 
@@ -218,36 +229,41 @@ export function derive(change: ChangeSnapshot): Derived {
     stage(name, row, reason, null, null, stale);
 
   const plan = change.planVerify;
+  const planRecord = change.planPublished;
   const planRows = (): Derived | undefined => {
+    if (planRecord !== undefined && isStale(planRecord.file) === undefined) return undefined;
     if (change.planParts === 0) return at("plan", 3, "no plan part in plan/parts/");
     if (plan === undefined) return at("plan", 3, "no plan/verify-N.md");
     const planStale = isStale(`plan/${plan.name}`);
     if (planStale !== undefined)
       return at("plan", 3, `${planStale.file} is stale: ${planStale.why}`);
     if (!plan.pass) return at("plan", 3, `plan/${plan.name} does not pass`);
-    return undefined;
+    const recordStale = isStale(planRecord?.file);
+    if (recordStale !== undefined)
+      return at("plan", 3, `${recordStale.file} is stale: ${recordStale.why}`);
+    return at("plan", 3, "the plan is not published");
   };
 
   const design = change.designVerify;
   const designFile = design === undefined ? undefined : `design/${design.name}`;
+  const record = change.designPublished;
   // A Change without a design goes straight to the plan (ADR-0038): its parts own its AC-n.
-  const designed =
-    issue.scenarios || issue.decisions || design !== undefined || change.gate !== undefined;
+  const designed = issue.scenarios || issue.decisions || design !== undefined;
   // An issue without acceptance criteria has nothing to plan from: the design grills them (ADR-0040).
   if (!designed && !issue.acceptance)
     return at("design", 2, "issue.md has no acceptance criteria (AC-<n>)");
   if (!designed) return planRows() ?? afterPlan(change, stale);
-  if (change.gate === undefined || isStale(change.gate.file) !== undefined) {
+  if (record === undefined || isStale(record.file) !== undefined) {
     if (!issue.decisions) return at("design", 2, "issue.md has no ## Key decisions");
     if (design === undefined) return at("design", 2, "no design/verify-N.md");
     const designStale = isStale(designFile);
     if (designStale !== undefined)
       return at("design", 2, `${designStale.file} is stale: ${designStale.why}`);
     if (!design.pass) return at("design", 2, `design/${design.name} does not pass`);
-    const gateStale = isStale(change.gate?.file);
-    if (gateStale !== undefined)
-      return at("design", 2, `${gateStale.file} is stale: ${gateStale.why}`);
-    return at("design", 2, "no gate file approves the design");
+    const recordStale = isStale(record?.file);
+    if (recordStale !== undefined)
+      return at("design", 2, `${recordStale.file} is stale: ${recordStale.why}`);
+    return at("design", 2, "the design is not published");
   }
   if (change.split) {
     return {

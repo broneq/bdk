@@ -1,11 +1,12 @@
-// `bdk tracker create`: one REST call creates the change's issue; with a run, its local copy too.
+// `bdk tracker create`: one REST call creates the change's issue and records it in `issue.json`;
+// `issue.md`, the spec the run designed, stays as it is: it is published as a comment (ADR-0041).
 
 import { z } from "zod";
 
 import type { Issue } from "../domain/github.ts";
 import { formatRef } from "../domain/ref.ts";
 import type { IssueSummary } from "../schema/issue.ts";
-import { readInput, runPaths, writeLocal } from "../store/local.ts";
+import { readInput, runPaths, writeMeta } from "../store/local.ts";
 import { connect } from "./github.ts";
 import type { TrackerDeps } from "./github.ts";
 import { summarize } from "./summary.ts";
@@ -42,6 +43,6 @@ export function create(
     blockedBy: [],
     comments: [],
   };
-  writeLocal(deps.files, github.root, paths, issue);
+  writeMeta(deps.files, github.root, paths, issue);
   return summarize(issue, paths, github.calls());
 }

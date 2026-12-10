@@ -60,4 +60,4 @@ Decided without the user: "Reset" is disabled at zero - a reset of nothing would
 - None.
 ```
 
-Each decision names its question (`U<n>`) when the user answered it, its `Decided without the user:` line when policy took it, or its source (`file:line`) when it is an assumption the user confirmed. Each mockup is named by its run file; the issue body on the tracker shows its name only.
+Each decision names its question (`U<n>`) when the user answered it, its `Decided without the user:` line when policy took it, or its source (`file:line`) when it is an assumption the user confirmed. Each mockup is named by its run file; the `BDK design` comment on the tracker shows its name only.

@@ -2,8 +2,8 @@
 # Shared fixture: tiny-ledger configured for BDK with the GitHub tracker acme/tiny-ledger, and
 # the Change add-csv-export ready to plan, written into the current directory: issue 12 with its
 # proposal, acceptance scenarios and key decisions in .bdk/runs/add-csv-export/issue.md (the local
-# copy `bdk tracker` keeps, synced at the design gate), the explorer's code map, an empty scope
-# log and an approved design gate; no plan parts. See ../README.md, "Shared fixtures".
+# copy `bdk tracker` keeps, synced when the design was published), the explorer's code map, an
+# empty scope log and the design's publication record; no plan parts. See ../README.md, "Shared fixtures".
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -127,9 +127,9 @@ files: [src/ledger.js, src/ledger.test.js, package.json]
 MD
 
 printf '# Scope log: add-csv-export\n\nAppend only. An AC changes only through an entry By: user.\n' > "$run/scope-log.md"
-printf -- '---\ngate: approved\nby: user\n---\n' > "$run/design/gate.md"
+printf -- '---\ncomment: "https://github.com/acme/tiny-ledger/issues/12#issuecomment-121"\n---\n' > "$run/design/published.md"
 
-# The issue as GitHub holds it after the design gate, and its local copy (run-issue.sh).
+# The issue as GitHub holds it after the published design, and its local copy (run-issue.sh).
 mkdir -p .git/bdk-eval/issues
 node -e '
 const fs = require("node:fs");

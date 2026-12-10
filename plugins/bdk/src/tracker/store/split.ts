@@ -1,4 +1,4 @@
-// The split file `bdk tracker split` reads: the sub-issues the design gate accepted
+// The split file `bdk tracker split` reads: the sub-issues a published design creates
 // (`docs/bdk/concepts/tracker-specs.md`).
 
 import { dirname, resolve } from "node:path";

@@ -1,20 +1,21 @@
-// The run files `bdk tracker check` reads: `issue.md`, the body of `issue.json` (the last body
-// synced to the tracker, absent for another tracker), `scope-log.md` and the `scope_log` the last
-// gate approved. Read only.
+// The run files `bdk tracker check` reads: `issue.md`, the spec of the `BDK design` comment in
+// `issue.json` (the last spec published to the tracker, absent for another tracker or before the
+// first publication), `scope-log.md` and the `scope_log` the last publication recorded. Read only.
 
 import { join } from "node:path";
 
 import { CliError } from "../../shared/cli/index.ts";
 import type { Files } from "../../shared/fs/index.ts";
-import { readLocal } from "./local.ts";
+import { findPublication, parsePublication } from "../domain/publication.ts";
+import { readMeta } from "./local.ts";
 import type { RunPaths } from "./local.ts";
 
 export interface CheckFiles {
   readonly body: string;
-  /** The body of the last read or write of the tracker; undefined without `issue.json`. */
+  /** The spec last published as the `BDK design` comment; undefined without one. */
   readonly base: string | undefined;
   readonly scopeLog: string;
-  /** The number of the last scope-log entry a gate approved; 0 without a gate. */
+  /** The number of the last scope-log entry published with the design; 0 without a publication. */
   readonly approved: number;
 }
 
@@ -27,14 +28,17 @@ export function readCheckFiles(files: Files, root: string, paths: RunPaths): Che
       "Fetch the issue first: bdk tracker fetch <issue> --run <id>.",
     );
   }
-  const base =
+  const comment =
     files.readText(join(root, paths.meta)) === undefined
       ? undefined
-      : readLocal(files, root, paths).issue.body;
+      : findPublication(readMeta(files, root, paths).comments, "design");
+  const parsed = comment === undefined ? undefined : parsePublication(comment.body);
+  const base =
+    parsed === undefined || typeof parsed === "string" || parsed.kind !== "design"
+      ? undefined
+      : parsed.spec;
   const dir = join(root, paths.body, "..");
-  const approved = ["design", "debug"]
-    .map((stage) => files.readText(join(dir, stage, "gate.md")) ?? "")
-    .map((text) => /^scope_log:\s*SL-([1-9]\d*)\s*$/m.exec(text)?.[1])
-    .reduce((max, n) => Math.max(max, n === undefined ? 0 : Number(n)), 0);
+  const record = files.readText(join(dir, "design", "published.md")) ?? "";
+  const approved = Number(/^scope_log:\s*"?SL-([1-9]\d*)"?\s*$/m.exec(record)?.[1] ?? 0);
   return { body, base, scopeLog: files.readText(join(dir, "scope-log.md")) ?? "", approved };
 }

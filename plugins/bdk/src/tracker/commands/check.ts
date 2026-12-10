@@ -11,12 +11,12 @@ export function checkCommand(deps: TrackerDeps): Command {
   return {
     verb: "check",
     summary:
-      "Check the local copy issue.md: its headings, AC ids and scenario form, and each AC changed since the last sync without a scope-log entry",
+      "Check the local copy issue.md: its headings, AC ids and scenario form, and each AC changed since the last published design without a scope-log entry",
     flags: { run: RUN },
     exits: [
       {
         code: 1,
-        when: "issue.md breaks the body format, or an AC changed since the last sync has no scope-log entry after the last gate",
+        when: "issue.md breaks the body format, or an AC changed since the last published design has no scope-log entry after it",
       },
     ],
     run(input) {

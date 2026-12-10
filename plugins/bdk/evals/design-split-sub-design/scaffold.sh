@@ -2,8 +2,8 @@
 # ledger-designed.sh with add-csv-export designed as a split (ADR-0038): its scenarios say
 # `Split into sub-issues.`, its key decisions bind both pieces, and design/split.json marks `csv`
 # none (designed by the parent, its scenarios written by the parent's design) and `command` full (how a user runs the
-# export is left to its own design). A passing design/verify-1.md records the input; the design
-# gate is automatic and questions are decided and recorded.
+# export is left to its own design). A passing design/verify-1.md records the input; questions are
+# decided and recorded.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 bash "$here/../fixtures/ledger-designed.sh"
@@ -102,8 +102,6 @@ MD
 cat >> .bdk/settings.yaml <<'YAML'
 policy:
   questions: decide-and-record
-  gates:
-    design: auto
 YAML
 git add .
 git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "docs: design of add-csv-export, split, verified"

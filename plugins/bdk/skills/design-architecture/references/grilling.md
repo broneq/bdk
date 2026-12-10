@@ -12,7 +12,7 @@ Put on the tree:
 
 - every open decision, the open entries of `scope-log.md` first;
 - every **assumption**: a decision you settled from the code, a convention, an ADR or a rule. It goes to the user for confirmation with its source, a `file:line`, an ADR id or a rule id. Only what the proposal or an earlier answer already decides in so many words is not asked;
-- every **term**: a word of the proposal or of an answer that conflicts with the glossary at `docs.glossary` or is fuzzy or overloaded. Quote the glossary entry when there is one and propose one precise term. A settled term is only a bullet of `### Living documentation` (step 6): the plan writes the glossary after the gate (ADR-0028);
+- every **term**: a word of the proposal or of an answer that conflicts with the glossary at `docs.glossary` or is fuzzy or overloaded. Quote the glossary entry when there is one and propose one precise term. A settled term is only a bullet of `### Living documentation` (step 6): the plan writes the glossary after the design is published (ADR-0028);
 - every **edge case** that forces the boundary between two concepts: invent a concrete case ("an entry voided after it was exported") and ask on which side it falls.
 
 Facts are yours, never the user's: what the code, the map, the docs or a command can tell, you read. The user decides.
@@ -47,7 +47,7 @@ Word every question so that "yes" accepts the recommendation. Give each question
 
 ## The run file `design/grilling.md`
 
-Your record of the conversation; the gate and `verify-design` read it, and a resumed design never asks an answered question again. Write it when you ask the first frontier, and append each later frontier with Edit when you ask it:
+Your record of the conversation; `/bdk:design` and `verify-design` read it, and a resumed design never asks an answered question again. Write it when you ask the first frontier, and append each later frontier with Edit when you ask it:
 
 ```markdown
 # Grilling: add-csv-export

@@ -10,6 +10,4 @@ models:
     model: sonnet
 policy:
   questions: decide-and-record
-  gates:
-    design: auto
 YAML

@@ -1,5 +1,5 @@
 // The `run` command group (`docs/bdk/concepts/run-state.md`): renders the state of a Change from
-// its run directory under `.bdk/runs/`, the input hashes its reports and gates record, and the
+// its run directory under `.bdk/runs/`, the input hashes its reports and publication records hold, and the
 // state of its rules checklist. It reads; the stage skills write.
 
 import type { Group } from "../shared/cli/index.ts";
@@ -17,3 +17,5 @@ export function runGroup(deps: RunDeps): Group {
     commands: [statusCommand(deps), inputsCommand(deps), checklistCommand(deps)],
   };
 }
+export { hashOf, inputOf, publishedPath, recordPublished } from "./use-cases/published.ts";
+export type { Input, InputKind } from "./use-cases/published.ts";

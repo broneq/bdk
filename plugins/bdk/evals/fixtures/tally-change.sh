@@ -119,7 +119,7 @@ JS
 
 commit "feat: tally total"
 
-# The spec of the Change: issue 1 as the design gate left it, and its local copy (ignored by git).
+# The spec of the Change: issue 1 as the published design left it, and its local copy (ignored by git).
 mkdir -p .bdk/runs/add-total .git/bdk-eval/issues
 cat > .bdk/runs/add-total/issue.md <<'MD'
 ## Proposal

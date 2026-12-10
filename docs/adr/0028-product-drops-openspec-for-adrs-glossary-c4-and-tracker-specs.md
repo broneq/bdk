@@ -7,6 +7,8 @@ enforced-by: none
 
 # ADR-0028: The product drops OpenSpec - living documentation is ADRs, a glossary and C4, the spec of a change lives in the issue tracker
 
+> **Partly superseded by [ADR-0041](0041-design-and-plan-as-tracker-comments.md).** The issue body is no longer the spec and is never rewritten: the design and the plan are published as two comments, `BDK design` and `BDK plan`, edited in place, and the design gate is gone. Read "the body" and "the design gate" in "The spec of a change" below in these terms.
+>
 > **Amended by [ADR-0040](0040-one-intake-two-entry-points.md).** `/bdk:propose` is gone: intake copies an issue's acceptance criteria verbatim into the local `## Proposal`, and the issue of an intent is created by the design gate after the user approved its criteria. Read `/bdk:propose` below in these terms.
 
 ## Context and Problem Statement

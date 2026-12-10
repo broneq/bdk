@@ -1,12 +1,12 @@
 # Intent page
 
-What `.bdk/runs/<change>/design/intent.html` must show, so the user sees every change of scope since intake opened the Change once, on one page, and can approve it at the design gate without reading the proposal, the log or the code.
+What `.bdk/runs/<change>/design/intent.html` must show, so the user sees every change of scope since intake opened the Change once, on one page, and can judge it before starting the plan without reading the proposal, the log or the code.
 
 ## Look
 
 HTML you write yourself, not Markdown converted to HTML: one self-contained file, styles inline in a `<style>` element, no script needed. Follow the project's design system when it has one (its tokens or CSS variables); otherwise run `npx -y lavish-axi design` once and follow it. Write every word a reader sees in the language your prompt names as the user's; in English when it names none. Code, paths, ids and identifiers stay as they are.
 
-In `<head>`: a `<title>` naming the Change and `<meta name="bdk-scope-log" content="SL-<n>">`, `<n>` the last entry of `scope-log.md`. The gate compares it with the log to see whether the page is current.
+In `<head>`: a `<title>` naming the Change and `<meta name="bdk-scope-log" content="SL-<n>">`, `<n>` the last entry of `scope-log.md`. `/bdk:design` compares it with the log to see whether the page is current.
 
 ## Sections, in order
 

@@ -19,7 +19,9 @@ const ISSUE =
 
 const PASS = "---\nverdict: pass\n---\n\n## Must address\n- None.\n";
 const FAIL = "---\nverdict: fail\n---\n\n## Must address\n- M1 x.\n";
-const GATE = "---\ngate: approved\nby: user\nreport: design/verify-2.md\nscope_log: none\n---\n";
+const DESIGN_PUBLISHED =
+  '---\ncomment: "https://github.com/o/r/issues/1#issuecomment-1"\nscope_log: "none"\n---\n';
+const PLAN_PUBLISHED = '---\ncomment: "https://github.com/o/r/issues/1#issuecomment-2"\n---\n';
 
 /** The run files of a Change that went through every stage, with a PR. */
 function finished(change: string): Tree {
@@ -32,8 +34,9 @@ function finished(change: string): Tree {
     [`${dir}/plan/parts/02.md`]: "part",
     [`${dir}/design/verify-1.md`]: FAIL,
     [`${dir}/design/verify-2.md`]: "---\nverdict: pass\nclosed: [M1]\n---\n",
-    [`${dir}/design/gate.md`]: GATE,
+    [`${dir}/design/published.md`]: DESIGN_PUBLISHED,
     [`${dir}/plan/verify-1.md`]: PASS,
+    [`${dir}/plan/published.md`]: PLAN_PUBLISHED,
     [`${dir}/state.json`]: JSON.stringify({
       version: 1,
       parts: { "01": { status: "done", attempts: 1 }, "02": { status: "done", attempts: 2 } },
@@ -95,44 +98,45 @@ describe("bdk run status: the resume table from files", () => {
 
   it("row 1: issue.md without its proposal", async () => {
     expect(
-      await status(tree(C, ["gate.md"], { [`${DIR}/issue.md`]: "Original body of the issue.\n" })),
+      await status(
+        tree(C, ["design/published.md"], { [`${DIR}/issue.md`]: "Original body of the issue.\n" }),
+      ),
     ).toMatchObject({ stage: "intake", row: 1, reason: "issue.md has no ## Proposal" });
   });
 
   it("row 2: issue.md without its key decisions", async () => {
     expect(
       await status(
-        tree(C, ["gate.md"], { [`${DIR}/issue.md`]: ISSUE.replace("## Key decisions", "Notes") }),
+        tree(C, ["design/published.md"], {
+          [`${DIR}/issue.md`]: ISSUE.replace("## Key decisions", "Notes"),
+        }),
       ),
     ).toMatchObject({ stage: "design", row: 2, reason: "issue.md has no ## Key decisions" });
   });
 
   it("row 2: the last design report fails", async () => {
     expect(
-      await status(tree(C, ["gate.md"], { [`${DIR}/design/verify-10.md`]: FAIL })),
+      await status(tree(C, ["design/published.md"], { [`${DIR}/design/verify-10.md`]: FAIL })),
     ).toMatchObject({ stage: "design", row: 2, reason: "design/verify-10.md does not pass" });
   });
 
-  it("row 2: a passing design without a gate file", async () => {
-    expect(await status(tree(C, ["gate.md"]))).toMatchObject({
+  it("row 2: a passing design that is not published", async () => {
+    expect(await status(tree(C, ["design/published.md"]))).toMatchObject({
       stage: "design",
       row: 2,
-      reason: "no gate file approves the design",
+      reason: "the design is not published",
     });
   });
 
-  it("row 2 passes on the fix gate of a bug fix", async () => {
+  it("row 2 passes on a published design without a report, as a bug fix's or a rebuilt run's", async () => {
     expect(
       await status(
-        tree(C, ["design/"], {
-          [`${DIR}/debug/gate.md`]:
-            "---\ngate: approved\nby: user\ndiagnosis: debug/diagnosis.md\n---\n",
-        }),
+        tree(C, ["design/verify"], { [`${DIR}/design/published.md`]: DESIGN_PUBLISHED }),
       ),
     ).toMatchObject({ stage: "done" });
   });
 
-  it("done: a Change split into sub-issues at its gate", async () => {
+  it("done: a Change split into sub-issues at the end of its design", async () => {
     expect(
       await status(
         tree(C, ["plan/", "state.json", "review/", "close/"], {
@@ -154,11 +158,16 @@ describe("bdk run status: the resume table from files", () => {
   });
 
   it("row 3: no plan part", async () => {
-    expect(await status(tree(C, ["plan/parts"]))).toMatchObject({ stage: "plan", row: 3 });
+    expect(await status(tree(C, ["plan/parts", "plan/published.md"]))).toMatchObject({
+      stage: "plan",
+      row: 3,
+    });
   });
 
   it("row 3: the last plan report fails", async () => {
-    expect(await status(tree(C, [], { [`${DIR}/plan/verify-2.md`]: FAIL }))).toMatchObject({
+    expect(
+      await status(tree(C, ["plan/published.md"], { [`${DIR}/plan/verify-2.md`]: FAIL })),
+    ).toMatchObject({
       stage: "plan",
       row: 3,
       reason: "plan/verify-2.md does not pass",
@@ -486,19 +495,19 @@ describe("bdk run status: errors", () => {
       /plan\/verify-1\.md has frontmatter that is not valid YAML: /,
     ],
     [
-      "a gate that does not approve",
-      tree(C, [], { [`${DIR}/design/gate.md`]: "---\ngate: pending\nby: user\n---\n" }),
-      /design\/gate\.md: gate: /,
+      "a publication record with an unknown key",
+      tree(C, [], { [`${DIR}/design/published.md`]: "---\ngate: approved\n---\n" }),
+      /design\/published\.md: \(root\): /,
     ],
     [
-      "a gate line without frontmatter",
-      tree(C, [], { [`${DIR}/debug/gate.md`]: "Gate: approved\nBy: user\n" }),
-      /debug\/gate\.md has no --- frontmatter block/,
+      "a publication record without frontmatter",
+      tree(C, [], { [`${DIR}/plan/published.md`]: "Comment: x\n" }),
+      /plan\/published\.md has no --- frontmatter block/,
     ],
     [
-      "a gate without who approved it",
-      tree(C, [], { [`${DIR}/design/gate.md`]: "---\ngate: approved\n---\n" }),
-      /design\/gate\.md: by: /,
+      "a publication record with a bad hash",
+      tree(C, [], { [`${DIR}/design/published.md`]: "---\ninput:\n  issue.md: xyz\n---\n" }),
+      /design\/published\.md: input\.issue\.md: a hash has 16 hex digits/,
     ],
   ])("env/invalid-run-state for %s", async (_, files, message) => {
     const { code, error: found } = await error(files);

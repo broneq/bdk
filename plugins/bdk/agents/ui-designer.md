@@ -1,6 +1,6 @@
 ---
 name: ui-designer
-description: Designs the user experience of one BDK Change that touches the UI - writes the ## User experience of its issue body (issue.md in the run directory) with its flows, screen states, accessibility and HTML mockups, or fixes it after a failed design verification, or revises it on a request. Started by /bdk:design or the design-ui block with a prompt naming the skill bdk:design-ui and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
+description: Designs the user experience of one BDK Change that touches the UI - writes the ## User experience of its spec (issue.md in the run directory) with its flows, screen states, accessibility and HTML mockups, or fixes it after a failed design verification, or revises it on a request. Started by /bdk:design or the design-ui block with a prompt naming the skill bdk:design-ui and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
 model: opus
 tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 skills:

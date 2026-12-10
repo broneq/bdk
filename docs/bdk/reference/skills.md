@@ -84,7 +84,7 @@ Checks the uncommitted diff of one implemented plan part against the execute rul
 
 Started by: you, or Claude when your request matches the description below.
 
-Fixes a reported bug end to end - reproduces it and finds the root cause (diagnose-bug), gets the fix approved, builds it test-first on its own branch and reviews it. Use when the user reports a bug, an error message, a traceback, steps to reproduce or unexpected behaviour and wants it fixed, or asks to debug something - also when the fix looks like one line: a reported symptom is diagnosed and fixed with a test, not edited directly.
+Fixes a reported bug end to end - reproduces it and finds the root cause (diagnose-bug), publishes the fix Change on its issue, builds it test-first on its own branch and reviews it. Use when the user reports a bug, an error message, a traceback, steps to reproduce or unexpected behaviour and wants it fixed, or asks to debug something - also when the fix looks like one line: a reported symptom is diagnosed and fixed with a test, not edited directly.
 
 ## `/bdk:design` {#design}
 
@@ -92,7 +92,7 @@ Fixes a reported bug end to end - reproduces it and finds the root cause (diagno
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the design stage of a BDK Change, from its name, a tracker issue or an intent - opens the Change with intake, maps the code and the product, designs the user experience of a UI Change, grills the acceptance criteria when missing or vague, drafts the scenarios and key decisions, verifies them, then applies the design gate, writes the issue (creates it for an intent) and the sub-issues of a split. Resumes from the run files. Use when a vague issue or an idea needs a design, when asked to "design" a Change or issue #N.
+Runs the design stage of a BDK Change, from its name, a tracker issue or an intent - opens the Change with intake, maps the code and the product, designs the user experience of a UI Change, grills the acceptance criteria when missing or vague, drafts the scenarios and key decisions, verifies them, then publishes the design as the BDK design comment of the issue (creates the issue for an intent, never rewrites its body) and creates the sub-issues of a split. Resumes from the run files. Use when a vague issue or an idea needs a design, when asked to "design" a Change or issue #N.
 
 ## `/bdk:design-architecture` {#design-architecture}
 
@@ -100,7 +100,7 @@ Runs the design stage of a BDK Change, from its name, a tracker issue or an inte
 
 Started by: you, or Claude when your request matches the description below.
 
-Drafts the design of a BDK Change into its issue body - the acceptance criteria when missing or vague, scenarios and key decisions, approaches with diagrams and self-critique, questions grilled frontier after frontier, the living-documentation changes, a split when too large - and fixes it after a failed verification. Use when a Change needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
+Drafts the design of a BDK Change into its spec (issue.md) - the acceptance criteria when missing or vague, scenarios and key decisions, approaches with diagrams and self-critique, questions grilled frontier after frontier, the living-documentation changes, a split when too large - and fixes it after a failed verification. Use when a Change needs its scenarios and design, when asked to design a Change, or when /bdk:design drafts or fixes a design.
 
 ## `/bdk:design-ui` {#design-ui}
 
@@ -228,7 +228,7 @@ Judges the findings of a BDK review round - checks each against the code and the
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the plan stage of a BDK Change, from its name or straight from a tracker issue - opens the Change with intake, drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on missing acceptance criteria or a gap of the design. Resumes from the run files. Use when an issue with acceptance criteria, or a designed Change, needs a plan, when asked to "plan" a Change or issue #N.
+Runs the plan stage of a BDK Change, from its name or straight from a tracker issue - opens the Change with intake, drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent, then publishes the plan as the BDK plan comment of the issue. Stops on missing acceptance criteria or a gap of the design. Resumes from the run files. Use when an issue with acceptance criteria, or a designed Change, needs a plan, when asked to "plan" a Change or issue #N.
 
 ## `/bdk:plan-draft` {#plan-draft}
 

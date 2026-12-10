@@ -25,9 +25,9 @@ An ADR is written only for a decision that is hard to reverse, surprising withou
 
 ```mermaid
 flowchart TB
-  P["proposed<br/>/bdk:adr, from the design stage"] --> G(["design gate"])
-  G -->|"approve: bdk adr accept<br/>sets issues"| A["accepted"]
-  G -.->|"drop it: bdk adr reject<br/>deletes the record"| X["deleted"]
+  P["proposed<br/>/bdk:adr, from the design stage"] --> G["/bdk:design<br/>publishes the design"]
+  G -->|"bdk adr accept<br/>sets issues"| A["accepted"]
+  P -.->|"a revision drops it:<br/>bdk adr reject<br/>deletes the record"| X["deleted"]
   A -->|"/bdk:close: bdk adr status<br/>some issues closed"| PI["partially-implemented"]
   A -->|"all issues closed"| I["implemented"]
   PI -->|"the last issue closed"| I
@@ -55,14 +55,14 @@ Level 1 (the system in its context) and level 2 (its containers) in full, level 
 ```mermaid
 flowchart TB
   D["/bdk:design-architecture<br/>### Living documentation:<br/>ADRs written as proposed,<br/>module-map and glossary entries proposed"] --> V["/bdk:verify-design<br/>fails a design that leaves one out"]
-  V --> G(["design gate"])
-  G -->|"approve: bdk adr accept"| PL["/bdk:plan-draft<br/>each map or glossary entry<br/>is a task of the part that makes it true"]
+  V --> G["/bdk:design publishes:<br/>bdk adr accept"]
+  G -->|"you start /bdk:plan"| PL["/bdk:plan-draft<br/>each map or glossary entry<br/>is a task of the part that makes it true"]
   PL --> EX["/bdk:implement-part<br/>edits the map, bdk arch render,<br/>edits the glossary"]
   EX --> RR["review round<br/>bdk-arch and bdk-adr lint items,<br/>/bdk:spec-conformance,<br/>/bdk:comment-audit"]
   RR --> CL["/bdk:close<br/>checks the diff left nothing behind,<br/>bdk adr status"]
 ```
 
-- **Design** proposes what the Change does to the three documents under `### Living documentation` of the key decisions: each ADR, written now as `proposed`, each module-map entry and each glossary entry. Approving the design accepts its ADRs and sets their `issues` (the sub-issues after a split); dropping one deletes it ([`/bdk:design`](./orchestrators.md#bdk-design)).
+- **Design** proposes what the Change does to the three documents under `### Living documentation` of the key decisions: each ADR, written now as `proposed`, each module-map entry and each glossary entry. Publishing the design accepts its ADRs and sets their `issues` (the sub-issues after a split); a revision request that drops one deletes it ([`/bdk:design`](./orchestrators.md#bdk-design), [ADR-0041](../../adr/0041-design-and-plan-as-tracker-comments.md)).
 - **Plan** gives each map and glossary entry to the part that makes it true, so the document changes in the same commit as the code.
 - **Review and close** compare the diff with the three documents (rule `BDK-ARCH-8`): a new module, a new domain term or a new decision none of them records is a finding of the round, and at close an item of the report that goes into the pull request body under `Living documentation`. A red `bdk arch check` or `bdk adr check` is a `blocker`. After the pull request opens, close runs `bdk adr status` for the issue and commits the new statuses ([`/bdk:close`](./orchestrators.md#bdk-close)).
 

@@ -80,7 +80,7 @@ function byRecord(
     throw new CliError(
       "env/adr-not-accepted",
       `${record.id} is ${record.status}; only an accepted decision gets pull requests and a derived status`,
-      "Accept the decision at the design gate first, or leave it as it is.",
+      "Accept the decision when the design is published first, or leave it as it is.",
     );
   }
   return { record, closed, open };

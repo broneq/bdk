@@ -7,8 +7,8 @@ import { runGroup } from "../src/run/index.ts";
 import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 
-// The frontmatter a skill, an agent or the docs tell an agent to write into a gate file or a
-// verifier report is the frontmatter `bdk run status` reads (#483): each template is put into a
+// The frontmatter a skill, an agent or the docs tell an agent to write into a publication record
+// or a verifier report is the frontmatter `bdk run status` reads (#483): each template is put into a
 // finished run and must read without an error, so a template the CLI cannot read fails here.
 
 const PLUGIN = join(import.meta.dirname, "..");
@@ -16,13 +16,12 @@ const REPO = join(PLUGIN, "..", "..");
 const RUN = ".bdk/runs/c";
 
 /** Each file that holds a template, and the run file its templates of each kind stand for. */
-const SOURCES: Record<string, { readonly report?: string; readonly gate?: string }> = {
+const SOURCES: Record<string, { readonly report?: string; readonly published?: string }> = {
   "plugins/bdk/agents/verifier.md": { report: "design/verify-1.md" },
   "plugins/bdk/skills/verify-design/SKILL.md": { report: "design/verify-1.md" },
   "plugins/bdk/skills/spec-conformance/SKILL.md": { report: "close/spec-conformance.md" },
-  "plugins/bdk/skills/design/SKILL.md": { gate: "design/gate.md" },
-  "plugins/bdk/skills/debug/SKILL.md": { gate: "debug/gate.md" },
-  "docs/bdk/concepts/run-state.md": { report: "plan/verify-1.md", gate: "design/gate.md" },
+  "plugins/bdk/skills/design/SKILL.md": { published: "design/published.md" },
+  "docs/bdk/concepts/run-state.md": { report: "plan/verify-1.md" },
 };
 
 /** The fenced Markdown blocks of `text` that start with a frontmatter whose first key is `key`. */
@@ -39,9 +38,12 @@ function finished(): Record<string, string> {
   return {
     [`${RUN}/issue.md`]: "## Proposal\n\n## Acceptance scenarios\n\n## Key decisions\n",
     [`${RUN}/design/verify-1.md`]: report,
-    [`${RUN}/design/gate.md`]: "---\ngate: approved\nby: user\n---\n",
+    [`${RUN}/design/published.md`]:
+      '---\ncomment: "https://github.com/o/r/issues/1#issuecomment-11"\n---\n',
     [`${RUN}/plan/parts/01.md`]: "part",
     [`${RUN}/plan/verify-1.md`]: report,
+    [`${RUN}/plan/published.md`]:
+      '---\ncomment: "https://github.com/o/r/issues/1#issuecomment-12"\n---\n',
     [`${RUN}/state.json`]: JSON.stringify({
       version: 1,
       parts: { "01": { status: "done", attempts: 1 } },
@@ -77,14 +79,16 @@ async function status(tree: Record<string, string>): Promise<{ code: number; std
   return { code, stderr };
 }
 
-describe("gate and verifier report templates", () => {
+describe("publication record and verifier report templates", () => {
   const cases = Object.entries(SOURCES).flatMap(([source, at]) => {
     const text = readFileSync(join(REPO, source), "utf8");
     return [
       ...(at.report === undefined
         ? []
         : [{ source, kind: "report", file: at.report, key: "verdict" }]),
-      ...(at.gate === undefined ? [] : [{ source, kind: "gate", file: at.gate, key: "gate" }]),
+      ...(at.published === undefined
+        ? []
+        : [{ source, kind: "publication", file: at.published, key: "comment" }]),
     ].map((each) => ({ ...each, blocks: templates(text, each.key) }));
   });
 

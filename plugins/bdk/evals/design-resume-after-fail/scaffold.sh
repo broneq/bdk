@@ -24,8 +24,6 @@ MD
 cat >> .bdk/settings.yaml <<'YAML'
 policy:
   questions: decide-and-record
-  gates:
-    design: auto
 YAML
 git add .
 git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "docs: design of add-csv-export, first check failed"

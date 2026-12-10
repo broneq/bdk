@@ -3,9 +3,9 @@
 # execute-to-PR run, /bdk:execute, /bdk:auto-review and /bdk:close started one after another. Adds
 # no commit: a bare `origin` inside the workspace (.git/bdk-eval/remote.git) holding `main`, a
 # local git identity (the offline gh stand-in at .git/bdk-eval/bin/gh comes from household-book.sh),
-# and .bdk/settings.local.yaml with auto gates, decide-and-record questions and a foreground lead
-# (`claude -p` stops a background lead 10 minutes after the main thread's last turn). The settings
-# file is ignored by git, so the tree stays clean. See ../README.md, "B1-sized fixture".
+# and .bdk/settings.local.yaml with an auto review gate, decide-and-record questions and a
+# foreground lead (`claude -p` stops a background lead 10 minutes after the main thread's last
+# turn). The settings file is ignored by git, so the tree stays clean. See ../README.md, "B1-sized fixture".
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -27,7 +27,6 @@ cat > .bdk/settings.local.yaml <<'YAML'
 # Unattended execute-to-PR run (B1-sized fixture, queued state).
 policy:
   gates:
-    design: auto
     review: auto
   questions: decide-and-record
 execution:

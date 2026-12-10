@@ -46,7 +46,7 @@ None.
 
 - AC-1: D1, `src/store.js`.
 MD
-printf -- '---\ngate: approved\nby: user\n---\n' > .bdk/runs/extract-ledger-store/design/gate.md
+printf -- '---\ncomment: "https://github.com/acme/tally/issues/4#issuecomment-41"\n---\n' > .bdk/runs/extract-ledger-store/design/published.md
 node -e '
 const fs = require("node:fs");
 const body = fs.readFileSync(".bdk/runs/extract-ledger-store/issue.md", "utf8");

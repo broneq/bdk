@@ -69,7 +69,8 @@ Users see one balance, but want to know how much came in and how much went out.
 
 - [Both parts change `src/ledger.js`] -> both append after `balance`; the execute lead builds them in part order, the second on the first.
 MD
-printf -- '---\ngate: approved\nby: user\n---\n' > "$run/design/gate.md"
+printf -- '---\ncomment: "https://github.com/acme/tiny-ledger/issues/51#issuecomment-511"\n---\n' > "$run/design/published.md"
+printf -- '---\ncomment: "https://github.com/acme/tiny-ledger/issues/51#issuecomment-512"\n---\n' > "$run/plan/published.md"
 
 cat > "$run/plan/parts/01.md" <<'MD'
 ---
@@ -136,7 +137,7 @@ verdict: pass
 - None.
 MD
 
-# The issue as GitHub holds it after the design gate, and its local copy (run-issue.sh).
+# The issue as GitHub holds it after the published design, and its local copy (run-issue.sh).
 mkdir -p .git/bdk-eval/issues
 node -e '
 const fs = require("node:fs");
