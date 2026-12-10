@@ -212,7 +212,7 @@ Judges the findings of a BDK review round - checks each against the code and the
 
 Started by: you, or Claude when your request matches the description below.
 
-Runs the plan stage of a BDK Change - drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on a gap of the design. Resumes from the run files. Use when a Change has its acceptance scenarios and key decisions and needs a plan, when asked to "plan" a Change.
+Runs the plan stage of a BDK Change - drafts the plan parts, checks them and verifies them until a report passes or the verifier budget is spent. Stops on a gap of the design. Resumes from the run files. Use when a Change has its acceptance criteria, and its design when it runs one, and needs a plan, when asked to "plan" a Change.
 
 ## `/bdk:plan-draft` {#plan-draft}
 
@@ -220,7 +220,7 @@ Runs the plan stage of a BDK Change - drafts the plan parts, checks them and ver
 
 Started by: you, or Claude when your request matches the description below.
 
-Writes the plan parts of a BDK Change - files, scenarios and tasks as contracts, cut into few waves and checked with bdk plan check - and fixes them after a failed plan verification. Use when a Change has its acceptance scenarios and key decisions and needs an implementation plan, or when plan/verify-N.md failed.
+Writes the plan parts of a BDK Change - files, the scenarios or acceptance criteria each part owns, and tasks as contracts, cut into few waves and checked with bdk plan check - and fixes them after a failed plan verification. Use when a Change has its acceptance criteria, and its design when it ran one, and needs an implementation plan, or when plan/verify-N.md failed.
 
 ## `/bdk:plan-fixes` {#plan-fixes}
 
@@ -293,14 +293,6 @@ Reviews a whole BDK Change top down after its group reviews - every scenario rea
 Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
 One review round of a Change as the bdk:lead agent runs it - group reviews, checks, spec conformance, integration, E2E and the judge, ending in the round report. Not for users: /bdk:auto-review is the command. Use when the bdk:lead agent is started with a prompt naming bdk:review-round.
-
-## `/bdk:scenarios-draft` {#scenarios-draft}
-
-`/bdk:scenarios-draft <change> [--reproduction <file> | <revision request>]`
-
-Started by: you, or Claude when your request matches the description below.
-
-Writes only the acceptance scenarios of a BDK Change into its issue body, without a design loop - for a light design or the reproduction of a bug fix - and hands a Change with an open decision back to the full design. Use when a Change approved for a light design needs its scenarios, when /bdk:design runs a light design, or when /bdk:diagnose-bug writes the scenario of a fix.
 
 ## `/bdk:setup` {#setup}
 

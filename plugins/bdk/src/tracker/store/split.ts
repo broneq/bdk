@@ -16,7 +16,7 @@ const entry = z
     body: z.string().optional(),
     "body-file": z.string().min(1).optional(),
     "blocked-by": z.array(z.string()).default([]),
-    design: z.enum(SUB_DESIGNS).default("light"),
+    design: z.enum(SUB_DESIGNS).default("none"),
   })
   .refine((sub) => (sub.body === undefined) !== (sub["body-file"] === undefined), {
     message: "needs exactly one of body and body-file",

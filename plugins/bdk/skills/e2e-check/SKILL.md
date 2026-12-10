@@ -30,7 +30,7 @@ Read `## Proposal` of `.bdk/runs/<change>/issue.md`: its opening Why and `### In
 - A line that adds or changes something a user does - a command, an option, an output, a request, a page, a control - gives a **process**: one goal a user sets out to reach and sees the result of, named after that goal in kebab-case (`export-notes`, `share-a-list`). Two ways to reach one goal are two paths of one process, not two processes. One line may give several processes.
 - A line that changes nothing a user does (a refactor, a module, a test, a dependency) is **not a user process**: note it with a few words of reason. You never drive it. A line that only promises behaviour stays as it was ("output and exit codes stay the same") is not a process either: the project's tests guard what already worked, and you check what the Change adds or changes.
 
-Then read `## Acceptance scenarios` and `## Key decisions` of the same file only for exact expected values - the text, the exit code, the status, what the page shows. Do not drive the scenarios one by one: the project's own tests prove them. You check what they cannot: that the change works when a user uses it.
+Then read `## Acceptance scenarios` and `## Key decisions` of the same file, when it has them (a Change without a design has only its AC), only for exact expected values - the text, the exit code, the status, what the page shows. Do not drive the scenarios one by one: the project's own tests prove them. You check what they cannot: that the change works when a user uses it.
 
 Per process, plan at most 5 paths; the Change as a whole has no cap:
 

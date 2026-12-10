@@ -138,7 +138,11 @@ describe("check", () => {
     });
     const result = check(d, PARTS, issue);
     expect(checkResult.parse(result)).toEqual(result);
-    expect(result.issue).toEqual({ path: issue, scenarios: ["Count flag", "Void entries"] });
+    expect(result.issue).toEqual({
+      path: issue,
+      scenarios: ["Count flag", "Void entries"],
+      acs: [],
+    });
     expect(result.ok).toBe(false);
     expect(result.problems).toEqual([
       {
@@ -148,6 +152,24 @@ describe("check", () => {
       },
     ]);
     expect(check(d, PARTS).issue).toBeNull();
+  });
+
+  it("checks the AC ids of an issue without scenarios (ADR-0038)", () => {
+    const issue = ".bdk/runs/x/issue.md";
+    const d = deps({
+      ...CONFIGURED,
+      [`${ROOT}/${issue}`]:
+        "## Proposal\n\n### Acceptance\n\n- AC-1 counts\n- ~~AC-2 dropped~~\n- AC-3 prints\n",
+      [`${ROOT}/${PARTS}/01.md`]: part("01", [], ["src/a.ts"]).replace(
+        "## Tasks",
+        "## Acceptance scenarios\n\n- AC-1: counts\n\n## Tasks",
+      ),
+    });
+    const result = check(d, PARTS, issue);
+    expect(result.issue).toEqual({ path: issue, scenarios: [], acs: ["AC-1", "AC-3"] });
+    expect(result.problems).toEqual([
+      { check: "scenario-coverage", parts: [], message: `AC-3 of ${issue} is named by no part` },
+    ]);
   });
 
   it("reports a missing issue file", () => {

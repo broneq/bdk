@@ -45,3 +45,18 @@ Why it works:
 - `Interface:` gives signatures and the wire format, not bodies; the implementer chooses how to build them.
 - Each scenario of the part is named in one `Verified by:` line, and the command is exact.
 - `Wrong password` is present: the handler already answers 401 (`src/auth/login.ts`), so the part only adds its test. Task 2 tests it beside a new scenario, and gives it a `Verified by:` line of its own that ends `; it passes at its first run, the behaviour is present`, with nothing after the ending.
+
+A Change without a design has no scenarios: the same part would own the issue's AC ids instead, each with its text, and name them in its `Verified by:` lines with the exact input and expected result of the test:
+
+```markdown
+## Acceptance scenarios
+
+- AC-1: five failed logins for one account within 15 minutes lock it until the window ends
+
+## Tasks
+
+2. Answer 429 from the login handler while the account is locked
+   - File: src/auth/login.ts, src/auth/login.test.ts
+   - Interface: POST /login returns 429 `{ "error": "too-many-attempts" }`; handler signature unchanged
+   - Verified by: AC-1; a test in src/auth/login.test.ts that posts a wrong password for `ann` five times and expects 429 on the sixth
+```

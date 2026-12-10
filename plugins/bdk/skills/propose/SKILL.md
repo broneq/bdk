@@ -162,21 +162,17 @@ Apply each user answer to `issue.md` with Edit: a changed AC keeps its id, its o
 
 Done when every open question is answered, recorded by the setting, or open as `By: needs-user`.
 
-### The design it needs
+### The next stage
 
-A Change with nothing open needs no design loop: a **light design** writes only its acceptance scenarios, `verify-plan` checks them, and one gate after the plan approves scenarios and plan together (ADR-0032). Propose it when all of these hold, judged from the source, the proposal, the recon and step 4:
+A Change either runs a design or goes straight to the plan (ADR-0038); the user starts the next stage. Recommend `/bdk:plan <name>` when all of these hold, judged from the source, the proposal, the recon and step 4, and `/bdk:design <name>` otherwise:
 
 - the proposal leaves no product or architecture decision open: no two behaviours a user would notice between which the source does not choose (a format, a limit, a default, what a failure shows), no choice of where the logic lives beyond the existing pattern; a change of a screen whose layout or states (loading, empty, error) the source does not settle is such a decision;
 - it changes no data model: no new or changed field, table, file format or migration;
 - it touches no public interface something outside the Change uses (an exported API, a command's flags, an HTTP endpoint, a config key);
+- each AC states a result a test can compare;
 - no scope question of this step stays open as `By: needs-user`.
 
-The number of files does not count: a rename across forty files is simple, a format change in two is not. When one condition fails, propose nothing: the full design runs. Otherwise:
-
-- `policy.questions: stop` and `AskUserQuestion` available: ask it in the round above when there is one, else as its own call: header `Design`, the question `Light design for <name>?` naming the conditions that hold, options `Light design` (recommended; one sentence: scenarios only, verified with the plan, one gate after the plan) and `Full design` (explore, key decisions and a design verifier).
-- `decide-and-record`, or `AskUserQuestion` not available: take the light design, `by: policy.questions decide-and-record`.
-
-On a light design, write `.bdk/runs/<name>/design/light.md` with Write: the frontmatter `design: light` and `by: user` (or the setting), then one paragraph naming why each condition holds. `bdk run status` reads it and stops on any other key. On `Full design`, write nothing.
+The number of files does not count: a rename across forty files is simple, a format change in two is not. Ask nothing and write no file for it: the recommendation goes into the report.
 
 ## 9. Verify and report
 
@@ -187,7 +183,6 @@ Check with Read that `issue.md` starts with `## Proposal` and holds its five sub
 - the source file, and the recon file with its `Settles:` lines when written;
 - every scope-log entry written, with its `By:` line; name each `By: needs-user` entry as waiting for the user, answered by `/bdk:design <name>` in a session that can ask;
 - every decision taken without the user, exactly the bullets of `### Decided without the user`;
-- the design: light (`design/light.md`, with who chose it) or full;
-- the next stage: `/bdk:design <name>`.
+- the next stage: `/bdk:plan <name>` (no design: the plan works from the AC) or `/bdk:design <name>`, with the condition of "The next stage" that decides it.
 
 End your turn there; nothing is committed.

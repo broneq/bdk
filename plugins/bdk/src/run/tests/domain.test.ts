@@ -13,7 +13,6 @@ const finished: ChangeSnapshot = {
   issue: { proposal: true, scenarios: true, decisions: true },
   gate: { file: "design/gate.md", stale: null },
   split: false,
-  light: false,
   planParts: 2,
   designVerify: { name: "verify-2.md", pass: true, stale: null },
   planVerify: { name: "verify-1.md", pass: true, stale: null },
@@ -70,14 +69,55 @@ describe("derive: the resume table", () => {
     ).toMatchObject({ stage: "propose", row: 1, reason: "issue.md has no ## Proposal" });
   });
 
-  it.each([
-    [
-      { proposal: true, scenarios: false, decisions: false },
-      "issue.md has no ## Acceptance scenarios",
-    ],
-    [{ proposal: true, scenarios: true, decisions: false }, "issue.md has no ## Key decisions"],
-  ])("row 2: the design is not in issue.md (%j)", (issue, reason) => {
-    expect(at({ issue, gate: undefined })).toMatchObject({ stage: "design", row: 2, reason });
+  it("row 2: a design with scenarios and no key decisions is not finished", () => {
+    expect(
+      at({ issue: { proposal: true, scenarios: true, decisions: false }, gate: undefined }),
+    ).toMatchObject({ stage: "design", row: 2, reason: "issue.md has no ## Key decisions" });
+  });
+
+  it("row 2: key decisions without scenarios are a design: its parts own the AC", () => {
+    expect(
+      at({
+        issue: { proposal: true, scenarios: false, decisions: true },
+        gate: undefined,
+        designVerify: undefined,
+      }),
+    ).toMatchObject({ stage: "design", row: 2, reason: "no design/verify-N.md" });
+  });
+
+  describe("a Change without a design (ADR-0038)", () => {
+    const bare: Partial<ChangeSnapshot> = {
+      issue: { proposal: true, scenarios: false, decisions: false },
+      gate: undefined,
+      designVerify: undefined,
+    };
+
+    it("goes straight to the plan, without a gate", () => {
+      expect(at({ ...bare, planParts: 0, planVerify: undefined, parts: [] })).toMatchObject({
+        stage: "plan",
+        row: 3,
+        reason: "no plan part in plan/parts/",
+      });
+    });
+
+    it("goes from a passing plan to execute", () => {
+      expect(at({ ...bare, parts: [], waves: [], rounds: [] })).toMatchObject({
+        stage: "auto-review",
+      });
+      const pending: Part = { id: "02", status: "pending", attempts: 0, reason: null };
+      expect(at({ ...bare, parts: [done("01"), pending] })).toMatchObject({ stage: "execute" });
+    });
+
+    it("a stale plan report sends it back to the plan", () => {
+      expect(
+        at({
+          ...bare,
+          planVerify: { name: "verify-1.md", pass: true, stale: "issue.md changed" },
+          parts: [],
+          rounds: [],
+        }),
+      ).toMatchObject({ stage: "plan", reason: "plan/verify-1.md is stale: issue.md changed" });
+    });
   });
 
   it("row 2: no design verify report", () => {

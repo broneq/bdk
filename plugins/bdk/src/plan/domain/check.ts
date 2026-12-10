@@ -73,8 +73,8 @@ export const PROBLEMS: Readonly<Record<Check, ProblemDoc>> = {
   },
   "scenario-coverage": {
     meaning:
-      "Checked only with `--issue`. A scenario of the issue's `## Acceptance scenarios` (a `###` heading) is named by no part, or by more than one; a part's `Scenario:` line names no scenario of the issue; or the issue has no `## Acceptance scenarios` section. Names match exactly, so a scenario the design renamed leaves its old name unknown and its new one uncovered.",
-    fix: "Give each scenario of the issue to exactly one part, the part whose code makes it true, as a `- Scenario: <heading>` line under its `## Acceptance scenarios`, written as the heading is. Correct or remove a line that names no scenario of the issue. When the issue lacks the section, the design stage is not done: run `/bdk:design <change>`.",
+      "Checked only with `--issue`. The parts own the issue's scenarios when it has any, its acceptance criteria otherwise (ADR-0038). A scenario of the issue's `## Acceptance scenarios` (a `###` heading), or without scenarios an AC id under `## Proposal` / `### Acceptance` that is not struck, is named by no part, or by more than one; a part's `Scenario:` or `AC-<n>` line names none of the issue's; a part names an AC id while the issue has scenarios; or the issue has neither. Names match exactly, so a scenario the design renamed leaves its old name unknown and its new one uncovered.",
+    fix: "Give each scenario of the issue to exactly one part, the part whose code makes it true, as a `- Scenario: <heading>` line under its `## Acceptance scenarios`, written as the heading is; without scenarios, give each AC id the same way as a `- AC-<n>: <its text>` line. Correct or remove a line that names nothing of the issue. When the issue has neither, its proposal is not done.",
   },
   "unknown-dependency": {
     meaning:
@@ -89,13 +89,15 @@ export const PROBLEMS: Readonly<Record<Check, ProblemDoc>> = {
 };
 
 /**
- * The scenarios of the Change's issue, for the scenario-coverage check: the `###` headings of its
- * `## Acceptance scenarios`, or `undefined` when the issue has no such section.
+ * What the parts of a Change own, for the scenario-coverage check: the `###` headings of the
+ * issue's `## Acceptance scenarios` (`undefined` without the section), and its AC ids, which the
+ * parts own when it has no scenario.
  */
 export interface IssueScenarios {
   /** The issue file as the user named it, for the messages. */
   readonly path: string;
   readonly names: readonly string[] | undefined;
+  readonly acs: readonly string[];
 }
 
 export interface Problem {
@@ -212,36 +214,51 @@ function presentProblems(part: Part): string[] {
 const list = (ids: readonly string[]): string =>
   ids.length <= 1 ? (ids[0] ?? "") : `${ids.slice(0, -1).join(", ")} and ${String(ids.at(-1))}`;
 
-/** The scenario-coverage problems of a plan against the scenarios of its issue. */
-function coverageProblems(
-  parts: readonly Part[],
-  issue: IssueScenarios,
-): { parts: string[]; message: string }[] {
-  if (issue.names === undefined) {
-    return [{ parts: [], message: `${issue.path} has no ## Acceptance scenarios section` }];
-  }
-  const known = new Set(issue.names);
+interface Found {
+  parts: string[];
+  message: string;
+}
+
+/** How the coverage messages name an owned thing: as a part's line, and as the issue's. */
+interface Naming {
+  readonly unknown: (name: string, path: string) => string;
+  readonly label: (name: string) => string;
+}
+
+const SCENARIO: Naming = {
+  unknown: (name, path) => `Scenario: ${name} names no scenario of ${path}`,
+  label: (name) => `scenario "${name}"`,
+};
+
+const AC: Naming = {
+  unknown: (id, path) => `${id} names no acceptance criterion of ${path}`,
+  label: (id) => id,
+};
+
+/** Each name of `wanted` owned by exactly one part, and no part owning a name outside it. */
+function ownership(
+  owned: readonly { id: string; names: readonly string[] }[],
+  wanted: readonly string[],
+  naming: Naming,
+  path: string,
+): Found[] {
+  const known = new Set(wanted);
   const owners = new Map<string, string[]>();
-  const found: { parts: string[]; message: string }[] = [];
-  for (const part of parts) {
-    for (const name of new Set(part.scenarios.map((scenario) => scenario.name))) {
+  const found: Found[] = [];
+  for (const part of owned) {
+    for (const name of new Set(part.names)) {
       if (known.has(name)) owners.set(name, [...(owners.get(name) ?? []), part.id]);
-      else {
-        found.push({
-          parts: [part.id],
-          message: `Scenario: ${name} names no scenario of ${issue.path}`,
-        });
-      }
+      else found.push({ parts: [part.id], message: naming.unknown(name, path) });
     }
   }
-  for (const name of new Set(issue.names)) {
+  for (const name of known) {
     const ids = owners.get(name) ?? [];
     if (ids.length === 0) {
-      found.push({ parts: [], message: `scenario "${name}" of ${issue.path} is named by no part` });
+      found.push({ parts: [], message: `${naming.label(name)} of ${path} is named by no part` });
     } else if (ids.length > 1) {
       found.push({
         parts: ids,
-        message: `scenario "${name}" is named by parts ${list(ids)}; it belongs to exactly one part`,
+        message: `${naming.label(name)} is named by parts ${list(ids)}; it belongs to exactly one part`,
       });
     }
   }
@@ -249,8 +266,36 @@ function coverageProblems(
 }
 
 /**
+ * The scenario-coverage problems of a plan against its issue: the parts own its scenarios, or,
+ * when it has none, its acceptance criteria (ADR-0038).
+ */
+function coverageProblems(parts: readonly Part[], issue: IssueScenarios): Found[] {
+  const scenarios = issue.names ?? [];
+  if (scenarios.length > 0) {
+    const stray = parts
+      .filter((part) => part.acs.length > 0)
+      .map((part) => ({
+        parts: [part.id],
+        message: `names ${part.acs.join(", ")}, but ${issue.path} has scenarios: a part owns scenarios, not AC ids`,
+      }));
+    const owned = parts.map((part) => ({ id: part.id, names: part.scenarios.map((s) => s.name) }));
+    return [...stray, ...ownership(owned, scenarios, SCENARIO, issue.path)];
+  }
+  if (issue.names === undefined && issue.acs.length === 0) {
+    return [
+      {
+        parts: [],
+        message: `${issue.path} has no ## Acceptance scenarios and no AC-<n> under ## Proposal / ### Acceptance`,
+      },
+    ];
+  }
+  const owned = parts.map((part) => ({ id: part.id, names: part.acs }));
+  return ownership(owned, issue.acs, AC, issue.path);
+}
+
+/**
  * Checks the parts of one plan (any order) and the stray `.md` file names next to them; with
- * `issue`, also that the parts name each scenario of the issue exactly once.
+ * `issue`, also that the parts name each scenario of the issue, or each AC without one, exactly once.
  */
 export function checkPlan(
   given: readonly Part[],

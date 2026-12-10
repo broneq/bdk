@@ -14,7 +14,11 @@ export function renderCheck(result: CheckResult): string {
   ];
 
   if (issue !== null) {
-    lines.push(`issue: ${issue.path}, ${plural(issue.scenarios.length, "scenario")}`);
+    const owned =
+      issue.scenarios.length > 0
+        ? plural(issue.scenarios.length, "scenario")
+        : `no scenario, ${String(issue.acs.length)} acceptance ${issue.acs.length === 1 ? "criterion" : "criteria"}`;
+    lines.push(`issue: ${issue.path}, ${owned}`);
   }
 
   if (waves.length === 0) lines.push("waves: none");

@@ -55,7 +55,7 @@ flowchart TB
 ```
  The verifier is one agent continued with `SendMessage` across passes, so it keeps the context of what it checked. A revision, from `/bdk:design <change> <request>` or `Request changes` at the gate, runs the designer alone; the verifier runs once you ask for the gate.
 
-A **light design** takes none of this: `/bdk:design` calls `/bdk:scenarios-draft` in the main conversation, which writes the scenarios and `None.` as the key decisions, or hands back `Needs full design: <why>`, and the Change turns full. The gate of a light design comes after the plan and approves the scenarios and the plan together; there is no split and no ADR.
+A Change without a design takes none of this: it goes from propose straight to `/bdk:plan`, whose parts own its acceptance criteria ([ADR-0038](../../adr/0038-design-or-straight-to-the-plan.md)).
 
 ```mermaid
 flowchart TB

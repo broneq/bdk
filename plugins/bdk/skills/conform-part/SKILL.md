@@ -47,7 +47,7 @@ Done when you have every changed line of the part.
 1. The part whole: `files`, goal, acceptance scenarios, and each task's `File`, `Interface` and `Verified by` lines.
 2. The rules: `bdk rules for --stage execute --files <path> --files <path> ...` with every changed path of the part.
 3. The project instructions: `CLAUDE.md` and `AGENTS.md` in the project root and in each directory on the way to a changed path, and each `.claude/rules/*.md` whose `paths` match one.
-4. The acceptance scenarios the tasks are verified by, under `## Acceptance scenarios` in `.bdk/runs/<change>/issue.md`.
+4. The acceptance scenarios the tasks are verified by, under `## Acceptance scenarios` in `.bdk/runs/<change>/issue.md`, or the AC ids the part owns, under `### Acceptance` of its `## Proposal` (a Change without a design, ADR-0038).
 5. The ADRs that bind the diff: `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <path> --files <path> ...` with every changed path; read the records it prints.
 
 Judge from the code. What the implementer report says it did is a claim, not evidence.

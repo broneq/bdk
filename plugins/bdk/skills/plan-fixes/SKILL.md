@@ -28,7 +28,7 @@ Done when you hold the findings to fix, each with its level, place, summary, evi
 
 ## 2. Read what each fix must restore
 
-Read the Change: `.bdk/runs/<change>/issue.md`, its `## Proposal`, `## Acceptance scenarios` (list each scenario as `Scenario: <name>`, the text of its `###` heading) and `## Key decisions`.
+Read the Change: `.bdk/runs/<change>/issue.md`, its `## Proposal`, `## Acceptance scenarios` (list each scenario as `Scenario: <name>`, the text of its `###` heading) and `## Key decisions`. A Change without a design has neither section (ADR-0038): its fix parts own AC ids as its plan parts do (`- AC-2: <text>` under `## Acceptance scenarios`), each AC a finding breaks.
 
 For each finding, read the code at its `file` and `line` and trace its evidence: find the cause, the lines a fix changes, and the test file that covers that code (Grep for the function's name in the tests). A finding from `check` names a red check: read its output file under `.bdk/runs/<change>/checks/` to find the failing test and the code behind it. A finding without a file (an E2E start failure, a crash outside every scenario) needs its cause found from the evidence.
 

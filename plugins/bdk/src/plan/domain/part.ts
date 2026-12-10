@@ -1,7 +1,7 @@
 // One plan part as `bdk plan check` reads it (`docs/bdk/concepts/stages.md`): the
 // frontmatter `/bdk:plan-draft` writes checked key by key, the measures the part limits apply to,
-// and the scenarios and `Verified by:` lines the present-scenario check reads. Faults are values,
-// so one call reports every fault of a plan.
+// the scenarios or AC ids it owns and the `Verified by:` lines the present-scenario check reads.
+// Faults are values, so one call reports every fault of a plan.
 
 import { readFrontmatter } from "../../shared/frontmatter/index.ts";
 
@@ -16,6 +16,8 @@ export interface Part {
   readonly bytes: number;
   /** The scenarios under `## Acceptance scenarios`, in their order. */
   readonly scenarios: readonly Scenario[];
+  /** The AC ids the items under `## Acceptance scenarios` start with (`- AC-2`), in their order. */
+  readonly acs: readonly string[];
   /** The text after `Verified by:` of every such line under `## Tasks`, in their order. */
   readonly verifiedBy: readonly string[];
   /** What breaks the frontmatter rules, one sentence per key. */
@@ -106,6 +108,14 @@ export function readScenarios(text: string): Scenario[] {
   return scenarios;
 }
 
+/** The AC ids the list items under `## Acceptance scenarios` start with: `- AC-2: <text>`. */
+export function readAcs(text: string): string[] {
+  return (sectionLines(text, "Acceptance scenarios") ?? []).flatMap((line) => {
+    const id = /^\s*[-*+]\s+(AC-[1-9]\d*)\b/.exec(line)?.[1];
+    return id === undefined ? [] : [id];
+  });
+}
+
 /** The text after `Verified by:` of every list item under `## Tasks` that starts with it. */
 export function readVerifiedBy(text: string): string[] {
   return (sectionLines(text, "Tasks") ?? []).flatMap((line) => {
@@ -123,6 +133,24 @@ export function readIssueScenarios(text: string): string[] | undefined {
   return sectionLines(text, "Acceptance scenarios")?.flatMap((line) => {
     const name = /^###\s+(.*?)\s*#*\s*$/.exec(line)?.[1];
     return name === undefined || name === "" ? [] : [name];
+  });
+}
+
+/**
+ * The acceptance criteria of a Change's issue body: the AC ids of the bullets under
+ * `## Proposal` / `### Acceptance`, in their order, without a struck one (`~~AC-3`, dropped).
+ */
+export function readIssueAcs(text: string): string[] {
+  let inAcceptance = false;
+  return (sectionLines(text, "Proposal") ?? []).flatMap((line) => {
+    const heading = /^###\s+(.*?)\s*#*\s*$/.exec(line)?.[1];
+    if (heading !== undefined) {
+      inAcceptance = heading === "Acceptance";
+      return [];
+    }
+    if (/^#{4,}\s/.test(line)) return [];
+    const id = inAcceptance ? /^[-*]\s+(AC-[1-9]\d*)\b/.exec(line)?.[1] : undefined;
+    return id === undefined ? [] : [id];
   });
 }
 
@@ -149,6 +177,7 @@ export function readPart(id: string, text: string): Part {
     tasks: countTasks(text),
     bytes: new TextEncoder().encode(text).length,
     scenarios: readScenarios(text),
+    acs: readAcs(text),
     verifiedBy: readVerifiedBy(text),
   };
   const found = frontmatter(text);

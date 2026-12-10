@@ -43,7 +43,7 @@ Done when you know the Change, the base, the round if any, whether an earlier cl
 
 1. `R/issue.md`, the spec:
    - `## Proposal`: the intent, used to say which side of a disagreement it supports; its `### Acceptance` (every AC that no `By: user` entry of `R/scope-log.md` dropped is a promise the product keeps, as a scenario is), `### What changes` (a **BREAKING** bullet removes or alters behaviour) and `### Out of scope`.
-   - `## Acceptance scenarios`: each `### <name>` with its WHEN and THEN lines. `None.` means no behaviour to test: the ACs are then met through the `### Acceptance` list that ends `## Key decisions`.
+   - `## Acceptance scenarios`: each `### <name>` with its WHEN and THEN lines. `None.` means no behaviour to test: the ACs are then met through the `### Acceptance` list that ends `## Key decisions`. A Change without a design has neither section (ADR-0038): each AC is then followed as a scenario, its input and expected result from the AC and the `Verified by:` line of the part that owns it.
    - `## Key decisions`: each `### D<n>` and what it binds in the code.
    - When `R/design/gate.md` names `parent: <parent>`, this is a sub-issue: also read `## Key decisions` of `.bdk/runs/<parent>/issue.md`, which bind it too.
    Also `R/scope-log.md` and `R/source/issue.md` when present.

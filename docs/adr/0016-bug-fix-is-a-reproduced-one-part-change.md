@@ -14,6 +14,8 @@ measured-by:
 
 > **Amended by [ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md).** OpenSpec left the product. The fix Change is an issue (created on the tracker when the report is not one): the reproduction is the scenario under `## Acceptance scenarios` of its `issue.md`, and the root cause and the fix are `D1` and `D2` under `## Key decisions`, in place of a spec delta and `design.md`. The scenario stays in the closed issue and the reproduction test in the suite; there are no living specs. Read "spec delta" and "living specs" below in these terms.
 
+> **Amended by [ADR-0038](0038-design-or-straight-to-the-plan.md).** The reproduction is `AC-1` under `### Acceptance` of the fix Change's `## Proposal`, with its exact input and expected result, not a scenario: the issue has no `## Acceptance scenarios`, and its one plan part owns `AC-1`.
+
 ## Context and Problem Statement
 
 v2's `/bdk:debug` investigated a bug, wrote a failing test and fixed the code directly: a code-only fix, with no spec of the expected behaviour and no product-level review. A full propose, design and plan per bug would give both, but at the cost of a feature for a one-line fix. Many bug reports also describe behaviour that is in fact correct, or mix the bug with neighbouring defects. How does a reported bug become a fix?
