@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ledger-explored.sh with add-csv-export opened by intake from a loose intent: source/issue.md holds
 # only the intent, issue.md its Proposal with Acceptance None. and no issue yet (no issue.json; the
-# design gate creates it). The design must grill the acceptance criteria first (ADR-0040).
+# publication of the design creates it). The design must grill the acceptance criteria first (ADR-0040).
 set -euo pipefail
 bash "$(dirname "$0")/../fixtures/ledger-explored.sh"
 

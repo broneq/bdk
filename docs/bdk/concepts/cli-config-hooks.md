@@ -29,22 +29,22 @@ Which skill calls which command. Every skill that reads the configuration also r
 |---|---|
 | `bdk config show` | every skill but `/bdk:commit` and `/bdk:cli` |
 | `bdk config check`, `bdk config set` | `/bdk:setup` |
-| `bdk run status` | `/bdk:design`, `/bdk:plan` (the stale files of the Change), `bdk:analyst` (`/bdk:diagnose-run`); you, to see where a Change stands |
+| `bdk run status` | `/bdk:design`, `/bdk:plan` (the stale files and publication records of the Change), `bdk:analyst` (`/bdk:diagnose-run`); you, to see where a Change stands |
 | `bdk plan check` | `/bdk:plan`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:plan-fixes`, `/bdk:diagnose-bug`, `/bdk:execute-waves`, `/bdk:repair-wave` |
 | `bdk rules for` | `/bdk:design-architecture`, `/bdk:verify-design` (stage `design`); `/bdk:plan-draft`, `/bdk:verify-plan` (stage `plan`); `/bdk:implement-part`, `/bdk:conform-part` (stage `execute`); `/bdk:review-group`, `/bdk:comment-audit`, `/bdk:judge` (stage `review`) |
 | `bdk check prepare`, `bdk check record` | `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:execute-waves` (the wave check), `/bdk:review-round`; between the two, the agent runs each printed command line itself |
 | `bdk adr index` | `/bdk:adr`, after it writes or supersedes a record |
 | `bdk adr check` | `bdk check prepare`, as the built-in lint item `bdk-adr` when `docs.adr.dir` exists; `/bdk:spec-conformance` at close |
-| `bdk adr accept` | `/bdk:design`, when you approve a design that proposes ADRs |
-| `bdk adr reject` | `/bdk:design-architecture`, when you drop a proposed ADR at the gate |
+| `bdk adr accept` | `/bdk:design`, when it publishes a design that proposes ADRs |
+| `bdk adr reject` | `/bdk:design-architecture`, when a revision request drops the decision of a proposed ADR |
 | `bdk adr status` | `/bdk:close`, after the pull request opens |
 | `bdk adr for` | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:review-group` |
 | `bdk arch check` | every check run: `bdk check prepare` adds it as the lint item `bdk-arch` when the architecture doc exists ([Architecture docs](./architecture-docs.md#the-check)); `/bdk:spec-conformance` at close |
 | `bdk arch render` | `/bdk:implement-part`, as the task `/bdk:plan-draft` gives the part that changes the module map; run it yourself after editing the map |
-| `bdk tracker fetch` | `/bdk:intake` (the source issue, and on the first fetch its word-for-word copy `source/issue.md`), `/bdk:diagnose-bug` (the bug's issue), `/bdk:design` (each sub-issue after a split), `/bdk:pr-review-round` (the pull request's linked issue) |
-| `bdk tracker create` | `/bdk:design` (at the gate, for a Change opened from an intent), `/bdk:diagnose-bug` (a bug reported without an issue) |
-| `bdk tracker sync` | `/bdk:design` (at the gate), `/bdk:debug` (at the fix gate), `/bdk:close` (the summary, closing the issue) |
-| `bdk tracker split` | `/bdk:design`, when you approve a split at the gate |
+| `bdk tracker fetch` | `/bdk:intake` (the source issue, on the first fetch its word-for-word copy `source/issue.md`, and the run rebuilt from the `BDK design` and `BDK plan` comments), `/bdk:design`, `/bdk:plan` (after `env/comment-changed`), `/bdk:diagnose-bug` (the bug's issue), `/bdk:design` (each sub-issue after a split), `/bdk:pr-review-round` (the pull request's linked issue) |
+| `bdk tracker create` | `/bdk:design` (when it publishes a Change opened from an intent), `/bdk:diagnose-bug` (a bug reported without an issue) |
+| `bdk tracker sync` | `/bdk:design` (`--publish design`), `/bdk:plan` and `/bdk:debug` (`--publish plan`), `/bdk:close` (the summary, closing the issue) |
+| `bdk tracker split` | `/bdk:design`, when it publishes a design with a split |
 | `bdk tracker states` | `/bdk:intake` (the issue's title, for the Change's name) |
 | `bdk git groups` | `/bdk:review-round`, `/bdk:pr-review-round`; `/bdk:review-group` and `/bdk:review-integration` for a manual round |
 | `bdk git comments` | `/bdk:comment-audit` |
@@ -117,11 +117,11 @@ flowchart TB
   end
   subgraph R2[" "]
     direction LR
-    S2["/bdk:design"] --- C2["policy.questions<br/>tracker.kind, tracker.instructions<br/>policy.budgets.verifier<br/>policy.gates.design<br/>policy.design.ux<br/>languages, rules<br/>models.explorer<br/>models.ui-designer<br/>models.designer<br/>models.verifier"]
+    S2["/bdk:design"] --- C2["policy.questions<br/>tracker.kind, tracker.instructions<br/>policy.budgets.verifier<br/>policy.design.ux<br/>languages, rules<br/>models.explorer<br/>models.ui-designer<br/>models.designer<br/>models.verifier"]
   end
   subgraph R3[" "]
     direction LR
-    S3["/bdk:plan"] --- C3["policy.budgets.verifier<br/>plan.part.max-tasks<br/>plan.part.max-files<br/>plan.part.max-bytes<br/>tools.test<br/>languages, rules<br/>models.planner<br/>models.verifier"]
+    S3["/bdk:plan"] --- C3["policy.budgets.verifier<br/>tracker.instructions<br/>plan.part.max-tasks<br/>plan.part.max-files<br/>plan.part.max-bytes<br/>tools.test<br/>languages, rules<br/>models.planner<br/>models.verifier"]
   end
   subgraph R4[" "]
     direction LR
@@ -153,7 +153,6 @@ The same as a list, key by key; types, defaults and allowed values are in the [s
 | `tools.test`, `tools.lint`, `tools.build` | `bdk check prepare` (in `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:execute-waves`, `/bdk:review-round`, each at its check point); `/bdk:setup` writes them |
 | `tools.e2e` | `/bdk:e2e-check`, `/bdk:diagnose-bug`; `/bdk:setup` writes it |
 | `languages`, `rules` | `bdk rules for` (in the design, plan, execute and review blocks above) |
-| `policy.gates.design` | `/bdk:design` (design gate), `/bdk:debug` (fix gate) |
 | `policy.gates.review` | `/bdk:triage` |
 | `policy.design.ux` | `/bdk:design` (whether `/bdk:explore-ui` and `/bdk:design-ui` run), `/bdk:explore-ui` |
 | `policy.questions` | `/bdk:design` (an AC changed outside BDK), `/bdk:design-ui`, `/bdk:design-architecture`, `/bdk:execute` (retry), `/bdk:pr-review` (post); `/bdk:intake` and `/bdk:plan` ask nothing |
@@ -165,7 +164,7 @@ The same as a list, key by key; types, defaults and allowed values are in the [s
 | `execution.lead` | `/bdk:execute`, `/bdk:auto-review`, `/bdk:pr-review` |
 | `execution.max-parallel` | `/bdk:review-round`, `/bdk:pr-review`, `/bdk:pr-review-round` |
 | `models.<role>.model`, `models.<role>.effort` for the roles `lead`, `intake`, `explorer`, `ui-designer`, `designer`, `planner`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `analyst` | the `Agent` call that starts that role (`model` and `effort`) |
-| `tracker.kind`, `tracker.address`, `tracker.instructions` | `bdk tracker` (in `/bdk:intake`, `/bdk:design`, `/bdk:close`, `/bdk:pr-review-round`); a stage follows `tracker.instructions` when `tracker.kind` is not `github`; `/bdk:setup` writes them |
+| `tracker.kind`, `tracker.address`, `tracker.instructions` | `bdk tracker` (in `/bdk:intake`, `/bdk:design`, `/bdk:plan`, `/bdk:debug`, `/bdk:close`, `/bdk:pr-review-round`); a stage follows `tracker.instructions` when `tracker.kind` is not `github`; `/bdk:setup` writes them |
 | `docs.adr.dir`, `docs.adr.index`, `docs.adr.layout` | `bdk adr` (every verb), `bdk check prepare` (the item `bdk-adr`); the skills that read or write ADRs (`/bdk:adr`, `/bdk:explore`, the design blocks, `/bdk:spec-conformance`); `/bdk:setup` writes them |
 | `docs.architecture` | `bdk arch`, `bdk check prepare` (the item `bdk-arch`); the design and plan blocks, `/bdk:implement-part`, `/bdk:spec-conformance`; `/bdk:setup` writes it |
 | `docs.glossary` | `/bdk:glossary`, the design and plan blocks, `/bdk:implement-part`, `/bdk:spec-conformance`; `/bdk:setup` writes it |

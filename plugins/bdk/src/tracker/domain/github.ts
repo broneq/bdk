@@ -29,6 +29,8 @@ export interface Parent extends Linked {
 }
 
 export interface Comment {
+  /** The comment's node id, which an edit names; null in a local copy written before it was kept. */
+  readonly id: string | null;
   readonly author: string | null;
   readonly createdAt: string;
   readonly url: string;
@@ -54,6 +56,24 @@ const linkedNode = z.object({
   url: z.string(),
   repository,
 });
+const commentNode = z.object({
+  id: z.string(),
+  author: z.object({ login: z.string() }).nullable(),
+  createdAt: z.string(),
+  url: z.string(),
+  body: z.string(),
+});
+
+function comment(node: z.infer<typeof commentNode>): Comment {
+  return {
+    id: node.id,
+    author: node.author?.login ?? null,
+    createdAt: node.createdAt,
+    url: node.url,
+    body: node.body,
+  };
+}
+
 const issueNode = linkedNode.extend({
   body: z.string(),
   repository: repository.extend({ id: z.string() }),
@@ -74,25 +94,17 @@ const issueNode = linkedNode.extend({
     ),
   }),
   blockedBy: z.object({ nodes: z.array(linkedNode) }),
-  comments: z.object({
-    nodes: z.array(
-      z.object({
-        author: z.object({ login: z.string() }).nullable(),
-        createdAt: z.string(),
-        url: z.string(),
-        body: z.string(),
-      }),
-    ),
-  }),
+  comments: z.object({ nodes: z.array(commentNode) }),
 });
 
 const LINKED = "id number title state url repository { nameWithOwner }";
+const COMMENT = "id author { login } createdAt url body";
 
 const ISSUE_FIELDS = `id number title state url repository { id nameWithOwner } body
   parent { ${LINKED} subIssues(first: 100) { nodes { number state repository { nameWithOwner } } } }
   subIssues(first: 100) { nodes { ${LINKED} blockedBy(first: 50) { nodes { number repository { nameWithOwner } } } } }
   blockedBy(first: 50) { nodes { ${LINKED} } }
-  comments(last: 100) { nodes { author { login } createdAt url body } }`;
+  comments(last: 100) { nodes { ${COMMENT} } }`;
 
 /** The one query that reads an issue with its parent, sub-issues, blockers and comments. */
 export const ISSUE_QUERY = `query BdkTrackerIssue($owner: String!, $name: String!, $number: Int!) {
@@ -153,12 +165,7 @@ export function parseIssue(
       blockedBy: sub.blockedBy.nodes.map(refOf),
     })),
     blockedBy: node.blockedBy.nodes.map(linked),
-    comments: node.comments.nodes.map((comment) => ({
-      author: comment.author?.login ?? null,
-      createdAt: comment.createdAt,
-      url: comment.url,
-      body: comment.body,
-    })),
+    comments: node.comments.nodes.map(comment),
   };
   return { issue, repositoryId: node.repository.id };
 }
@@ -211,7 +218,8 @@ export function parseStates(
 export const OPERATIONS = {
   createIssue: { input: "CreateIssueInput", select: "issue { id number title state url }" },
   updateIssue: { input: "UpdateIssueInput", select: "issue { id }" },
-  addComment: { input: "AddCommentInput", select: "commentEdge { node { url } }" },
+  addComment: { input: "AddCommentInput", select: `commentEdge { node { ${COMMENT} } }` },
+  updateIssueComment: { input: "UpdateIssueCommentInput", select: `issueComment { ${COMMENT} }` },
   closeIssue: { input: "CloseIssueInput", select: "issue { id state }" },
   reopenIssue: { input: "ReopenIssueInput", select: "issue { id state }" },
   addBlockedBy: { input: "AddBlockedByInput", select: "issue { id }" },
@@ -263,9 +271,19 @@ export function createdIssue(
   return { ...field.issue, state: lower(field.issue.state) };
 }
 
-/** The URL of the comment an `addComment` field of a batch answer added. */
-export function addedComment(data: unknown, alias: string): string {
-  return z
-    .object({ commentEdge: z.object({ node: z.object({ url: z.string() }) }) })
-    .parse((data as Record<string, unknown>)[alias]).commentEdge.node.url;
+/** The comment an `addComment` field of a batch answer added. */
+export function addedComment(data: unknown, alias: string): Comment {
+  return comment(
+    z
+      .object({ commentEdge: z.object({ node: commentNode }) })
+      .parse((data as Record<string, unknown>)[alias]).commentEdge.node,
+  );
+}
+
+/** The comment an `updateIssueComment` field of a batch answer edited. */
+export function updatedComment(data: unknown, alias: string): Comment {
+  return comment(
+    z.object({ issueComment: commentNode }).parse((data as Record<string, unknown>)[alias])
+      .issueComment,
+  );
 }

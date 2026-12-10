@@ -104,7 +104,7 @@ git init --quiet --initial-branch=main
 git add .
 git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: tally total"
 
-# The spec of the Change: issue 3 as the design gate left it, and its local copy (ignored by git).
+# The spec of the Change: issue 3 as the published design left it, and its local copy (ignored by git).
 mkdir -p .bdk/runs/add-total/design .git/bdk-eval/issues
 cat > .bdk/runs/add-total/issue.md <<'MD'
 ## Proposal
@@ -155,7 +155,7 @@ Users want to see the sum of what they added to the ledger.
 
 - None.
 MD
-printf -- '---\ngate: approved\nby: user\n---\n' > .bdk/runs/add-total/design/gate.md
+printf -- '---\ncomment: "https://github.com/acme/tally/issues/3#issuecomment-31"\n---\n' > .bdk/runs/add-total/design/published.md
 node -e '
 const fs = require("node:fs");
 const body = fs.readFileSync(".bdk/runs/add-total/issue.md", "utf8");

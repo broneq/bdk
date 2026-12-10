@@ -21,7 +21,7 @@ export interface AcChange {
   readonly before: string | null;
   /** The bullet in `issue.md` now; null for an AC it no longer holds. */
   readonly after: string | null;
-  /** A scope-log entry after the last gate names the AC. */
+  /** A scope-log entry after the last published design names the AC. */
   readonly logged: boolean;
 }
 
@@ -177,8 +177,8 @@ export function loggedAcs(scopeLog: string, after: number): Set<string> {
 }
 
 /**
- * The ACs of `now` that differ from `base`, the last body synced to the tracker; none when `base`
- * holds no AC (the issue before its proposal was approved).
+ * The ACs of `now` that differ from `base`, the spec last published as the design; none when `base`
+ * holds no AC.
  */
 export function changedAcs(base: string, now: string, logged: ReadonlySet<string>): AcChange[] {
   const before = new Map(acceptance(base).map((ac) => [ac.id, ac.text]));
@@ -192,4 +192,12 @@ export function changedAcs(base: string, now: string, logged: ReadonlySet<string
     const is = after.get(id) ?? null;
     return was === is ? [] : [{ id, before: was, after: is, logged: logged.has(id) }];
   });
+}
+
+/** The last entry of a scope log as `SL-<n>`, or `none` without one. */
+export function lastScopeLog(scopeLog: string): string {
+  const numbers = [...scopeLog.matchAll(/^##\s+SL-([1-9]\d*)\b/gm)].map((match) =>
+    Number(match[1]),
+  );
+  return numbers.length === 0 ? "none" : `SL-${String(Math.max(...numbers))}`;
 }

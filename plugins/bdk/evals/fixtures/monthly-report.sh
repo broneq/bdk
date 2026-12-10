@@ -70,7 +70,7 @@ commit "feat: ledger cli"
 git checkout --quiet -b monthly-report
 
 # The Change lives in the git-ignored run directory: issue 12 as `bdk tracker` keeps its local
-# copy after the design gate, and the plan parts. Nothing of it is committed.
+# copy after the design was published, and the plan parts. Nothing of it is committed.
 RUN=.bdk/runs/monthly-report
 mkdir -p "$RUN/design" "$RUN/plan/parts"
 cat > "$RUN/issue.md" <<'MD'
@@ -113,7 +113,7 @@ Users want to see how much they spent each month without a spreadsheet.
 ### D1: Amounts in integer cents
 Entries carry `amount` in integer cents, so sums are exact. Only the report turns cents back into currency units with two decimals. A ledger file holds one entry per line, `date,description,amount`, where `date` is `YYYY-MM-DD` and `amount` is a decimal number with zero, one or two decimal digits and an optional minus sign; an empty file holds no entries.
 MD
-printf -- '---\ngate: approved\nby: user\n---\n' > "$RUN/design/gate.md"
+printf -- '---\ncomment: "https://github.com/bdk-eval/repo/issues/12#issuecomment-121"\n---\n' > "$RUN/design/published.md"
 
 cat > "$RUN/plan/parts/01.md" <<'MD'
 ---

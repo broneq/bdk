@@ -23,6 +23,8 @@ measured-by:
 
 # ADR-0040: One intake, two entry points: the plan from a described issue, the design from a vague one
 
+> **Amended by [ADR-0041](0041-design-and-plan-as-tracker-comments.md).** There is no design gate: the issue of an intent is created when the design is published, and intake's fetch rebuilds a Change from its `BDK design` and `BDK plan` comments first.
+
 > Amends [ADR-0028](0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md), [ADR-0033](0033-design-asks-by-grilling.md) and [ADR-0038](0038-design-or-straight-to-the-plan.md). Decision 2 of #542.
 
 ## Context and Problem Statement

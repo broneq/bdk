@@ -43,8 +43,8 @@ export const SLICES: Readonly<
     why: "bdk rules for reads languages and the rules entries with their layers through loadConfig, a config use case",
   },
   tracker: {
-    imports: ["config"],
-    why: "bdk tracker reads tracker.kind and tracker.address through loadConfig, a config use case",
+    imports: ["config", "run"],
+    why: "bdk tracker reads tracker.kind and tracker.address through loadConfig, a config use case; publishing and rebuilding a stage write its publication record through recordPublished, with the input hashes of inputOf and hashOf, run use cases (ADR-0041)",
   },
   run: {
     imports: ["findings"],
@@ -62,7 +62,7 @@ export const SHARED: Readonly<
   },
   frontmatter: {
     admitted: "three-slices",
-    why: "the --- YAML frontmatter of ADRs (adr), plan parts (plan), rule files (rules), gate files and verifier reports (run)",
+    why: "the --- YAML frontmatter of ADRs (adr), plan parts (plan), rule files (rules), publication records and verifier reports (run)",
   },
   fs: { admitted: "os-boundary", why: "file system" },
   gh: {

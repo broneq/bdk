@@ -1,5 +1,5 @@
 // The files `bdk run status` reads (`docs/bdk/concepts/run-state.md`): the schemas of
-// `state.json` and the frontmatter of the gate files and verifier reports, and the snapshot of a
+// `state.json` and the frontmatter of the publication records and verifier reports, and the snapshot of a
 // Change's run directory. Read only.
 
 import { join } from "node:path";
@@ -11,8 +11,9 @@ import type { Entry, Files } from "../../shared/fs/index.ts";
 import { staleBy } from "../domain/inputs.ts";
 import type { Input, InputKind } from "../domain/inputs.ts";
 import { hasAcceptance, mergeParts, PART_STATUSES, sections } from "../domain/status.ts";
-import type { ChangeSnapshot, Gate, Part, Report, Round, Wave } from "../domain/status.ts";
+import type { ChangeSnapshot, Part, Published, Report, Round, Wave } from "../domain/status.ts";
 import { currentInput, inputSchema, RUNS_DIR } from "./inputs.ts";
+import { PUBLISHED, publishedFile } from "./published.ts";
 
 export { RUNS_DIR };
 
@@ -45,17 +46,6 @@ const stateFile = z.object({
 const reportFile = z.strictObject({
   verdict: z.enum(["pass", "fail"]),
   closed: z.array(z.string().regex(/^[MS][1-9]\d*$/, "an ID is M<n> or S<n>")).optional(),
-  input: inputSchema.optional(),
-});
-
-/** The frontmatter of a gate file: `design/gate.md`, `debug/gate.md`. It is written on approval only. */
-const gateFile = z.strictObject({
-  gate: z.literal("approved"),
-  by: z.string().min(1),
-  report: z.string().min(1).optional(),
-  scope_log: z.string().min(1).optional(),
-  parent: changeName.optional(),
-  diagnosis: z.string().min(1).optional(),
   input: inputSchema.optional(),
 });
 
@@ -131,17 +121,19 @@ function staleness(
   return input === undefined ? null : staleBy(input, currentInput(files, cwd, change, kind));
 }
 
-/** The approving gate file of a Change, run-directory-relative; a gate file always approves. */
-function gate(files: Files, cwd: string, change: string): Gate | undefined {
-  const gates = ["design", "debug"].flatMap((stage): Gate[] => {
-    const file = join(stage, "gate.md");
-    const name = join(RUNS_DIR, change, file);
-    const text = files.readText(join(cwd, name));
-    if (text === undefined) return [];
-    const { input } = parseFrontmatter(gateFile, name, text);
-    return [{ file, stale: staleness(files, cwd, change, "design", input) }];
-  });
-  return gates[0];
+/** The publication record of a stage, run-directory-relative; undefined when it is missing. */
+function published(
+  files: Files,
+  cwd: string,
+  change: string,
+  kind: InputKind,
+): Published | undefined {
+  const file = PUBLISHED[kind];
+  const name = join(RUNS_DIR, change, file);
+  const text = files.readText(join(cwd, name));
+  if (text === undefined) return undefined;
+  const { input } = parseFrontmatter(publishedFile, name, text);
+  return { file, stale: staleness(files, cwd, change, kind, input) };
 }
 
 function lastReport(
@@ -219,8 +211,8 @@ function changeFiles(files: Files, cwd: string, change: string): ChangeFiles {
             scenarios: heads.has("acceptance scenarios"),
             decisions: heads.has("key decisions"),
           },
-    // A bug fix Change is approved at the fix gate of /bdk:debug instead of the design gate.
-    gate: gate(files, cwd, change),
+    designPublished: published(files, cwd, change, "design"),
+    planPublished: published(files, cwd, change, "plan"),
     split: has(design, "split.json"),
     planParts: planIds.length,
     designVerify: lastReport(files, cwd, change, "design"),

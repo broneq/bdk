@@ -1,13 +1,12 @@
 // The input files of a Change's run directory as they are now, hashed (ADR-0031), and the schema
-// of the `input` key a verifier report or a gate file records them in. Read only. `checklist.md`
+// of the `input` key a verifier report or a publication record holds them in. Read only. `checklist.md`
 // is hashed by its definition, the items without their status and evidence.
 
 import { join } from "node:path";
 import { z } from "zod";
 
 import type { Files } from "../../shared/fs/index.ts";
-import { checklistDefinition } from "../domain/checklist.ts";
-import { hashText, inputPaths } from "../domain/inputs.ts";
+import { hashFile, inputPaths } from "../domain/inputs.ts";
 import type { Input, InputKind } from "../domain/inputs.ts";
 
 export const RUNS_DIR = ".bdk/runs";
@@ -37,7 +36,7 @@ export function currentInput(files: Files, cwd: string, change: string, kind: In
   for (const path of paths) {
     const text = files.readText(at(path));
     if (text === undefined) continue;
-    input[path] = hashText(path === "checklist.md" ? checklistDefinition(text) : text);
+    input[path] = hashFile(path, text);
   }
   return input;
 }

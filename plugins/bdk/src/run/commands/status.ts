@@ -9,7 +9,7 @@ export function statusCommand(deps: RunDeps): Command {
   return {
     verb: "status",
     summary:
-      "Render the open stage of a Change, its stale reports and gates and its parts, derived from its run directory",
+      "Render the open stage of a Change, its stale reports and publication records and its parts, derived from its run directory",
     arguments: [
       {
         name: "change",

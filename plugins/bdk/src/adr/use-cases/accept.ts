@@ -1,4 +1,4 @@
-// `bdk adr accept`: the design gate accepts the records the design proposed and sets the issues
+// `bdk adr accept`: the design's publication accepts the records the design proposed and sets the issues
 // that implement them (ADR-0028). Accepting an accepted record again only adds issues, so a gate
 // that stopped halfway runs again.
 

@@ -2,7 +2,7 @@
 
 ## Time and cost
 
-One measured run, for scale: a Change of 7 plan parts, 27 tasks and 62 files, with both gates on `auto`, went from an approved plan to an open pull request in 22.9 minutes of machine time and cost $7.42 (execute 7.8 min, two review rounds 11.6 min, close 3.0 min; the main conversation on opus, every agent on its default model). Design and plan come before that and add their own time, mostly the verifier's passes. A small Change of one or two parts takes a fraction of it; your own numbers depend on the project, the models and how often a stage waits for you.
+One measured run, for scale: a Change of 7 plan parts, 27 tasks and 62 files, with triage on `auto`, went from a published plan to an open pull request in 22.9 minutes of machine time and cost $7.42 (execute 7.8 min, two review rounds 11.6 min, close 3.0 min; the main conversation on opus, every agent on its default model). Design and plan come before that and add their own time, mostly the verifier's passes. A small Change of one or two parts takes a fraction of it; your own numbers depend on the project, the models and how often a stage waits for you.
 
 What drives the spend:
 
@@ -29,7 +29,7 @@ What the stages actually do with them:
 - The Change's commits never land on your base branch: `/bdk:execute` and `/bdk:close` switch to a branch named after the Change when they start on the base.
 - `/bdk:close` pushes that branch with `git push -u origin <branch>`, never with `--force`, and opens one pull request into the base. Nothing in BDK merges a pull request.
 - `/bdk:pr-review` posts one review to a pull request only after you agree, or when `policy.questions` is `decide-and-record`.
-- The spec of each Change is its issue ([tracker specs](/bdk/concepts/tracker-specs)). `bdk tracker` reads it once when a Change starts and writes it at the design gate (the approved spec and a summary comment, and sub-issues when you approve a split) and at close (a comment naming the pull request, and the issue closed). `/bdk:design` from an intent (at its gate, once you approved the design) and `/bdk:debug` from a report that is not an issue create one; triage creates an issue only for a finding you defer with "create one".
+- The spec and plan of each Change live on its issue as two comments, `BDK design` and `BDK plan` ([tracker specs](/bdk/concepts/tracker-specs)). `bdk tracker` reads the issue when a Change starts from it, and writes only comments: the design and the plan when each stage publishes them, each edited in place, never posted twice, sub-issues when a published design splits the Change, and at close a comment naming the pull request, closing the issue. It never rewrites the issue's body. `/bdk:design` from an intent (when it publishes the design) and `/bdk:debug` from a report that is not an issue create one; triage creates an issue only for a finding you defer with "create one".
 - With `hooks.subagent-git: true`, every subagent except the lead is refused commands that change git history.
 
 ## What it leaves in your repository

@@ -47,7 +47,7 @@ if (command === "add") {
 }
 JS
 
-# The design as the gate synced it to issue 1, and the local copy that follows it.
+# The design as it was published to issue 1, and the local copy that follows it.
 cat > .bdk/runs/add-total/issue.md <<'MD'
 ## Proposal
 

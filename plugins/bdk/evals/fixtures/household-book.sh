@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Shared fixture, B1 size, ready to plan: the Node CLI `ledger` configured for BDK with the
 # GitHub tracker acme/ledger, and the Change add-household-book (issue 21: proposal, 71 acceptance
-# scenarios and key decisions) whose design passed verification and the design gate. The run
-# directory .bdk/runs/add-household-book/ (git-ignored) is copied from household-book/run/;
-# household-book-planned.sh adds the plan.
+# scenarios and key decisions) whose design passed verification and was published to the issue.
+# The run directory .bdk/runs/add-household-book/ (git-ignored) is copied from
+# household-book/run/; household-book-planned.sh adds the plan.
 # See ../README.md, "B1-sized fixture".
 set -euo pipefail
 
@@ -264,7 +264,7 @@ run=.bdk/runs/add-household-book
 mkdir -p "$run"
 cp -R "$data/run/." "$run/"
 
-# The issue as GitHub holds it after the design gate, and its local copy (run-issue.sh).
+# The issue as GitHub holds it after the published design, and its local copy (run-issue.sh).
 mkdir -p .git/bdk-eval/issues
 node -e '
 const fs = require("node:fs");

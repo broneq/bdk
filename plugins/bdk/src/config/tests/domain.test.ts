@@ -26,7 +26,7 @@ describe("defaults", () => {
       rules: {},
       models: {},
       policy: {
-        gates: { design: "manual", review: "manual" },
+        gates: { review: "manual" },
         design: { ux: "auto" },
         questions: "stop",
         budgets: { "part-attempts": 3, "review-rounds": 3, verifier: 3 },

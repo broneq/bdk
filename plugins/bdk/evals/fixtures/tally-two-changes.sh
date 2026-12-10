@@ -16,13 +16,13 @@ commit() {
 }
 
 # The records of the stages before review, so `bdk run status` puts a Change at `close`: the
-# passing reports, the design gate, one plan part and the done part in its run directory (ignored
-# by git, so every branch sees them).
+# passing reports, the publication records, one plan part and the done part in its run directory
+# (ignored by git, so every branch sees them).
 stages_done() {
-  local runs=".bdk/runs/$1" what="$2"
+  local runs=".bdk/runs/$1" what="$2" issue="https://github.com/acme/tally/issues/$3"
   mkdir -p "$runs/design" "$runs/plan/parts"
   printf -- '---\nverdict: pass\n---\n' > "$runs/design/verify-1.md"
-  printf -- '---\ngate: approved\nby: user\nreport: design/verify-1.md\n---\n' > "$runs/design/gate.md"
+  printf -- '---\ncomment: "%s#issuecomment-%s1"\n---\n' "$issue" "$3" > "$runs/design/published.md"
   cat > "$runs/plan/parts/01.md" <<MD
 ---
 id: "01"
@@ -38,10 +38,11 @@ files: [bin/tally.js]
    - Verified by: the scenarios of the issue
 MD
   printf -- '---\nverdict: pass\n---\n' > "$runs/plan/verify-1.md"
+  printf -- '---\ncomment: "%s#issuecomment-%s2"\n---\n' "$issue" "$3" > "$runs/plan/published.md"
   printf '{ "version": 1, "parts": { "01": { "status": "done", "attempts": 1 } } }\n' > "$runs/state.json"
 }
 
-stages_done add-total "Add the command \`tally total\`"
+stages_done add-total "Add the command \`tally total\`" 1
 
 git checkout --quiet main
 git checkout --quiet -b add-count
@@ -131,7 +132,7 @@ const issue = { number: 2, title: "Count the entries of the ledger", state: "OPE
 fs.writeFileSync(".git/bdk-eval/issues/2.json", `${JSON.stringify(issue, null, 2)}\n`);
 '
 bash "$here/lib/run-issue.sh" add-count 2
-stages_done add-count "Add the command \`tally count\`"
+stages_done add-count "Add the command \`tally count\`" 2
 
 # Run files of add-count, as the earlier stages write them (ignored by git).
 runs=.bdk/runs/add-count

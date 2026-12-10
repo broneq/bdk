@@ -1,5 +1,5 @@
 ---
-description: "/bdk:debug on the tally crash with plan parts limited to one file: diagnose-bug reproduces the bug and writes the fix Change without a plan part (Status: too-large), and the run stops naming /bdk:design without gating or building."
+description: "/bdk:debug on the tally crash with plan parts limited to one file: diagnose-bug reproduces the bug and writes the fix Change without a plan part (Status: too-large), and the run stops naming /bdk:design without publishing or building."
 tags: [orchestrator]
 max_turns: 80
 timeout_seconds: 900

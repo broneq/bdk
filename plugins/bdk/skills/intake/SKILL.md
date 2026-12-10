@@ -36,13 +36,15 @@ Done when the project is configured, or you stopped.
 
 Without `--name`, read the project's rules, `CLAUDE.md` at the root and `.claude/rules/*.md` when present: when one says how a Change is named (`A change is named v3-<N>-<slug>`), follow it, N being the issue number. Without such a rule, name it in kebab-case: from an issue `<number>-<slug>` (`42-csv-export`), the slug two to five words of its title, which `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker states --issue <ref>` prints (one line: reference, state, title); from an intent two to five words of it. Either way the name matches `^[a-z0-9][a-z0-9-]*$`.
 
-When `.bdk/runs/<change>/issue.md` exists and holds a `## Proposal` heading, the Change is open already: write nothing and go to step 6.
+From an intent, when `.bdk/runs/<change>/issue.md` exists and holds a `## Proposal` heading, the Change is open already: write nothing and go to step 6. From an issue, always go on to step 3: its fetch is where the tracker wins over the run files.
 
 Done when you hold the source and the name.
 
 ## 3. Save the source
 
-From an issue, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <ref> --run <change>`: it writes the body to `issue.md`, the rest (title, state, URL, parent, comments) to `issue.json`, and, on the first fetch of the Change, the issue word for word to `source/issue.md`. When it exits non-zero, stop: write nothing more and quote its error. Read `source/issue.md`.
+From an issue, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker fetch <ref> --run <change>`: it writes what the tracker holds (title, state, URL, body, parent, comments) to `issue.json` and, on the first fetch of the Change, the issue word for word to `source/issue.md`. When the issue holds a `BDK design` or `BDK plan` comment, a design or plan this or another run published, the fetch rebuilds `issue.md`, `checklist.md` and the plan parts from them wherever the run files lack or differ from them, and keeps each replaced file under `replaced/` (ADR-0041); its lines `BDK design comment:` and `BDK plan comment:` say `rebuilt`, `current`, `none` or `unreadable: <why>`. Without a design comment it writes the issue's body to `issue.md` only when the run has none. When it exits non-zero, stop: write nothing more and quote its error.
+
+When `issue.md` now holds a `## Proposal` heading (the Change was open already, or rebuilt from its `BDK design` comment), write nothing and go to step 6: never rewrite a published spec. Otherwise read `source/issue.md`.
 
 From an intent, write `.bdk/runs/<change>/source/issue.md` with Write, the user's words exactly:
 
@@ -58,7 +60,7 @@ Done when `source/issue.md` exists.
 
 ## 4. Write the proposal
 
-Write `.bdk/runs/<change>/issue.md` whole with Write (from an issue it replaces the body the fetch left there, which `source/issue.md` keeps):
+Write `.bdk/runs/<change>/issue.md` whole with Write (from an issue it replaces the body the fetch left there, which `source/issue.md` keeps). It is the Change's spec in the run; BDK never writes it to the issue's body, and publishes it as the `BDK design` comment at the end of the design or the plan:
 
 ```markdown
 ## Proposal
@@ -81,7 +83,7 @@ Source: source/issue.md
 - **Acceptance.** From the issue's body only: each item of its acceptance criteria, in order, one `- AC-<n>:` bullet each, numbered from 1. They are the items of a section named for acceptance (`Acceptance criteria`, `Acceptance`, `Acceptance signal`, `Definition of done`, `Done when`), or a checklist (`- [ ]`, `- [x]`) of outcomes. Copy each item's text as it stands, without its list or checkbox marker; a prose section gives one AC per paragraph. A nested item stays inside its parent's AC. A conditional item keeps its condition. Write nothing else into it: no scope item, no inference, no rewording. When the issue has no such section or checklist, or it is from an intent, the section holds `None.`.
 - **Binding for the plan.** Each section of the issue that tells how to build it or what to start from (`Implementation`, `Implementation notes`, `Technical notes`, `Approach`, `Hints`, `Input`, `Inputs`, `Files`, `Constraints`), copied whole under a `#### <its heading>`, its own headings made at least `#####`. The plan follows them as the issue states them. `None.` without one, and always from an intent.
 - The rest of the issue (scope, context, out of scope, open questions, comments) stays in `source/issue.md`, where the design and the verifiers read it.
-- A comment of the issue that adds, changes or drops an acceptance criterion does not change `### Acceptance`: note it for your reply.
+- A comment of the issue that adds, changes or drops an acceptance criterion does not change `### Acceptance`: note it for your reply. The `BDK design` and `BDK plan` comments are BDK's own publications, kept out of `source/issue.md`, never such a comment.
 
 Then write `.bdk/runs/<change>/scope-log.md`, unless it exists:
 
@@ -104,10 +106,11 @@ Done when the check exits 0 and every AC matches the source.
 Reply in these lines and nothing else:
 
 ```text
-Change: <change> (<opened | open already>)
+Change: <change> (<opened | open already | rebuilt from the tracker>)
 Issue: <reference and URL, or "none: an intent">
 AC: <AC-1..AC-n, or "none">
 Binding: <the #### headings of ### Binding for the plan, or "none">
 Comments touching AC: <each comment's author and date with the AC it touches, or "none">
+Tracker: <the fetch's BDK design and BDK plan comment lines and each replaced file, or "none: an intent">
 Files: .bdk/runs/<change>/issue.md, .bdk/runs/<change>/source/issue.md
 ```

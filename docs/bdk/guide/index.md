@@ -42,9 +42,9 @@ Each box is a command you run yourself, one at a time: running the next one is y
 ## What makes it different
 
 - **It checks the product, not only the code.** Each Change's scenarios become tests, and the review starts your product and uses what the proposal promised as a user would, including the ways a user can get it wrong ([E2E checks](/bdk/concepts/e2e)), next to code review and your project's tests and linters.
-- **It keeps the spec where the work is tracked.** The spec of each Change is its issue: the proposal, the acceptance scenarios and the key decisions, approved at the design gate and closed with the pull request, while the acceptance tests and your ADRs say what the product does today ([tracker specs](/bdk/concepts/tracker-specs)).
-- **It keeps your documentation current.** Your ADRs, glossary and C4 architecture docs say how the product works today: the design proposes what a Change does to them, you accept it at the gate, and deterministic checks fail when the code leaves them behind ([living documentation](/bdk/concepts/living-docs)).
-- **You choose how much it asks.** By default BDK stops at the design gate and asks you about review findings; a few settings let it run unattended ([gates and budgets](/bdk/concepts/gates-and-budgets)).
+- **It keeps the spec where the work is tracked.** The spec of each Change lives on its issue: the proposal, the acceptance scenarios and the key decisions in one comment, the plan in another, the issue's body left as you wrote it, and the issue closed with the pull request, while the acceptance tests and your ADRs say what the product does today ([tracker specs](/bdk/concepts/tracker-specs)).
+- **It keeps your documentation current.** Your ADRs, glossary and C4 architecture docs say how the product works today: the design proposes what a Change does to them, publishing the design accepts it, and deterministic checks fail when the code leaves them behind ([living documentation](/bdk/concepts/living-docs)).
+- **You choose how much it asks.** By default BDK asks you about open design decisions and review findings, and you start each stage; a few settings let it run unattended ([gates and budgets](/bdk/concepts/gates-and-budgets)).
 - **Everything is a file.** A stage that stops can be run again and picks up where it left off ([run state](/bdk/concepts/run-state)).
 
 ## Where to go next

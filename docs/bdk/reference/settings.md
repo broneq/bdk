@@ -206,10 +206,8 @@ How autonomous a run is: gates, design coverage, questions, budgets and escalati
 
 ```yaml
 policy:
-  # Where a run stops for your decision
+  # Where a stage stops for your decision
   gates:
-    # `manual`: you approve a verified design before `/bdk:plan`, and a bug diagnosis before `/bdk:debug` builds the fix (manual | auto, default: manual)
-    design: auto
     # `manual`: you decide fix, accept or defer for each finding of a review round (manual | auto, default: manual)
     review: auto
   # What the design stage covers besides the architecture
@@ -236,13 +234,7 @@ policy:
 
 Type: mapping of the keys below
 
-Where a run stops for your decision.
-
-### `policy.gates.design` {#policy-gates-design}
-
-Type: one of `manual`, `auto` · Default: `"manual"`
-
-`manual`: you approve a verified design before `/bdk:plan`, and a bug diagnosis before `/bdk:debug` builds the fix; `auto`: both are approved without asking.
+Where a stage stops for your decision.
 
 ### `policy.gates.review` {#policy-gates-review}
 

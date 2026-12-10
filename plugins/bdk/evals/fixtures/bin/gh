@@ -318,7 +318,8 @@ function graphql(rest) {
 // --- bdk tracker: issues with sub-issues, blocked-by relations and comments ----------------------
 // An issue record in .git/bdk-eval/issues/<n>.json may hold, besides number, title, body, state
 // and url: `parent` (a number), `blockedBy` (numbers) and `comments`
-// ([{ author: { login }, body, createdAt, url }]). Node ids are `I_<n>`, comment ids `IC_<n>_<k>`.
+// ([{ author: { login }, body, createdAt, url }]). Node ids are `I_<n>`, comment ids `IC_<n>_<k>`,
+// `k` the comment's place from 1, which `updateIssueComment` edits in place.
 
 function issueFile(number) {
   return join(store, "issues", `${number}.json`);
@@ -406,7 +407,18 @@ function issueNode(issue, repo) {
         .filter(Boolean)
         .map((b) => linked(b, repo)),
     },
-    comments: { nodes: issue.comments ?? [] },
+    comments: { nodes: (issue.comments ?? []).map((comment, i) => commentNode(issue, comment, i)) },
+  };
+}
+
+/** A recorded comment as GitHub answers it; a comment recorded without an id gets `IC_<n>_<k>`. */
+function commentNode(issue, comment, index) {
+  return {
+    id: comment.id ?? `IC_${issue.number}_${index + 1}`,
+    author: comment.author ?? null,
+    createdAt: comment.createdAt ?? "2026-01-01T00:00:00Z",
+    url: comment.url ?? `${issue.url}#issuecomment-${issue.number}${index + 1}`,
+    body: comment.body,
   };
 }
 
@@ -436,15 +448,28 @@ const WRITES = {
   addComment(input) {
     const issue = readIssue(nodeNumber(input.subjectId));
     const comments = issue.comments ?? [];
-    const url = `${issue.url}#issuecomment-${issue.number}${comments.length + 1}`;
-    comments.push({
+    const k = comments.length + 1;
+    const comment = {
+      id: `IC_${issue.number}_${k}`,
       author: { login: LOGIN },
       body: input.body,
       createdAt: "2026-01-01T00:00:00Z",
-      url,
-    });
+      url: `${issue.url}#issuecomment-${issue.number}${k}`,
+    };
+    comments.push(comment);
     writeIssue({ ...issue, comments });
-    return { commentEdge: { node: { url } } };
+    return { commentEdge: { node: commentNode(issue, comment, k - 1) } };
+  },
+  updateIssueComment(input) {
+    const match = /^IC_(\d+)_(\d+)$/.exec(input.id ?? "");
+    const issue = match === null ? undefined : readIssue(Number(match[1]));
+    const index = match === null ? -1 : Number(match[2]) - 1;
+    const comments = issue?.comments ?? [];
+    if (issue === undefined || comments[index] === undefined)
+      throw new Error(`Could not resolve to a node with the global id of '${input.id}'`);
+    comments[index] = { ...comments[index], id: input.id, body: input.body };
+    writeIssue({ ...issue, comments });
+    return { issueComment: commentNode(issue, comments[index], index) };
   },
   closeIssue(input) {
     const issue = readIssue(nodeNumber(input.issueId));

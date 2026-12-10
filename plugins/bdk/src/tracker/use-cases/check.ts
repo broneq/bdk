@@ -1,5 +1,5 @@
 // `bdk tracker check`: the format of the local copy `issue.md` and the acceptance criteria that
-// changed against the last synced body without a scope-log entry after the last gate (ADR-0031).
+// changed against the last published design without a scope-log entry after it (ADR-0031).
 // Reads no tracker: a stage runs it before a paid verifier pass.
 
 import { bodyProblems, changedAcs, loggedAcs } from "../domain/body.ts";

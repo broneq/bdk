@@ -36,7 +36,7 @@ Done when you know the part file, the run directory and whether this is a retry.
 
 1. The part whole: `files` in its frontmatter, the goal, the acceptance scenarios, the tasks with their `File`, `Interface` and `Verified by` lines.
 2. Each acceptance scenario of the part under `## Acceptance scenarios` in `.bdk/runs/<change>/issue.md` (the `###` heading the part names): its WHEN and THEN. A part of a Change without a design owns AC ids instead (`- AC-2: <text>` under its `## Acceptance scenarios`, ADR-0038): read each under `### Acceptance` of `## Proposal`, with the input and expected result its `Verified by:` line gives. Below, an AC the part owns counts as an acceptance scenario: it gets a test seen red, and its WHEN and THEN are that input and result.
-3. `## Key decisions` in that `issue.md` (for a sub-issue, also the parent's `issue.md` its `design/gate.md` names), for the decisions behind the tasks.
+3. `## Key decisions` in that `issue.md` (for a sub-issue, also the parent's `issue.md` its `design/published.md` or `design/parent.md` names), for the decisions behind the tasks.
 4. The rules: `bdk rules for --stage execute --files <file> --files <file> ...` with every path of `files`. Keep what it prints.
 5. The project instructions: `CLAUDE.md` and `AGENTS.md` in the project root and in each directory on the way to a file of the part, and each `.claude/rules/*.md` whose `paths` match a file of the part.
 6. The ADRs that bind the part: `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" adr for --files <file> --files <file> ...` with every path of `files`; read the records it prints. Read the glossary at `docs.glossary` and the module map of `docs.architecture` when a task edits them or names a domain term or a module.

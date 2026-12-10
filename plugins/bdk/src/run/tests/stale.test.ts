@@ -9,8 +9,9 @@ import type { StatusResult } from "../schema/status.ts";
 import { memoryFiles, ROOT } from "./files.ts";
 
 // Input hashes and stale files (ADR-0031, `docs/bdk/concepts/run-state.md`, "Input hashes"): a
-// verifier report or gate file whose recorded input no longer matches the run files counts as
-// missing, and so does every file after it; `bdk run inputs` prints the input to record.
+// verifier report or publication record whose recorded input no longer matches the run files
+// counts as missing, and so does every file after it; a current publication record stands for its
+// stage (ADR-0041); `bdk run inputs` prints the input to record.
 
 type Tree = Record<string, string>;
 
@@ -30,22 +31,20 @@ function input(files: Readonly<Record<string, string>>): string {
 
 const report = (verdict: string, inputs: Readonly<Record<string, string>>): string =>
   `---\nverdict: ${verdict}\n${input(inputs)}---\n\n## Must address\n- None.\n`;
-const gate = (inputs: Readonly<Record<string, string>>, by = "user"): string =>
-  `---\ngate: approved\nby: ${by}\nreport: design/verify-1.md\nscope_log: none\n${input(inputs)}---\n`;
+const published = (inputs: Readonly<Record<string, string>>, comment = "c1"): string =>
+  `---\ncomment: "https://github.com/o/r/issues/7#issuecomment-${comment}"\n${input(inputs)}---\n`;
+const PLAN_INPUT = { "issue.md": ISSUE, "plan/parts/01.md": PART_1, "plan/parts/02.md": PART_2 };
 
 /** A Change on the default path, planned against `ISSUE` and the two parts, every input recorded. */
 function planned(issue = ISSUE): Tree {
   return {
     [`${DIR}/issue.md`]: issue,
     [`${DIR}/design/verify-1.md`]: report("pass", { "issue.md": ISSUE }),
-    [`${DIR}/design/gate.md`]: gate({ "issue.md": ISSUE }),
+    [`${DIR}/design/published.md`]: published({ "issue.md": ISSUE }),
     [`${DIR}/plan/parts/01.md`]: PART_1,
     [`${DIR}/plan/parts/02.md`]: PART_2,
-    [`${DIR}/plan/verify-1.md`]: report("pass", {
-      "issue.md": ISSUE,
-      "plan/parts/01.md": PART_1,
-      "plan/parts/02.md": PART_2,
-    }),
+    [`${DIR}/plan/verify-1.md`]: report("pass", PLAN_INPUT),
+    [`${DIR}/plan/published.md`]: published(PLAN_INPUT, "c2"),
   };
 }
 
@@ -125,7 +124,7 @@ describe("bdk run status: stale by input hash", () => {
         reason: "design/verify-1.md is stale: issue.md changed",
         stale: [
           { file: "design/verify-1.md", why: "issue.md changed" },
-          { file: "design/gate.md", why: "issue.md changed" },
+          { file: "design/published.md", why: "issue.md changed" },
         ],
       }),
     );
@@ -137,8 +136,9 @@ describe("bdk run status: stale by input hash", () => {
       reason: "design/verify-1.md is stale: issue.md changed",
       stale: [
         { file: "design/verify-1.md", why: "issue.md changed" },
-        { file: "design/gate.md", why: "issue.md changed" },
+        { file: "design/published.md", why: "issue.md changed" },
         { file: "plan/verify-1.md", why: "issue.md changed" },
+        { file: "plan/published.md", why: "issue.md changed" },
       ],
     });
   });
@@ -150,7 +150,10 @@ describe("bdk run status: stale by input hash", () => {
       stage: "plan",
       row: 3,
       reason: "plan/verify-1.md is stale: plan/parts/02.md changed",
-      stale: [{ file: "plan/verify-1.md", why: "plan/parts/02.md changed" }],
+      stale: [
+        { file: "plan/verify-1.md", why: "plan/parts/02.md changed" },
+        { file: "plan/published.md", why: "plan/parts/02.md changed" },
+      ],
     });
     expect(await changeOf({ ...planned(), [`${DIR}/plan/parts/03.md`]: "x" })).toMatchObject({
       stage: "plan",
@@ -171,7 +174,7 @@ describe("bdk run status: stale by input hash", () => {
     });
   });
 
-  it("a gate approved before an edit is stale even when a later report verified the edit", async () => {
+  it("a design published before an edit is stale even when a later report verified the edit", async () => {
     expect(
       await changeOf({
         ...planned(EDITED),
@@ -179,10 +182,11 @@ describe("bdk run status: stale by input hash", () => {
       }),
     ).toMatchObject({
       stage: "design",
-      reason: "design/gate.md is stale: issue.md changed",
+      reason: "design/published.md is stale: issue.md changed",
       stale: [
-        { file: "design/gate.md", why: "issue.md changed" },
+        { file: "design/published.md", why: "issue.md changed" },
         { file: "plan/verify-1.md", why: "issue.md changed" },
+        { file: "plan/published.md", why: "issue.md changed" },
       ],
     });
   });
@@ -225,11 +229,22 @@ describe("bdk run status: stale by input hash", () => {
     ).toMatchObject({ stage: "auto-review", stale: [] });
   });
 
-  it("a report or gate written without an input counts as current", async () => {
+  it("a current publication record stands for its stage: the stale report before it is not named", async () => {
+    // A run rebuilt from the tracker: the old reports judged files the tracker replaced.
+    const rebuilt = {
+      ...planned(EDITED),
+      [`${DIR}/design/published.md`]: published({ "issue.md": EDITED }),
+      [`${DIR}/plan/published.md`]: published({ ...PLAN_INPUT, "issue.md": EDITED }, "c2"),
+    };
+    expect(await changeOf(rebuilt)).toMatchObject({ stage: "execute", stale: [] });
+  });
+
+  it("a report or publication record written without an input counts as current", async () => {
     const legacy = planned(EDITED);
     legacy[`${DIR}/design/verify-1.md`] = "---\nverdict: pass\n---\n";
-    legacy[`${DIR}/design/gate.md`] = "---\ngate: approved\nby: user\n---\n";
+    legacy[`${DIR}/design/published.md`] = "---\ncomment: x\n---\n";
     legacy[`${DIR}/plan/verify-1.md`] = "---\nverdict: pass\n---\n";
+    legacy[`${DIR}/plan/published.md`] = "---\ncomment: y\n---\n";
     expect(await changeOf(legacy)).toMatchObject({ stage: "execute", stale: [] });
   });
 
@@ -247,28 +262,26 @@ describe("bdk run status: stale by input hash", () => {
 });
 
 describe("manual steps in any order reach the stage of the default path", () => {
-  // The default path: design, verify, gate, plan, verify. A user who edits issue.md (a grilling
-  // session), verifies the design again, approves it again and verifies the plan again ends
-  // with the same files that count, so `bdk run status` gives the same stage.
+  // The default path: design, verify, publish, plan, verify, publish. A user who edits issue.md (a
+  // grilling session), verifies the design again, publishes it again and verifies and publishes
+  // the plan again ends with the same files that count, so `bdk run status` gives the same stage.
+  const EDITED_PLAN = { ...PLAN_INPUT, "issue.md": EDITED };
   const manual: Tree = {
     ...planned(EDITED),
     [`${DIR}/design/verify-2.md`]: report("pass", { "issue.md": EDITED }),
-    [`${DIR}/design/gate.md`]: gate({ "issue.md": EDITED }),
-    [`${DIR}/plan/verify-2.md`]: report("pass", {
-      "issue.md": EDITED,
-      "plan/parts/01.md": PART_1,
-      "plan/parts/02.md": PART_2,
-    }),
+    [`${DIR}/design/published.md`]: published({ "issue.md": EDITED }),
+    [`${DIR}/plan/verify-2.md`]: report("pass", EDITED_PLAN),
+    [`${DIR}/plan/published.md`]: published(EDITED_PLAN, "c2"),
   };
 
   it.each([
     ["the default path", planned()],
     ["an edit verified again at each stage", manual],
     [
-      "a plan drafted and verified before the design gate",
+      "a plan drafted and verified before the design was published again",
       {
         ...manual,
-        [`${DIR}/design/gate.md`]: gate({ "issue.md": EDITED }, "policy.gates.design auto"),
+        [`${DIR}/design/published.md`]: published({ "issue.md": EDITED }, "c3"),
       },
     ],
   ])("%s is at execute", async (_, tree) => {
@@ -276,10 +289,12 @@ describe("manual steps in any order reach the stage of the default path", () => 
   });
 
   it.each([
-    ["design verified, no gate yet", "no gate file approves the design"],
+    ["design verified, not published yet", "the design is not published"],
     ["plan drafted without its report", "no plan/verify-N.md"],
   ])("%s gives the same stage by both paths", async (what, reason) => {
-    const gone = what.startsWith("design") ? /^(design\/gate\.md|plan\/.*)$/ : /^plan\/verify-/;
+    const gone = what.startsWith("design")
+      ? /^(design\/published\.md|plan\/.*)$/
+      : /^plan\/(verify-|published)/;
     const byDefault = await changeOf(without(planned(), gone));
     expect(byDefault).toMatchObject({ reason, stale: [] });
     expect(await changeOf(without(manual, gone))).toEqual(byDefault);
@@ -304,8 +319,9 @@ describe("bdk run status <change>", () => {
       [
         `change ${C}: design (row 2): design/verify-1.md is stale: issue.md changed`,
         "  stale: design/verify-1.md (issue.md changed)",
-        "  stale: design/gate.md (issue.md changed)",
+        "  stale: design/published.md (issue.md changed)",
         "  stale: plan/verify-1.md (issue.md changed)",
+        "  stale: plan/published.md (issue.md changed)",
         "parts:",
         "  01  pending  attempts 0",
         "  02  pending  attempts 0",
@@ -355,10 +371,10 @@ describe("bdk run inputs", () => {
     const tree = planned(EDITED);
     const printed = await bdk(tree, ["run", "inputs", C, "--for", "design"]);
     tree[`${DIR}/design/verify-2.md`] = `---\nverdict: pass\n${printed.stdout}---\n`;
-    const gated = await bdk(tree, ["run", "inputs", C, "--for", "design"]);
-    tree[`${DIR}/design/gate.md`] = `---\ngate: approved\nby: user\n${gated.stdout}---\n`;
+    tree[`${DIR}/design/published.md`] = `---\ncomment: x\n${printed.stdout}---\n`;
     const plan = await bdk(tree, ["run", "inputs", C, "--for", "plan"]);
     tree[`${DIR}/plan/verify-2.md`] = `---\nverdict: pass\n${plan.stdout}---\n`;
+    tree[`${DIR}/plan/published.md`] = `---\ncomment: y\n${plan.stdout}---\n`;
     expect(await changeOf(tree)).toMatchObject({ stage: "execute", stale: [] });
   });
 

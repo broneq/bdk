@@ -9,7 +9,8 @@ import { RUN, text } from "./flags.ts";
 export function fetchCommand(deps: TrackerDeps): Command {
   return {
     verb: "fetch",
-    summary: "Read the change's issue into the run's local copy, in one call",
+    summary:
+      "Read the change's issue into the run's local copy, in one call, and rebuild the run from its BDK design and plan comments when they differ: the tracker wins",
     arguments: [
       {
         name: "issue",

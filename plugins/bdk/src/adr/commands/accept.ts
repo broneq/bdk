@@ -14,7 +14,7 @@ export function acceptCommand(deps: AdrDeps): Command {
   return {
     verb: "accept",
     summary:
-      "Accept proposed ADRs at the design gate: status accepted, the issues that implement them added, the index rewritten",
+      "Accept proposed ADRs when the design is published: status accepted, the issues that implement them added, the index rewritten",
     flags: {
       adr: {
         type: "string",

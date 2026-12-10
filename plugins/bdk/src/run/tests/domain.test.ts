@@ -11,7 +11,8 @@ const done = (id: string): Part => ({ id, status: "done", attempts: 1, reason: n
 /** A Change at the end of its life: every row passes, the stage is `done`. */
 const finished: ChangeSnapshot = {
   issue: { proposal: true, acceptance: true, scenarios: true, decisions: true },
-  gate: { file: "design/gate.md", stale: null },
+  designPublished: { file: "design/published.md", stale: null },
+  planPublished: { file: "plan/published.md", stale: null },
   split: false,
   planParts: 2,
   designVerify: { name: "verify-2.md", pass: true, stale: null },
@@ -80,7 +81,7 @@ describe("derive: the resume table", () => {
     expect(
       at({
         issue: { proposal: false, acceptance: false, scenarios: false, decisions: false },
-        gate: undefined,
+        designPublished: undefined,
       }),
     ).toMatchObject({ stage: "intake", row: 1, reason: "issue.md has no ## Proposal" });
   });
@@ -89,7 +90,7 @@ describe("derive: the resume table", () => {
     expect(
       at({
         issue: { proposal: true, acceptance: true, scenarios: true, decisions: false },
-        gate: undefined,
+        designPublished: undefined,
       }),
     ).toMatchObject({ stage: "design", row: 2, reason: "issue.md has no ## Key decisions" });
   });
@@ -98,7 +99,7 @@ describe("derive: the resume table", () => {
     expect(
       at({
         issue: { proposal: true, acceptance: true, scenarios: false, decisions: true },
-        gate: undefined,
+        designPublished: undefined,
         designVerify: undefined,
       }),
     ).toMatchObject({ stage: "design", row: 2, reason: "no design/verify-N.md" });
@@ -108,7 +109,7 @@ describe("derive: the resume table", () => {
     expect(
       at({
         issue: { proposal: true, acceptance: false, scenarios: false, decisions: false },
-        gate: undefined,
+        designPublished: undefined,
         designVerify: undefined,
       }),
     ).toMatchObject({
@@ -121,11 +122,12 @@ describe("derive: the resume table", () => {
   describe("a Change without a design (ADR-0038)", () => {
     const bare: Partial<ChangeSnapshot> = {
       issue: { proposal: true, acceptance: true, scenarios: false, decisions: false },
-      gate: undefined,
+      designPublished: undefined,
       designVerify: undefined,
+      planPublished: undefined,
     };
 
-    it("goes straight to the plan, without a gate", () => {
+    it("goes straight to the plan, without a design", () => {
       expect(at({ ...bare, planParts: 0, planVerify: undefined, parts: [] })).toMatchObject({
         stage: "plan",
         row: 3,
@@ -133,12 +135,25 @@ describe("derive: the resume table", () => {
       });
     });
 
-    it("goes from a passing plan to execute", () => {
-      expect(at({ ...bare, parts: [], waves: [], rounds: [] })).toMatchObject({
+    it("a passing plan that is not published stays at the plan (ADR-0041)", () => {
+      expect(at({ ...bare, parts: [], rounds: [] })).toMatchObject({
+        stage: "plan",
+        reason: "the plan is not published",
+      });
+    });
+
+    it("goes from a published plan to execute", () => {
+      const published: Partial<ChangeSnapshot> = {
+        ...bare,
+        planPublished: { file: "plan/published.md", stale: null },
+      };
+      expect(at({ ...published, parts: [], waves: [], rounds: [] })).toMatchObject({
         stage: "auto-review",
       });
       const pending: Part = { id: "02", status: "pending", attempts: 0, reason: null };
-      expect(at({ ...bare, parts: [done("01"), pending] })).toMatchObject({ stage: "execute" });
+      expect(at({ ...published, parts: [done("01"), pending] })).toMatchObject({
+        stage: "execute",
+      });
     });
 
     it("a stale plan report sends it back to the plan", () => {
@@ -154,7 +169,7 @@ describe("derive: the resume table", () => {
   });
 
   it("row 2: no design verify report", () => {
-    expect(at({ designVerify: undefined, gate: undefined })).toMatchObject({
+    expect(at({ designVerify: undefined, designPublished: undefined })).toMatchObject({
       stage: "design",
       row: 2,
       reason: "no design/verify-N.md",
@@ -163,7 +178,10 @@ describe("derive: the resume table", () => {
 
   it("row 2: the last design verify report does not pass", () => {
     expect(
-      at({ designVerify: { name: "verify-2.md", pass: false, stale: null }, gate: undefined }),
+      at({
+        designVerify: { name: "verify-2.md", pass: false, stale: null },
+        designPublished: undefined,
+      }),
     ).toEqual({
       stage: "design",
       step: null,
@@ -174,20 +192,22 @@ describe("derive: the resume table", () => {
     });
   });
 
-  it("row 2: a passing design whose gate is not approved", () => {
-    expect(at({ gate: undefined })).toMatchObject({
+  it("row 2: a passing design that is not published (ADR-0041)", () => {
+    expect(at({ designPublished: undefined })).toMatchObject({
       stage: "design",
       row: 2,
-      reason: "no gate file approves the design",
+      reason: "the design is not published",
     });
   });
 
-  it("row 2: an approved gate passes without a verify report, as a sub-issue's does", () => {
+  it("row 2: a published design passes without a verify report, as a rebuilt run's does", () => {
     expect(at({ designVerify: undefined })).toMatchObject({ stage: "done" });
   });
 
-  it("done: a Change split into sub-issues at its gate", () => {
-    expect(at({ split: true, planParts: 0, planVerify: undefined })).toEqual({
+  it("done: a Change split into sub-issues at the end of its design", () => {
+    expect(
+      at({ split: true, planParts: 0, planVerify: undefined, planPublished: undefined }),
+    ).toEqual({
       stage: "done",
       step: null,
       row: null,
@@ -198,7 +218,7 @@ describe("derive: the resume table", () => {
   });
 
   it("row 3: no plan part", () => {
-    expect(at({ planParts: 0 })).toMatchObject({
+    expect(at({ planParts: 0, planPublished: undefined })).toMatchObject({
       stage: "plan",
       row: 3,
       reason: "no plan part in plan/parts/",
@@ -206,15 +226,35 @@ describe("derive: the resume table", () => {
   });
 
   it("row 3: no plan verify report", () => {
-    expect(at({ planVerify: undefined })).toMatchObject({ stage: "plan", row: 3 });
+    expect(at({ planVerify: undefined, planPublished: undefined })).toMatchObject({
+      stage: "plan",
+      row: 3,
+    });
   });
 
   it("row 3: the last plan verify report does not pass", () => {
-    expect(at({ planVerify: { name: "verify-3.md", pass: false, stale: null } })).toMatchObject({
+    expect(
+      at({
+        planVerify: { name: "verify-3.md", pass: false, stale: null },
+        planPublished: undefined,
+      }),
+    ).toMatchObject({
       stage: "plan",
       row: 3,
       reason: "plan/verify-3.md does not pass",
     });
+  });
+
+  it("row 3: a passing plan that is not published", () => {
+    expect(at({ planPublished: undefined })).toMatchObject({
+      stage: "plan",
+      row: 3,
+      reason: "the plan is not published",
+    });
+  });
+
+  it("row 3: a published plan passes without a verify report, as a rebuilt run's does", () => {
+    expect(at({ planVerify: undefined })).toMatchObject({ stage: "done" });
   });
 
   it("row 4: a part not done", () => {

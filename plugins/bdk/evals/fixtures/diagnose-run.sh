@@ -13,7 +13,6 @@ bash "$here/tally-bug.sh"
 cat > .bdk/settings.local.yaml <<'YAML'
 policy:
   gates:
-    design: auto
     review: auto
 execution:
   lead: foreground

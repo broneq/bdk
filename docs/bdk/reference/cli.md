@@ -41,7 +41,7 @@ Index, check, accept or reject and update the status of the project's ADRs
 Commands:
   index   Write the ADR index (docs.adr.index) from the frontmatter of the records
   check   Check the ADRs: frontmatter, layout, numbering, a stale index, supersession, implemented-by and module directories
-  accept  Accept proposed ADRs at the design gate: status accepted, the issues that implement them added, the index rewritten
+  accept  Accept proposed ADRs when the design is published: status accepted, the issues that implement them added, the index rewritten
   reject  Delete proposed ADRs the user rejected and rewrite the index
   status  Add a pull request to the implemented-by of accepted ADRs, derive their status from the states of their issues and rewrite the index
   for     Print the ADRs in force that bind a set of paths: those whose governs matches, and those without governs
@@ -99,7 +99,7 @@ Exit codes:
 ```text
 Usage: bdk adr accept [flags]
 
-Accept proposed ADRs at the design gate: status accepted, the issues that implement them added, the index rewritten
+Accept proposed ADRs when the design is published: status accepted, the issues that implement them added, the index rewritten
 
 Flags:
   --adr <value>    A proposed record: ADR-0007, 0007 or 7; an accepted one only gets the issues (repeatable)
@@ -874,8 +874,8 @@ Usage: bdk run <verb> [arguments] [flags]
 State of a Change from its run files
 
 Commands:
-  status     Render the open stage of a Change, its stale reports and gates and its parts, derived from its run directory
-  inputs     Print the input block (each input file of a Change with its hash) a verifier report or a gate file records
+  status     Render the open stage of a Change, its stale reports and publication records and its parts, derived from its run directory
+  inputs     Print the input block (each input file of a Change with its hash) a verifier report or a publication record holds
   checklist  Check the format of a Change's checklist.md against its plan parts, and list the items no status or review decision closed
 
 Flags:
@@ -891,7 +891,7 @@ Run bdk run <verb> --help for the arguments and flags of a command.
 ```text
 Usage: bdk run status [<change>] [flags]
 
-Render the open stage of a Change, its stale reports and gates and its parts, derived from its run directory
+Render the open stage of a Change, its stale reports and publication records and its parts, derived from its run directory
 
 Arguments:
   <change>  The Change, a directory of .bdk/runs/; without it, the only one holding an issue.md
@@ -913,13 +913,13 @@ Exit codes:
 ```text
 Usage: bdk run inputs <change> [flags]
 
-Print the input block (each input file of a Change with its hash) a verifier report or a gate file records
+Print the input block (each input file of a Change with its hash) a verifier report or a publication record holds
 
 Arguments:
   <change>  The Change, a directory of .bdk/runs/
 
 Flags:
-  --for <value>  design (issue.md and a proposed split: a design report, design/gate.md, debug/gate.md) or plan (issue.md and the plan parts: a plan report)
+  --for <value>  design (issue.md and a proposed split: a design report, design/published.md) or plan (issue.md, checklist.md and the plan parts: a plan report, plan/published.md)
   --help, -h     Show help
   --version      Print the bdk version
   --json         Print the result as one JSON document
@@ -964,11 +964,11 @@ Read and write the change's issue on GitHub with few calls
 
 Commands:
   create  Create the change's issue and its local copy, in one call
-  fetch   Read the change's issue into the run's local copy, in one call
-  sync    Write a stage boundary to the change's issue: the edited body, a comment and the state, in one read and one write
+  fetch   Read the change's issue into the run's local copy, in one call, and rebuild the run from its BDK design and plan comments when they differ: the tracker wins
+  sync    Write a stage boundary to the change's issue: the BDK design and plan comments, a comment and the state, in one read and one write; never the body
   split   Create the sub-issues of the change's issue with their blocked-by relations, in one read and at most two writes
   states  The state of several issues, in one call
-  check   Check the local copy issue.md: its headings, AC ids and scenario form, and each AC changed since the last sync without a scope-log entry
+  check   Check the local copy issue.md: its headings, AC ids and scenario form, and each AC changed since the last published design without a scope-log entry
 
 Flags:
   --help, -h  Show help
@@ -1005,7 +1005,7 @@ Exit codes:
 ```text
 Usage: bdk tracker fetch <issue> [flags]
 
-Read the change's issue into the run's local copy, in one call
+Read the change's issue into the run's local copy, in one call, and rebuild the run from its BDK design and plan comments when they differ: the tracker wins
 
 Arguments:
   <issue>  42, #42, owner/repo#42 or an issue URL; a bare number is an issue of tracker.address
@@ -1028,11 +1028,12 @@ Exit codes:
 ```text
 Usage: bdk tracker sync [flags]
 
-Write a stage boundary to the change's issue: the edited body, a comment and the state, in one read and one write
+Write a stage boundary to the change's issue: the BDK design and plan comments, a comment and the state, in one read and one write; never the body
 
 Flags:
   --run <value>           The run's directory name under .bdk/runs/, where the local copy of the issue lives
-  --comment-file <value>  The file holding a comment to add, such as a gate summary
+  --publish <value>       design: publish issue.md as the BDK design comment; plan: the BDK plan comment (checklist.md and the plan parts) and, with it, the design comment. Each is edited in place once it exists, and recorded in design/published.md or plan/published.md
+  --comment-file <value>  The file holding a comment to add, such as the summary of a close
   --state <value>         open or closed; closing the last open sub-issue of a parent closes the parent too
   --help, -h              Show help
   --version               Print the bdk version
@@ -1091,7 +1092,7 @@ Exit codes:
 ```text
 Usage: bdk tracker check [flags]
 
-Check the local copy issue.md: its headings, AC ids and scenario form, and each AC changed since the last sync without a scope-log entry
+Check the local copy issue.md: its headings, AC ids and scenario form, and each AC changed since the last published design without a scope-log entry
 
 Flags:
   --run <value>  The run's directory name under .bdk/runs/, where the local copy of the issue lives
@@ -1101,7 +1102,7 @@ Flags:
 
 Exit codes:
   0  success
-  1  issue.md breaks the body format, or an AC changed since the last sync has no scope-log entry after the last gate
+  1  issue.md breaks the body format, or an AC changed since the last published design has no scope-log entry after it
   2  usage error
   3  environment error
   4  internal error

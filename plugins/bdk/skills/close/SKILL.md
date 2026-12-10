@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Close
 
-You compose the steps that end a Change: commit, check, push, pull request, ADR status, issue. You never do a block's work: you do not check the spec yourself, write a commit message yourself, or edit the issue's spec or code - not even to make a check pass. You never rebase, reset, amend, force-push or merge. The only files you write are `.bdk/runs/<change>/close/pr-body.md`, `close/comment.md` and `close/pr.md`, and `issue.md` only to merge a body changed on the tracker (step 7); the ADRs change only through `bdk adr status` (step 6). Run each command on its own, without `;`, `&&` or pipes.
+You compose the steps that end a Change: commit, check, push, pull request, ADR status, issue. You never do a block's work: you do not check the spec yourself, write a commit message yourself, or edit the issue's spec or code - not even to make a check pass. You never rebase, reset, amend, force-push or merge. The only files you write are `.bdk/runs/<change>/close/pr-body.md`, `close/comment.md` and `close/pr.md`; the ADRs change only through `bdk adr status` (step 6). Run each command on its own, without `;`, `&&` or pipes.
 
 The blocks:
 
@@ -106,12 +106,12 @@ Done when every ADR of the issue holds the pull request and is pushed, or none l
 
 Write `R/close/comment.md`: `Closed by <pull request URL>.`, the spec-conformance verdict, the E2E line, the review line and the checklist line of the body. Run:
 
-`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --comment-file .bdk/runs/<change>/close/comment.md --state closed`
+`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --publish design --comment-file .bdk/runs/<change>/close/comment.md --state closed`
 
-It writes the body of `issue.md` when the run changed it, the comment and the closed state in one write, and closes the parent too when this was its last open sub-issue.
+In one write it edits the `BDK design` comment when a review fix changed `issue.md` since it was published (never the issue's body), adds the comment and closes the issue, and closes the parent too when this was its last open sub-issue.
 
-- `env/body-changed`: someone edited the issue on the tracker. Merge `R/issue.remote.md` into `issue.md` with Edit (keep the run's edits, take the tracker's other edits), then run the same command again.
-- `env/tracker-not-github`: post the comment and close the issue as `tracker.instructions` of the configuration say.
+- `env/comment-changed`: someone edited the `BDK design` comment on the tracker since the run read it. Run the same command without `--publish design`: the tracker's version stays, and the report names that the run's `issue.md` differs from it.
+- `env/tracker-not-github`: edit the `BDK design` comment when `issue.md` changed, post the comment and close the issue as `tracker.instructions` of the configuration say.
 - Any other error: stop, quote it, write no `pr.md`, and say that the pull request is open and `/bdk:close <change>` closes the issue once the cause is fixed.
 
 Done when the issue is closed.

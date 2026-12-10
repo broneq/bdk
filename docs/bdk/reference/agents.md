@@ -28,7 +28,7 @@ Checks the uncommitted diff of one implemented plan part of a BDK Change against
 
 Model: `opus` · Tools: `Read`, `Write`, `Edit`, `Bash`, `Grep`, `Glob`, `Skill`
 
-Writes the acceptance scenarios and key decisions of one BDK Change into its issue body (issue.md in the run directory), or fixes them after a failed design verification, or revises them on a request, or writes the intent page of a scope change for the design gate. Started by /bdk:design or the design-architecture block with a prompt naming the skill bdk:design-architecture and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
+Writes the acceptance scenarios and key decisions of one BDK Change into its spec (issue.md in the run directory), or fixes them after a failed design verification, or revises them on a request, or writes the intent page of a scope change before the design is published. Started by /bdk:design or the design-architecture block with a prompt naming the skill bdk:design-architecture and its arguments; continue it with SendMessage to hand it the user's answers to its open questions.
 
 ## `e2e-tester` {#e2e-tester}
 

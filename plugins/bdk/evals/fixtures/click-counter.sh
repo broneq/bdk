@@ -80,7 +80,7 @@ git init --quiet --initial-branch=main
 git add .
 git -c user.name="BDK eval" -c user.email="eval@example.invalid" commit --quiet -m "feat: click counter"
 
-# The spec of the Change: issue 5 as the design gate left it, and its local copy (ignored by git).
+# The spec of the Change: issue 5 as the published design left it, and its local copy (ignored by git).
 mkdir -p .bdk/runs/add-counter/design .git/bdk-eval/issues
 cat > .bdk/runs/add-counter/issue.md <<'MD'
 ## Proposal
@@ -126,7 +126,7 @@ The counter starts at zero on every page load and the "Add one" button increment
 
 - None.
 MD
-printf -- '---\ngate: approved\nby: user\n---\n' > .bdk/runs/add-counter/design/gate.md
+printf -- '---\ncomment: "https://github.com/acme/click-counter/issues/5#issuecomment-51"\n---\n' > .bdk/runs/add-counter/design/published.md
 node -e '
 const fs = require("node:fs");
 const body = fs.readFileSync(".bdk/runs/add-counter/issue.md", "utf8");

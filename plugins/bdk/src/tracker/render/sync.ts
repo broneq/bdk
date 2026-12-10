@@ -4,9 +4,12 @@ import type { SyncResult } from "../schema/sync.ts";
 import { renderIssue } from "./issue.ts";
 
 export function renderSync(result: SyncResult): string {
-  const { body, comment, state, parentClosed } = result.written;
+  const { comment, state, parentClosed, published } = result.written;
   const done = [
-    ...(body ? ["body replaced"] : []),
+    ...published.map(
+      (each) =>
+        `BDK ${each.kind} ${each.written ? "published" : "unchanged"}: ${each.url} (record: ${each.record})`,
+    ),
     ...(comment === null ? [] : [`comment added: ${comment}`]),
     ...(state ? [`state set to ${result.state}`] : []),
     ...(parentClosed && result.parent !== null ? [`parent ${result.parent.ref} closed`] : []),

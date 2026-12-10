@@ -3,7 +3,7 @@
 
 import type { Adr, Status } from "./record.ts";
 
-/** The statuses `bdk adr status` derives; the others are set by the design gate or by hand. */
+/** The statuses `bdk adr status` derives; the others are set when the design is published, or by hand. */
 export const DERIVED: readonly Status[] = ["accepted", "partially-implemented", "implemented"];
 
 /**

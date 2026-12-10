@@ -66,7 +66,8 @@ Entries are copied from bank statements, and an entry typed without its date can
 
 - [An entry without a date now throws] -> the ledger keeps entries only in memory, so no saved book has undated entries.
 MD
-printf -- '---\ngate: approved\nby: user\n---\n' > "$run/design/gate.md"
+printf -- '---\ncomment: "https://github.com/acme/tiny-ledger/issues/52#issuecomment-521"\n---\n' > "$run/design/published.md"
+printf -- '---\ncomment: "https://github.com/acme/tiny-ledger/issues/52#issuecomment-522"\n---\n' > "$run/plan/published.md"
 
 cat > "$run/plan/parts/01.md" <<'MD'
 ---
@@ -131,7 +132,7 @@ verdict: pass
 - None.
 MD
 
-# The issue as GitHub holds it after the design gate, and its local copy (run-issue.sh).
+# The issue as GitHub holds it after the published design, and its local copy (run-issue.sh).
 mkdir -p .git/bdk-eval/issues
 node -e '
 const fs = require("node:fs");

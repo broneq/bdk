@@ -57,6 +57,4 @@ MD
 cat >> .bdk/settings.yaml <<'YAML'
 policy:
   questions: decide-and-record
-  gates:
-    design: auto
 YAML

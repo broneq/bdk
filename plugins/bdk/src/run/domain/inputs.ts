@@ -1,11 +1,13 @@
-// The input of a verifier report or a gate file (ADR-0031, `docs/bdk/concepts/run-state.md`,
+// The input of a verifier report or a publication record (ADR-0031, `docs/bdk/concepts/run-state.md`,
 // "Input hashes"): the run files it judged, each with a hash of its text. A file is stale when the
 // input it recorded no longer matches the files as they are now.
 
 import { createHash } from "node:crypto";
 
+import { checklistDefinition } from "./checklist.ts";
+
 export const INPUT_KINDS = ["design", "plan"] as const;
-/** `design`: a design report and a gate file; `plan`: a plan report. */
+/** `design`: a design report and `design/published.md`; `plan`: a plan report and `plan/published.md`. */
 export type InputKind = (typeof INPUT_KINDS)[number];
 
 /** Run-directory-relative path of each input file, to the hash of its text. */
@@ -14,6 +16,11 @@ export type Input = Readonly<Record<string, string>>;
 /** The hash an input records for a file: the first 16 hex digits of the SHA-256 of its text. */
 export function hashText(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex").slice(0, 16);
+}
+
+/** The hash an input records for the run file `path`: `checklist.md` is hashed by its definition. */
+export function hashFile(path: string, text: string): string {
+  return hashText(path === "checklist.md" ? checklistDefinition(text) : text);
 }
 
 /** Which input files of a kind a run directory holds, from its file names. */

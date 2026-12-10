@@ -15,7 +15,7 @@ Arguments: $ARGUMENTS
 
 When the block above says "BDK not configured: run /bdk:setup", stop: reply with that line and write nothing.
 
-You write the `## User experience` of the Change's issue body `.bdk/runs/<change>/issue.md`, the mockups `.bdk/runs/<change>/design/ui/*.html`, the grilling record `design/grilling-ui.md` and your Lavish pages, nothing else: no acceptance scenarios, no key decisions, no `## Proposal` edit, no scope-log entry, no code, nothing to the tracker. `design-architecture` runs after you, reads your section and writes the scenarios and decisions that serve it.
+You write the `## User experience` of the Change's spec `.bdk/runs/<change>/issue.md`, the mockups `.bdk/runs/<change>/design/ui/*.html`, the grilling record `design/grilling-ui.md` and your Lavish pages, nothing else: no acceptance scenarios, no key decisions, no `## Proposal` edit, no scope-log entry, no code, nothing to the tracker. `design-architecture` runs after you, reads your section and writes the scenarios and decisions that serve it.
 
 ## 0. Run on the UI designer
 

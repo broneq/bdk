@@ -22,7 +22,7 @@ Done when one new record is saved, the record it replaces (if any) is marked sup
 The input is one of:
 
 - **Free-form text** from the user: take the problem, the options, the reasons and the choice from it.
-- **A decision the design stage hands over**: its text holds the problem, the options, the choice, the paths it binds and the issue it belongs to. Its status is `proposed`: the design gate accepts it later.
+- **A decision the design stage hands over**: its text holds the problem, the options, the choice, the paths it binds and the issue it belongs to. Its status is `proposed`: publishing the design accepts it later.
 - **Nothing**: ask for the decision.
 
 Check the bar. A decision is worth a record only when all three hold: it is **hard to reverse**, it would be **surprising without context** (a reader would wonder why the code is this way), and it is **the result of a real trade-off** (there were genuine alternatives). When the input clearly fails one, say which and ask whether to record it anyway; when you cannot ask, write nothing and report why. A decision the design stage hands over has passed the bar already.
