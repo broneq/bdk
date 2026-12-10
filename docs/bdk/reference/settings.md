@@ -318,6 +318,10 @@ plan:
     max-files: 8
     # Most bytes of one plan part file
     max-bytes: 8192
+  # How `/bdk:plan` shares the verification of a plan among verifiers
+  verify:
+    # Most tokens one plan verifier reads of its parts and the project files they list, estimated at 4 bytes a token, the issue included
+    max-context-tokens: 120000
 ```
 
 ### `plan.part` {#plan-part}
@@ -343,6 +347,18 @@ Most files one plan part may touch; `bdk plan check` reports a larger part.
 Type: integer, at least 1 · Default: `8192`
 
 Most bytes of one plan part file; `bdk plan check` reports a larger part.
+
+### `plan.verify` {#plan-verify}
+
+Type: mapping of the keys below
+
+How `/bdk:plan` shares the verification of a plan among verifiers.
+
+### `plan.verify.max-context-tokens` {#plan-verify-max-context-tokens}
+
+Type: integer, at least 1 · Default: `120000`
+
+Most tokens one plan verifier reads of its parts and the project files they list, estimated at 4 bytes a token, the issue included; `bdk plan check` cuts the parts into verify groups by it, and `/bdk:plan` starts one verifier per group.
 
 ## `steps` {#steps}
 

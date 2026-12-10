@@ -6,7 +6,7 @@ import type { Part } from "../domain/part.ts";
 
 // The plan checks (`docs/bdk/concepts/stages.md`): limits, present scenarios, dependencies and waves.
 
-const LIMITS: Limits = { maxTasks: 5, maxFiles: 10, maxBytes: 8192 };
+const LIMITS: Limits = { maxTasks: 5, maxFiles: 10, maxBytes: 8192, maxContextTokens: 120000 };
 
 function part(id: string, over: Partial<Part> = {}): Part {
   return {
@@ -18,6 +18,7 @@ function part(id: string, over: Partial<Part> = {}): Part {
     scenarios: [],
     acs: [],
     verifiedBy: [],
+    patterns: [{ kind: "new" }],
     faults: [],
     ...over,
   };
@@ -60,6 +61,7 @@ describe("checkPlan limits", () => {
     expect(checkPlan([], ["02-login.md"], LIMITS)).toEqual({
       parts: [],
       waves: [],
+      verifyGroups: [],
       problems: [
         { check: "no-parts", parts: [], message: "the directory holds no part file NN.md" },
         { check: "name", parts: [], message: "02-login.md is not a part file; a part is NN.md" },
@@ -229,7 +231,7 @@ describe("checkPlan waves", () => {
 });
 
 describe("checkPlan within a wave", () => {
-  it("accepts parts of one wave that list the same file", () => {
+  it("reports parts of one wave that list the same file, and accepts it across waves", () => {
     const { problems } = checkPlan(
       [
         part("01", { files: ["src/a.ts"] }),
@@ -239,7 +241,13 @@ describe("checkPlan within a wave", () => {
       [],
       LIMITS,
     );
-    expect(problems).toEqual([]);
+    expect(problems).toEqual([
+      {
+        check: "shared-file",
+        parts: ["02", "03"],
+        message: "parts 02 and 03 of wave 2 both list src/api/routes.ts",
+      },
+    ]);
   });
 
   it("orders problems by check, then part, then message", () => {
@@ -397,5 +405,81 @@ describe("PROBLEMS", () => {
       expect(PROBLEMS[check].meaning, check).toMatch(/\S/);
       expect(PROBLEMS[check].fix, check).toMatch(/\S/);
     }
+  });
+});
+
+describe("checkPlan patterns", () => {
+  const repo = (path: string) =>
+    path === "src/report.ts" ? { bytes: 4000, lines: 120 } : undefined;
+  const problems = (patterns: Part["patterns"]) =>
+    checkPlan([part("01", { patterns })], [], LIMITS, undefined, repo).problems.map(
+      (problem) => problem.message,
+    );
+
+  it("accepts a code range of a file the project holds, a design-pattern rule and a new pattern", () => {
+    expect(
+      problems([
+        { kind: "code", path: "src/report.ts", from: 10, to: 40 },
+        { kind: "rule", id: "BDK-DP-3" },
+        { kind: "new" },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("reports a part without the section or without an item", () => {
+    expect(problems(undefined)).toEqual(["has no ## Pattern section"]);
+    expect(problems([])).toEqual(["has no item under ## Pattern"]);
+  });
+
+  it("reports an item in no form, a missing file, a range past the end and a backward range", () => {
+    expect(
+      problems([
+        { kind: "invalid", text: "like the report" },
+        { kind: "code", path: "src/gone.ts", from: 1, to: 5 },
+        { kind: "code", path: "src/report.ts", from: 100, to: 130 },
+        { kind: "code", path: "src/report.ts", from: 40, to: 10 },
+      ]),
+    ).toEqual([
+      '## Pattern item "like the report" is none of `path:from-to` and a sentence, BDK-DP-<n>: <why>, New: <reason>',
+      "pattern src/gone.ts:1-5 names a file the project does not hold",
+      "pattern src/report.ts:100-130 ends past line 120, the end of the file",
+      "pattern src/report.ts:40-10 is no line range: lines start at 1 and run forward",
+    ]);
+  });
+});
+
+describe("checkPlan verify groups", () => {
+  const repo = (path: string) =>
+    path.startsWith("src/") ? { bytes: 40000, lines: 1000 } : undefined;
+
+  it("cuts the parts in wave order within max-context-tokens, the issue counted once per group", () => {
+    const { verifyGroups } = checkPlan(
+      [
+        part("01", { files: ["src/01.ts"] }),
+        part("02", { dependsOn: ["01"], files: ["src/02.ts", "test/02.test.ts"] }),
+        part("03", { files: ["src/03.ts"] }),
+        part("04", { dependsOn: ["02"], files: ["src/04.ts"] }),
+      ],
+      [],
+      { ...LIMITS, maxContextTokens: 25000 },
+      { path: "issue.md", names: undefined, acs: [], bytes: 4000 },
+      repo,
+    );
+    // Each part: (1000 + 40000) / 4 = 10250 tokens; the issue 1000.
+    expect(verifyGroups).toEqual([
+      { group: 1, parts: ["01", "03"], tokens: 21500 },
+      { group: 2, parts: ["02", "04"], tokens: 21500 },
+    ]);
+  });
+
+  it("gives a part above the limit a group of its own", () => {
+    const { verifyGroups } = checkPlan(
+      [part("01", { files: ["src/01.ts"] }), part("02", { files: ["src/02.ts"] })],
+      [],
+      { ...LIMITS, maxContextTokens: 5000 },
+      undefined,
+      repo,
+    );
+    expect(verifyGroups.map((group) => group.parts)).toEqual([["01"], ["02"]]);
   });
 });

@@ -13,6 +13,7 @@ export const checkResult = z.object({
     maxTasks: z.number().int().positive(),
     maxFiles: z.number().int().positive(),
     maxBytes: z.number().int().positive(),
+    maxContextTokens: z.number().int().positive(),
   }),
   /** The issue `--issue` named, its scenario names and AC ids; null without `--issue`. */
   issue: z
@@ -29,6 +30,10 @@ export const checkResult = z.object({
     }),
   ),
   waves: z.array(z.object({ wave: z.number().int().positive(), parts: z.array(id).min(1) })),
+  /** The plan verifiers' shares within `plan.verify.max-context-tokens`, in wave order. */
+  verifyGroups: z.array(
+    z.object({ group: z.number().int().positive(), parts: z.array(id).min(1), tokens: count }),
+  ),
   problems: z.array(
     z.object({ check: z.enum(CHECKS), parts: z.array(id), message: z.string().min(1) }),
   ),

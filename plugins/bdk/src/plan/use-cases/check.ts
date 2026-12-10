@@ -1,5 +1,6 @@
 // `bdk plan check <dir> [--issue <file>]`: the parts of a plan checked against the configured part
-// limits and, with `--issue`, against the scenarios (or AC ids) of the Change's issue
+// limits and, with `--issue`, against the scenarios (or AC ids) of the Change's issue; the code
+// patterns against the project's files, which also size the verify groups
 // (`docs/bdk/concepts/stages.md`). Plan faults are the answer; only a missing directory or issue
 // file and a missing or invalid configuration are errors.
 
@@ -9,7 +10,7 @@ import { loadConfig } from "../../config/index.ts";
 import type { ConfigDeps } from "../../config/index.ts";
 import { CliError } from "../../shared/cli/index.ts";
 import { checkPlan } from "../domain/check.ts";
-import type { IssueScenarios, Limits } from "../domain/check.ts";
+import type { IssueScenarios, Limits, Repo } from "../domain/check.ts";
 import { readIssueAcs, readIssueScenarios, readPart } from "../domain/part.ts";
 import type { CheckResult } from "../schema/check.ts";
 import { readPartFiles } from "../store/parts.ts";
@@ -36,8 +37,13 @@ function limits(deps: PlanDeps): Limits {
       "Run bdk config check.",
     );
   }
-  const part = config.settings.plan.part;
-  return { maxTasks: part["max-tasks"], maxFiles: part["max-files"], maxBytes: part["max-bytes"] };
+  const { part, verify } = config.settings.plan;
+  return {
+    maxTasks: part["max-tasks"],
+    maxFiles: part["max-files"],
+    maxBytes: part["max-bytes"],
+    maxContextTokens: verify["max-context-tokens"],
+  };
 }
 
 function issueScenarios(deps: PlanDeps, path: string): IssueScenarios {
@@ -49,7 +55,25 @@ function issueScenarios(deps: PlanDeps, path: string): IssueScenarios {
       "Pass the issue.md of the Change: .bdk/runs/<change>/issue.md.",
     );
   }
-  return { path, names: readIssueScenarios(text), acs: readIssueAcs(text) };
+  return {
+    path,
+    names: readIssueScenarios(text),
+    acs: readIssueAcs(text),
+    bytes: new TextEncoder().encode(text).length,
+  };
+}
+
+/** The project's files as they are now, from the working directory; a directory is no file. */
+function repo(deps: PlanDeps): Repo {
+  return (path) => {
+    const text = deps.files.readText(resolve(deps.cwd, path));
+    if (text === undefined) return undefined;
+    const lines = text.split(/\r?\n/);
+    return {
+      bytes: new TextEncoder().encode(text).length,
+      lines: lines.at(-1) === "" ? lines.length - 1 : lines.length,
+    };
+  };
 }
 
 /** Checks the plan in `dir`; with `issue`, the path of the Change's issue body, its scenarios too. */
@@ -62,6 +86,7 @@ export function check(deps: PlanDeps, dir: string, issue?: string): CheckResult 
     strays,
     applied,
     scenarios,
+    repo(deps),
   );
   return {
     ok: checked.problems.length === 0,
@@ -76,6 +101,7 @@ export function check(deps: PlanDeps, dir: string, issue?: string): CheckResult 
           },
     parts: checked.parts.map((part) => ({ ...part, dependsOn: [...part.dependsOn] })),
     waves: checked.waves.map((wave) => ({ ...wave, parts: [...wave.parts] })),
+    verifyGroups: checked.verifyGroups.map((group) => ({ ...group, parts: [...group.parts] })),
     problems: checked.problems.map((problem) => ({ ...problem, parts: [...problem.parts] })),
   };
 }

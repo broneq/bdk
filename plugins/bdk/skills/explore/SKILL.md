@@ -1,7 +1,7 @@
 ---
 name: explore
-description: 'Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - to explore/design-code.md, and answers follow-up questions of the design stage. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.'
-argument-hint: "[change-name] [follow-up NN: question]"
+description: 'Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - to explore/design-code.md, and answers follow-up questions of the design and plan stages. Use when a Change is about to be designed or planned without a map, when asked what code a proposal touches, or when /bdk:design or /bdk:plan needs the code map.'
+argument-hint: "[change-name] [--stage plan] [follow-up NN [for the plan]: question]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(git log *) Bash(git show *) Read Grep Glob Write Agent
 ---
 
@@ -23,7 +23,7 @@ Done when you are `bdk:explorer`, or the agent has answered.
 
 ## 1. Find the Change
 
-The argument names the Change. When the text after it is `follow-up <NN>: <question>`, read `explore/index.md` and the explore files it lists, then go to [Follow-up questions](#follow-up-questions): map nothing else. Without a Change name, take the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to map, and stop.
+The argument names the Change. The stage you write into a front matter is `design`, or `plan` when the arguments hold `--stage plan` or the follow-up says `for the plan`: the stage that asked. When the text after it is `follow-up <NN>: <question>` or `follow-up <NN> for the plan: <question>`, read `explore/index.md` and the explore files it lists, then go to [Follow-up questions](#follow-up-questions): map nothing else. Without a Change name, take the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to map, and stop.
 
 Read `.bdk/runs/<change>/issue.md` whole; its `## Proposal` says what the Change adds or changes. When `.bdk/runs/<change>/explore/design-recon.md` exists, read it too: its facts about the acceptance criteria are settled, so do not check them again; build on them. Done when you know the Change and what it adds or changes.
 
@@ -43,7 +43,7 @@ Write `.bdk/runs/<change>/explore/design-code.md` (create the directories): a fr
 ---
 question: What code does <change> touch?
 summary: <one line: the main places it touches and the main gap>
-stage: design
+stage: <design or plan>
 covers: [modules, callers, tests, constraints]
 files: [<every project file you read for the map>]
 ui: <yes or no>
@@ -74,13 +74,13 @@ Reply with the path of the map and at most three lines: how many places it touch
 
 ## Follow-up questions
 
-A follow-up is one question of the design stage that the explore files do not answer: `Follow-up <NN>: <question>` when you are continued with `SendMessage`, or `follow-up <NN>: <question>` after the Change name in the arguments. Answer that question only, from the code as in step 2: read what it needs and no more. Write the answer to `.bdk/runs/<change>/explore/followup-<NN>.md`, a file of its own, so the index lists it and the design, the verifier and the plan read it; never edit the map or an earlier follow-up:
+A follow-up is one question of the design or plan stage that the explore files do not answer: `Follow-up <NN>: <question>` when you are continued with `SendMessage`, or `follow-up <NN>: <question>` (`follow-up <NN> for the plan: <question>`) after the Change name in the arguments. Answer that question only, from the code as in step 2: read what it needs and no more. Write the answer to `.bdk/runs/<change>/explore/followup-<NN>.md`, a file of its own, so the index lists it and the design, the verifiers and the plan read it; never edit the map or an earlier follow-up:
 
 ```markdown
 ---
 question: <the question, as asked>
 summary: <one line: the answer>
-stage: design
+stage: <design or plan>
 covers: [<each dimension the answer settles>]
 files: [<every project file you read for it>]
 ---

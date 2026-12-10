@@ -509,6 +509,15 @@ export const SettingsSchema = z
           })
           .prefault({})
           .meta(about("Size limits of one plan part, so one agent can finish it.")),
+        verify: z
+          .strictObject({
+            "max-context-tokens": count(
+              120000,
+              "Most tokens one plan verifier reads of its parts and the project files they list, estimated at 4 bytes a token, the issue included; `bdk plan check` cuts the parts into verify groups by it, and `/bdk:plan` starts one verifier per group.",
+            ),
+          })
+          .prefault({})
+          .meta(about("How `/bdk:plan` shares the verification of a plan among verifiers.")),
       })
       .prefault({})
       .meta({

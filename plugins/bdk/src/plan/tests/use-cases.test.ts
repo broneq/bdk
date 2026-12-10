@@ -46,6 +46,10 @@ function part(id: string, deps: string[], files: string[], tasks = 2): string {
     ...files.map((file) => `  - ${file}`),
     "---",
     "",
+    "## Pattern",
+    "",
+    "- New: a test part.",
+    "",
     "## Tasks",
     "",
     ...Array.from({ length: tasks }, (_, i) => `${String(i + 1)}. task`),
@@ -81,7 +85,7 @@ describe("check", () => {
     expect(checkResult.parse(result)).toEqual(result);
     expect(result).toMatchObject({
       ok: true,
-      limits: { maxTasks: 5, maxFiles: 10, maxBytes: 8192 },
+      limits: { maxTasks: 5, maxFiles: 10, maxBytes: 8192, maxContextTokens: 120000 },
       waves: [
         { wave: 1, parts: ["01"] },
         { wave: 2, parts: ["02"] },
@@ -98,7 +102,12 @@ describe("check", () => {
       [`${ROOT}/${PARTS}/01.md`]: part("01", [], ["src/a.ts"], 6),
     });
     const result = check(d, `${ROOT}/${PARTS}`);
-    expect(result.limits).toEqual({ maxTasks: 7, maxFiles: 10, maxBytes: 8192 });
+    expect(result.limits).toEqual({
+      maxTasks: 7,
+      maxFiles: 10,
+      maxBytes: 8192,
+      maxContextTokens: 120000,
+    });
     expect(result.ok).toBe(true);
   });
 

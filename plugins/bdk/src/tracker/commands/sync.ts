@@ -17,7 +17,7 @@ export function syncCommand(deps: TrackerDeps): Command {
       publish: {
         type: "string",
         description:
-          "design: publish issue.md as the BDK design comment; plan: the BDK plan comment (checklist.md and the plan parts) and, with it, the design comment. Each is edited in place once it exists, and recorded in design/published.md or plan/published.md",
+          "design: publish issue.md as the BDK design comment; plan: the BDK plan comment (plan/overview.md, checklist.md and the plan parts) and, with it, the design comment. Each is edited in place once it exists, and recorded in design/published.md or plan/published.md",
       },
       "comment-file": {
         type: "string",

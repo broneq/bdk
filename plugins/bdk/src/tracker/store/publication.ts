@@ -1,4 +1,4 @@
-// The run files a publication holds (ADR-0041): `issue.md`, `checklist.md` and the plan parts of
+// The run files a publication holds (ADR-0041): `issue.md`, the plan overview, `checklist.md` and the plan parts of
 // `.bdk/runs/<id>/`, read to publish them and written when the run is rebuilt from the tracker.
 // A file the tracker replaces is kept under `replaced/` first, so no local edit is lost.
 
@@ -13,13 +13,16 @@ export function runDir(run: string): string {
   return join(RUNS_DIR, run);
 }
 
-/** `checklist.md`, when it exists, and every part `plan/parts/NN.md`, in path order. */
+/**
+ * `plan/overview.md` and `checklist.md`, each when it exists, and every part `plan/parts/NN.md`
+ * in path order: the overview first, so a reader of the comment meets the TL;DR before the parts.
+ */
 export function readPlanFiles(files: Files, root: string, run: string): PublishedFile[] {
   const at = (path: string): string => join(root, runDir(run), path);
   const parts = (files.list(at("plan/parts")) ?? [])
     .filter((entry) => !entry.dir && /^\d{2}\.md$/.test(entry.name))
     .map((entry) => `plan/parts/${entry.name}`);
-  return ["checklist.md", ...parts].flatMap((path) => {
+  return ["plan/overview.md", "checklist.md", ...parts].flatMap((path) => {
     const text = files.readText(at(path));
     return text === undefined ? [] : [{ path, text }];
   });

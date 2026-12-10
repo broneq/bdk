@@ -33,7 +33,7 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
                                       (the source, word for word)
     source/proposal.md                /bdk:diagnose-bug without an issue (the body of the new issue)
     scope-log.md                      /bdk:intake, /bdk:design-architecture (append only)
-    explore/index.md                  /bdk:design
+    explore/index.md                  /bdk:design, /bdk:plan
     explore/design-recon.md           /bdk:recon (in /bdk:design, a Change with AC)
     explore/design-code.md            explore
     explore/design-prior-art.md       explore-prior-art
@@ -51,7 +51,11 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
     design/published.md               bdk tracker sync, bdk tracker fetch; /bdk:design for a
                                       sub-issue with design: none
     plan/parts/NN.md                  /bdk:plan-draft / /bdk:diagnose-bug (01 only)
-    plan/verify-N.md                  /bdk:verify-plan
+    plan/explore-check.md             /bdk:plan-explore-check
+    plan/overview.md                  /bdk:plan-draft (TL;DR, risks, choices)
+    plan/verify-N/<share>.md          /bdk:verify-plan (parts-01-03.md, cross.md, recheck.md, all.md)
+    plan/verify-N.md                  /bdk:judge-plan (the pass report)
+    plan/fixed-N.md                   /bdk:plan-draft (the places a fix of verify-N.md changed)
     plan/published.md                 bdk tracker sync, bdk tracker fetch
     checklist.md                      /bdk:plan-draft (the items), /bdk:conform-part
                                       (each item's status and evidence)
@@ -101,17 +105,21 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
 | `explore/followup-NN.md` | `/bdk:explore` (a follow-up: the designer ends with `Needs explore: <question>`, `/bdk:design` sends it to the explorer) | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | the answer to one question the map left out, with `file:line`, and front matter (question, summary, stage, covers, files); a key decision that rests on it names it | asked again by the next design run that needs the fact |
 | `explore/design-product.md` | `/bdk:explore-product` (beside `/bdk:explore`, only with a `tools.e2e` item) | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan` | how the product behaves today where the Change changes it: per process the commands or requests and what the product showed, with front matter (question, summary, stage, files); absent for a Change that only adds | written with the code map, never regenerated |
 | `explore/design-ui.md` | `/bdk:explore-ui` (beside the other explorers with a `browser` item of `tools.e2e`, or after the code map marks a UI surface; never under `policy.design.ux: off`) | `/bdk:design` (whether `/bdk:design-ui` runs), `/bdk:design-ui`, `/bdk:design-architecture`, `/bdk:verify-design` | the screens the Change touches: flows, states today, components and design system, accessibility facts, each with `file:line` or the observed page; absent for a Change that touches no UI | written with the map, never regenerated |
-| `explore/index.md` | `/bdk:design` (rewritten whole) | the drafters and verifiers | one line per file of `explore/` (design and follow-up files): its stage, the dimensions it covers (`modules`, `callers`, `tests`, `prior-art`, `building-blocks`, `constraints`, `acceptance`, `product`, `ui`), its question and summary, so a reader opens only the one it needs and sees whether a dimension is missing | rebuilt by the next design run |
+| `explore/index.md` | `/bdk:design`, `/bdk:plan` (rewritten whole) | the drafters and verifiers | one line per file of `explore/` (design and follow-up files): its stage, the dimensions it covers (`modules`, `callers`, `tests`, `prior-art`, `building-blocks`, `constraints`, `acceptance`, `product`, `ui`), its question and summary, so a reader opens only the one it needs and sees whether a dimension is missing | rebuilt by the next design run |
 | `design/grilling-ui.md` | `bdk:ui-designer` (`/bdk:design-ui`), as `design/grilling.md` | the UI designer on resume, `/bdk:verify-design` | every UX question it asked you (`U1`, `U2`, ...), in the format of `design/grilling.md` | an answered question is never asked again |
 | `design/ui/*.html` | `bdk:ui-designer` (`/bdk:design-ui`), one per option of a layout decision | you (opened in the browser beside the question), `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:e2e-check` | self-contained HTML mockups of a screen in the states a decision touches; `## User experience` names the chosen one | the section names no picture of the layout; prose stays |
 | `design/grilling.md` | `bdk:designer` (`/bdk:design-architecture`), each frontier when it asks it and each answer when it comes | the designer on resume, `/bdk:verify-design` | every question it asked you, numbered across the design: its kind (decision, assumption, term, edge case, scope entry), what it depends on, its source, the recommendation, your answer and whether you took the recommendation; `page:` whether you answer on a Lavish page | an answered question is never asked again ([ADR-0033](../../adr/0033-design-asks-by-grilling.md)) |
 | `design/intent.html` | `bdk:designer` (`/bdk:design-architecture` in intent page mode) | you, opened when the design is published | every change of the intent and the AC since intake on one page: struck intent, the AC before and after, a card per change, the flow before and after; its `bdk-scope-log` meta names the last log entry it shows | written again at the next publication with a scope change |
-| `design/verify-N.md`, `plan/verify-N.md` | `bdk:verifier` (a new number per pass) | `bdk run status` (the last one's `verdict`, and whether its `input` is current), the drafter (`verdict: fail` puts it in fix mode), `/bdk:plan` (needs the last design report to pass) | the check's verdict with evidence; their count is the `policy.budgets.verifier` budget | the previous report becomes the last one |
+| `design/verify-N.md`, `plan/verify-N.md` | `bdk:verifier` for the design, `bdk:judge` (`/bdk:judge-plan`) for the plan, from the share reports of its pass (a new number per pass) | `bdk run status` (the last one's `verdict`, and whether its `input` is current), the drafter (`verdict: fail` puts it in fix mode), `/bdk:plan` (needs the last design report to pass) | the check's verdict with evidence; their count is the `policy.budgets.verifier` budget | the previous report becomes the last one |
 | `design/parent.md` | `/bdk:design`, at the parent's split, for a sub-issue with `design: full`: frontmatter `parent: <change>` | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft` and `/bdk:verify-plan` | the parent whose key decisions bind the sub-issue's own design | its design is not bound by the parent's decisions |
 | `design/issue-body.md` | `/bdk:design`, for a Change opened from an intent | `bdk tracker create` | the body of the new issue: the intent and the acceptance criteria | written again if the issue is not created yet |
 | `design/published.md`, `plan/published.md` | `bdk tracker sync --publish` and `bdk tracker fetch` (a rebuild); by hand for a tracker other than GitHub; `/bdk:design` for a sub-issue with `design: none`, at the parent's split, naming `parent: <change>` | `/bdk:design` and `/bdk:plan` (nothing left to run), `bdk run status` (a designed Change passes the design only with a current `design/published.md`, and the plan stage needs a current `plan/published.md`), `/bdk:plan` and the plan blocks (`parent` names the issue whose key decisions bind a sub-issue) | the [publication record](#publication-records): which comment holds the stage's result, the last scope-log entry published, and the input published | the stage publishes again; a current comment is not posted twice |
 | `design/split.json` and `design/sub-<key>.md` per sub-issue | `bdk:designer` (`/bdk:design-architecture`), when it proposes a split | `/bdk:verify-design`, `bdk tracker split` when the design is published, `bdk run status` (once the design is published: done, split into sub-issues), `/bdk:plan` (names the sub-issues instead) | the sub-issues of a change too large for one pull request, with their blockers ([sub-issues](./tracker-specs.md#sub-issues)) | `bdk run status` puts the Change back to plan |
 | `plan/parts/NN.md` | `/bdk:plan-draft` (`/bdk:diagnose-bug` writes `01`) | `bdk plan check`, `/bdk:verify-plan`, the execute lead, `bdk run status` | the work in parts, one agent each ([how a plan is cut](./stages.md#how-a-plan-is-cut)) | `bdk run status` puts the Change back to plan |
+| `plan/explore-check.md` | `bdk:explorer` (`/bdk:plan-explore-check`), once per Change | `/bdk:plan` (the follow-ups to order), `/bdk:plan-draft` | per dimension whether the explore index is enough to plan, and the follow-up questions; frontmatter `enough: yes` or `no` | `/bdk:plan` checks the exploration again |
+| `plan/overview.md` | `/bdk:plan-draft` | you, `/bdk:verify-plan` (cross share), the published plan | the TL;DR of the plan in at most five lines, its risks, the choices the planner made and what it left outside the acceptance criteria | written again with the parts |
+| `plan/verify-N/<share>.md` | `bdk:verifier` (`/bdk:verify-plan`), one per share of pass N: `parts-<ids>.md` per verify group, `cross.md`, `recheck.md` after a fix, `all.md` when typed without a share | `/bdk:judge-plan` | the remarks of one verifier, numbered within the share; frontmatter `verdict` | ignored by `bdk run status` |
+| `plan/fixed-N.md` | `bdk:planner` (`/bdk:plan-draft` fixing `plan/verify-N.md`) | `/bdk:plan` (a recheck pass instead of a full one), the recheck verifier | each blocking item fixed and the part and task it changed | the next pass is a full one |
 | `checklist.md` | `/bdk:plan-draft` (the items), `bdk:conformer` (the `Status` and `Evidence` cells of its part's items) | `/bdk:verify-plan`, `bdk:conformer`, `bdk:reviewer`, `bdk:judge`, `/bdk:close` through `bdk run checklist` | what to check in each part after it is built, item by item, with its answer and the evidence ([the rules checklist](#the-rules-checklist)) | `/bdk:close` finds no checklist and closes without it; the plan report turns stale, since the checklist was part of its input |
 | `execute/part-NN.md` | `bdk:implementer` | the lead, `/bdk:conform-part`, the implementer's retry | what was built, the checks, a blocker with its evidence | the conformer refuses the part; a retry starts without the hint |
 | `execute/conform-NN.md` | `bdk:conformer` | the lead (commits only on `PASS`), the implementer's retry | the gate before a part's commit | the part is conformed again |
@@ -136,7 +144,7 @@ Once a Change's pull request is merged, nothing reads its directory any more: ke
 
 Every agent report starts with what decides. A verifier report (`verify-N.md`, `spec-conformance.md`) and a publication record (`design/published.md`, `plan/published.md`) start with a YAML frontmatter that `bdk run status` reads and checks against its schema: `verdict: pass` or `verdict: fail`, and for a record the comment that holds what was published. A file it reads whose frontmatter is missing, is not YAML, or holds a wrong value or an unknown key stops `bdk run status` with `env/invalid-run-state` naming the file, so a reworded skill cannot be read as a silent fail. Every other report starts with one line that decides: `Status: done` or `Status: blocker` for an author (`execute/part-NN.md`, `execute/wave-N.md`), `Verdict: PASS` or `Verdict: FAIL` for the conformer (`execute/conform-NN.md`), and for the E2E tester (`e2e/verdict.md`) also `Verdict: SKIPPED` or `Verdict: BLOCKED`, which only skills read. Callers decide on that alone, so one rule resumes every stage: a missing report means the step has not run, and what it starts with says whether the next step may start. Fixed sections follow it.
 
-A verifier report (`/bdk:verify-design`, `/bdk:verify-plan`, `/bdk:spec-conformance`):
+A verifier report (`/bdk:verify-design`, `/bdk:spec-conformance`, and the plan's pass report from `/bdk:judge-plan`, which adds `## Rejected` for the remarks it found wrong):
 
 ```markdown
 ---
@@ -222,8 +230,10 @@ flowchart TB
   DG -.->|"split: bdk tracker split"| SUB[("sub-issues, each<br/>a run directory")]
   GM -->|"you start /bdk:plan"| PD["/bdk:plan-draft"]
   PD --> PP[("R/plan/parts/NN.md")]
-  PP --> VP["/bdk:verify-plan"]
-  VP --> PV[("R/plan/verify-N.md")]
+  PP --> VP["/bdk:verify-plan<br/>per share"]
+  VP --> VS[("R/plan/verify-N/*.md")]
+  VS --> JP["/bdk:judge-plan"]
+  JP --> PV[("R/plan/verify-N.md")]
   PV -->|"FAIL: Must address"| PD
   PV -->|"PASS: bdk tracker sync<br/>--publish plan"| IP[("the issue:<br/>BDK plan comment")]
   PV --> PM[("R/plan/published.md")]

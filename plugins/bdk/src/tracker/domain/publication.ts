@@ -13,7 +13,7 @@ export type Publication = (typeof PUBLICATIONS)[number];
 export const COMMENT_LIMIT = 65536;
 
 /** A plan file a `BDK plan` comment may hold: never a path outside these. */
-const PLAN_FILE = /^(checklist\.md|plan\/parts\/\d{2}\.md)$/;
+const PLAN_FILE = /^(plan\/overview\.md|checklist\.md|plan\/parts\/\d{2}\.md)$/;
 
 const MARKER = /^<!-- bdk:(design|plan)((?: [a-z_]+=[^\s>]+)*) -->$/;
 const FILE_MARKER = /^<!-- bdk:file (\S+) -->$/;
@@ -43,7 +43,7 @@ export interface PlanComment {
   readonly kind: "plan";
   /** The hash of the `issue.md` the plan was published against. */
   readonly issue: string;
-  /** `checklist.md` and the parts `plan/parts/NN.md`, in path order. */
+  /** `plan/overview.md`, `checklist.md` and the parts `plan/parts/NN.md`, in that order. */
   readonly files: readonly PublishedFile[];
 }
 

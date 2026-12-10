@@ -43,6 +43,10 @@ A test reads an empty ledger file.
 
 - None: the part adds a test of behaviour the code already has.
 
+## Pattern
+
+- New: no code of the project does this yet; the part sets its own shape.
+
 ## Tasks
 
 1. Test parseEntries on the empty string (fixes f-5e1b2c7d9a01)

@@ -1,6 +1,7 @@
 // The plan checks of `bdk plan check` (`docs/bdk/concepts/stages.md`): pure rules over the
-// parts read from one directory. Waves are longest-path layers of `depends-on`; the parts run one
-// at a time in wave order, so a file several parts of one wave list is no problem.
+// parts read from one directory. Waves are longest-path layers of `depends-on`; the parts of one
+// wave run at the same time in one checkout, so no two of them may list the same file (#542). The
+// verify groups cut the parts into the plan verifiers' shares of `plan.verify.max-context-tokens`.
 
 import { PRESENT_MARKER } from "./part.ts";
 import type { Part } from "./part.ts";
@@ -18,9 +19,11 @@ export const CHECKS = [
   "max-files",
   "max-bytes",
   "present-scenario",
+  "pattern",
   "scenario-coverage",
   "unknown-dependency",
   "cycle",
+  "shared-file",
 ] as const;
 export type Check = (typeof CHECKS)[number];
 
@@ -71,6 +74,11 @@ export const PROBLEMS: Readonly<Record<Check, ProblemDoc>> = {
     meaning: `A scenario the part marks \`${PRESENT_MARKER}\` has no \`Verified by:\` line that names it and ends \`${PRESENT_ENDING}\`, or a line with that ending also names a scenario of the part that is not marked. The implementer reads the ending as a test that passes before any code; without it, it stops the part when the test passes, and on an unmarked scenario it takes a missing behaviour for a present one.`,
     fix: `Give each present scenario a \`Verified by:\` line of its own in the task that adds its test (a task may hold several): the scenario, the test with its exact input and expected result, and the ending \`${PRESENT_ENDING}\`. Name the other scenarios of the task on a line without it. When the behaviour is not present after all, remove the marker.`,
   },
+  pattern: {
+    meaning:
+      "The part names no reference pattern, or names one the check cannot read or find. Every part follows a pattern its implementer can open: existing code as `` `path:from-to` `` and one sentence, a design-pattern rule of the pack, or a new pattern with the reason none fits. A code pattern must point at lines of a file the project holds now.",
+    fix: "Write a `## Pattern` section with one item per pattern: `` - `src/export-json.ts:8-30` writes a date range to a file; the CSV export follows its flow ``, `- BDK-DP-3: <why the rule shapes the part>`, or `- New: <why no existing code fits>`. Correct a path or line range that does not exist.",
+  },
   "scenario-coverage": {
     meaning:
       "Checked only with `--issue`. The parts own the issue's scenarios when it has any, its acceptance criteria otherwise (ADR-0038). A scenario of the issue's `## Acceptance scenarios` (a `###` heading), or without scenarios an AC id under `## Proposal` / `### Acceptance` that is not struck, is named by no part, or by more than one; a part's `Scenario:` or `AC-<n>` line names none of the issue's; a part names an AC id while the issue has scenarios; or the issue has neither. Names match exactly, so a scenario the design renamed leaves its old name unknown and its new one uncovered.",
@@ -86,6 +94,11 @@ export const PROBLEMS: Readonly<Record<Check, ProblemDoc>> = {
       "Parts depend on each other in a cycle, or a part depends on itself, so no order can build them. They get no wave.",
     fix: "Remove the edge that is not needed: `depends-on` lists only the parts whose output a part uses. When two parts truly need each other, move what both need into a part of its own that both depend on, or merge them.",
   },
+  "shared-file": {
+    meaning:
+      "Two parts of one wave list the same file. The parts of a wave are built at the same time in one checkout, so both would change that file at once.",
+    fix: "Give the file to one part: move the work on it into that part, merge the two parts, or make the later one depend on the other when it uses its output.",
+  },
 };
 
 /**
@@ -98,6 +111,8 @@ export interface IssueScenarios {
   readonly path: string;
   readonly names: readonly string[] | undefined;
   readonly acs: readonly string[];
+  /** The size of the issue file, which every plan verifier reads beside its parts. */
+  readonly bytes?: number;
 }
 
 export interface Problem {
@@ -111,7 +126,21 @@ export interface Limits {
   readonly maxTasks: number;
   readonly maxFiles: number;
   readonly maxBytes: number;
+  /** `plan.verify.max-context-tokens`: the share of one plan verifier. */
+  readonly maxContextTokens: number;
 }
+
+/** A file of the project as it is before the plan is built. */
+export interface RepoFile {
+  readonly bytes: number;
+  readonly lines: number;
+}
+
+/** Looks a repository-relative path up in the project; undefined when it does not exist. */
+export type Repo = (path: string) => RepoFile | undefined;
+
+/** The token estimate of a text: about four bytes a token. */
+export const BYTES_PER_TOKEN = 4;
 
 export interface PartSummary {
   readonly id: string;
@@ -127,9 +156,17 @@ export interface Wave {
   readonly parts: readonly string[];
 }
 
+/** One plan verifier's share: parts in wave order, and its token estimate. */
+export interface VerifyGroup {
+  readonly group: number;
+  readonly parts: readonly string[];
+  readonly tokens: number;
+}
+
 export interface Checked {
   readonly parts: readonly PartSummary[];
   readonly waves: readonly Wave[];
+  readonly verifyGroups: readonly VerifyGroup[];
   readonly problems: readonly Problem[];
 }
 
@@ -293,15 +330,92 @@ function coverageProblems(parts: readonly Part[], issue: IssueScenarios): Found[
   return ownership(owned, issue.acs, AC, issue.path);
 }
 
+/** The pattern problems of one part; with `repo`, a code pattern's file and lines are looked up. */
+function patternProblems(part: Part, repo: Repo | undefined): string[] {
+  if (part.patterns === undefined) return ["has no ## Pattern section"];
+  if (part.patterns.length === 0) return ["has no item under ## Pattern"];
+  return part.patterns.flatMap((pattern) => {
+    if (pattern.kind === "invalid") {
+      return [
+        `## Pattern item "${pattern.text}" is none of \`path:from-to\` and a sentence, BDK-DP-<n>: <why>, New: <reason>`,
+      ];
+    }
+    if (pattern.kind !== "code") return [];
+    const range = `${pattern.path}:${String(pattern.from)}-${String(pattern.to)}`;
+    if (pattern.from < 1 || pattern.to < pattern.from) {
+      return [`pattern ${range} is no line range: lines start at 1 and run forward`];
+    }
+    if (repo === undefined) return [];
+    const file = repo(pattern.path);
+    if (file === undefined) return [`pattern ${range} names a file the project does not hold`];
+    if (pattern.to > file.lines) {
+      return [`pattern ${range} ends past line ${String(file.lines)}, the end of the file`];
+    }
+    return [];
+  });
+}
+
+/** The files two or more parts of one wave list, one message per file. */
+function sharedFiles(parts: readonly Part[], waveOf: ReadonlyMap<string, number | null>): Found[] {
+  const owners = new Map<string, string[]>();
+  for (const part of parts) {
+    const at = waveOf.get(part.id);
+    if (at === null || at === undefined) continue;
+    for (const file of part.files) {
+      const key = `${String(at)}\u0000${file}`;
+      owners.set(key, [...(owners.get(key) ?? []), part.id]);
+    }
+  }
+  const found: Found[] = [];
+  for (const [key, ids] of owners) {
+    if (ids.length < 2) continue;
+    const [at = "", file = ""] = key.split("\u0000");
+    found.push({ parts: ids, message: `parts ${list(ids)} of wave ${at} both list ${file}` });
+  }
+  return found;
+}
+
+/**
+ * The plan verifiers' shares: the parts in wave order (a part without a wave last), each costing
+ * its own bytes and those of the files it lists that the project holds, cut greedily so that a
+ * share and the issue stay within `maxContextTokens`. A part above the limit alone is a share.
+ */
+function verifyGroups(
+  parts: readonly Part[],
+  waveOf: ReadonlyMap<string, number | null>,
+  limits: Limits,
+  repo: Repo | undefined,
+  issueBytes: number,
+): VerifyGroup[] {
+  const tokens = (bytes: number): number => Math.ceil(bytes / BYTES_PER_TOKEN);
+  const base = tokens(issueBytes);
+  const wave = (id: string): number => waveOf.get(id) ?? Number.MAX_SAFE_INTEGER;
+  const ordered = [...parts].sort((a, b) => wave(a.id) - wave(b.id) || byId(a, b));
+  const groups: { parts: string[]; tokens: number }[] = [];
+  for (const part of ordered) {
+    const code = part.files.reduce((sum, file) => sum + (repo?.(file)?.bytes ?? 0), 0);
+    const cost = tokens(part.bytes + code);
+    const last = groups.at(-1);
+    if (last !== undefined && last.tokens + cost <= limits.maxContextTokens) {
+      last.parts.push(part.id);
+      last.tokens += cost;
+    } else groups.push({ parts: [part.id], tokens: base + cost });
+  }
+  return groups.map((group, index) => ({ group: index + 1, ...group }));
+}
+
 /**
  * Checks the parts of one plan (any order) and the stray `.md` file names next to them; with
- * `issue`, also that the parts name each scenario of the issue, or each AC without one, exactly once.
+ * `issue`, also that the parts name each scenario of the issue, or each AC without one, exactly once;
+ * with `repo`, also that a code pattern points at lines the project holds, and the verify groups
+ * count the files the parts list.
  */
 export function checkPlan(
   given: readonly Part[],
   strays: readonly string[],
   limits: Limits,
   issue?: IssueScenarios,
+  repo?: Repo,
 ): Checked {
   const parts = [...given].sort(byId);
   const problems: Problem[] = [];
@@ -331,6 +445,7 @@ export function checkPlan(
       }
     }
     for (const message of presentProblems(part)) add("present-scenario", [part.id], message);
+    for (const message of patternProblems(part, repo)) add("pattern", [part.id], message);
   }
   if (issue !== undefined) {
     for (const found of coverageProblems(parts, issue)) {
@@ -387,6 +502,8 @@ export function checkPlan(
     waves[slot] = { wave: at, parts: [...(waves[slot]?.parts ?? []), part.id] };
   }
 
+  for (const found of sharedFiles(parts, waveOf)) add("shared-file", found.parts, found.message);
+
   const order = (problem: Problem): number => CHECKS.indexOf(problem.check);
   problems.sort(
     (a, b) =>
@@ -405,6 +522,7 @@ export function checkPlan(
       wave: waveOf.get(part.id) ?? null,
     })),
     waves,
+    verifyGroups: verifyGroups(parts, waveOf, limits, repo, issue?.bytes ?? 0),
     problems,
   };
 }

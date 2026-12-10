@@ -14,7 +14,7 @@ The host nests subagents at most three levels under the main thread. BDK uses tw
 flowchart TB
   O["orchestrators<br/>(main thread)"]
   O -->|"Skill"| MB["main-thread blocks"]
-  O -->|"Agent"| AG["explorer, sonnet (setup, code, product, UI)<br/>intake, haiku<br/>ui-designer, opus<br/>designer, opus<br/>planner, session model<br/>verifier, opus"]
+  O -->|"Agent"| AG["explorer, sonnet (setup, code, product, UI)<br/>intake, haiku<br/>ui-designer, opus<br/>designer, opus<br/>planner, session model<br/>verifier, opus<br/>judge, fable (plan)"]
   D["/bdk:diagnose-run<br/>(main thread, step 0)"]
   D -->|"Agent"| AN["analyst, sonnet"]
   O -->|"Agent, background"| LEADS
@@ -27,11 +27,11 @@ flowchart TB
     end
     subgraph S2[" "]
       direction LR
-      L2["lead:<br/>/bdk:review-round"] --> W2["reviewer, sonnet<br/>comment-auditor, sonnet<br/>verifier, opus<br/>e2e-tester, sonnet<br/>integration-reviewer, opus<br/>judge, sonnet"]
+      L2["lead:<br/>/bdk:review-round"] --> W2["reviewer, sonnet<br/>comment-auditor, sonnet<br/>verifier, opus<br/>e2e-tester, sonnet<br/>integration-reviewer, opus<br/>judge, fable"]
     end
     subgraph S3[" "]
       direction LR
-      L3["lead:<br/>/bdk:pr-review-round"] --> W3["reviewer, sonnet<br/>integration-reviewer, opus<br/>judge, sonnet"]
+      L3["lead:<br/>/bdk:pr-review-round"] --> W3["reviewer, sonnet<br/>integration-reviewer, opus<br/>judge, fable"]
     end
     S1 ~~~ S2 ~~~ S3
   end
@@ -40,7 +40,7 @@ flowchart TB
   style S3 fill:transparent,stroke:transparent
 ```
 
-`bdk:reviewer`, `bdk:integration-reviewer`, `bdk:comment-auditor`, `bdk:judge` and `bdk:e2e-tester` have their skill preloaded through the `skills:` frontmatter; the other agents call the skill their prompt names with the `Skill` tool. Every agent also preloads `command-rules`, the form its Bash commands take (each command alone, no `$` or backtick in free text, files read with Read, Grep and Glob), and `bdk:implementer`, `bdk:conformer` and `bdk:lead` preload `check-protocol`, how a check point is planned, run and recorded. Neither is a command you type; each block points to them instead of repeating them ([ADR-0030](../../adr/0030-agent-protocols-in-preloaded-reference-skills.md)). A block with an agent of its own (`/bdk:intake`, `/bdk:explore-project`, `/bdk:recon`, `/bdk:explore`, `/bdk:explore-product`, `/bdk:explore-ui`, `/bdk:design-ui`, `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:spec-conformance`, `/bdk:diagnose-run`) starts that agent when it runs in the main thread, instead of doing the work (its step 0), so the author never checks its own work. `/bdk:diagnose-run` has no orchestrator: you type it, and its step 0 starts `bdk:analyst`. `/bdk:review-group`, `/bdk:review-integration`, `/bdk:comment-audit`, `/bdk:judge` and `/bdk:e2e-check` have no step 0: in a round the lead starts their agents, and typed by a user they run in the main thread, like the main-thread blocks of the table below. Why blocks reach their agents this way: [ADR-0023](../../adr/0023-agent-block-starts-its-own-agent.md).
+`bdk:reviewer`, `bdk:integration-reviewer`, `bdk:comment-auditor`, `bdk:judge` and `bdk:e2e-tester` have their skill preloaded through the `skills:` frontmatter; the other agents call the skill their prompt names with the `Skill` tool. Every agent also preloads `command-rules`, the form its Bash commands take (each command alone, no `$` or backtick in free text, files read with Read, Grep and Glob), and `bdk:implementer`, `bdk:conformer` and `bdk:lead` preload `check-protocol`, how a check point is planned, run and recorded. Neither is a command you type; each block points to them instead of repeating them ([ADR-0030](../../adr/0030-agent-protocols-in-preloaded-reference-skills.md)). A block with an agent of its own (`/bdk:intake`, `/bdk:explore-project`, `/bdk:recon`, `/bdk:explore`, `/bdk:explore-product`, `/bdk:explore-ui`, `/bdk:design-ui`, `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-explore-check`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:judge-plan`, `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:spec-conformance`, `/bdk:diagnose-run`) starts that agent when it runs in the main thread, instead of doing the work (its step 0), so the author never checks its own work. `/bdk:diagnose-run` has no orchestrator: you type it, and its step 0 starts `bdk:analyst`. `/bdk:review-group`, `/bdk:review-integration`, `/bdk:comment-audit`, `/bdk:judge` and `/bdk:e2e-check` have no step 0: in a round the lead starts their agents, and typed by a user they run in the main thread, like the main-thread blocks of the table below. Why blocks reach their agents this way: [ADR-0023](../../adr/0023-agent-block-starts-its-own-agent.md).
 
 ## Roles
 
@@ -56,8 +56,10 @@ flowchart TB
 | `/bdk:design-ui` | author (user experience) | `bdk:ui-designer` (opus) | `## User experience` of `R/issue.md`, mockups `R/design/ui/*.html`, the grilling record `R/design/grilling-ui.md` | proposal, UI map, code map, product record, last `verify-N.md` |
 | `/bdk:design-architecture` | author | `bdk:designer` (opus) | the AC under `### Acceptance` when missing or vague (grilled), `## Acceptance scenarios` and `## Key decisions` of `R/issue.md`, a proposed split `R/design/split.json`, the grilling record `R/design/grilling.md` | proposal, user experience, explore map, prior art, product record, UI map and follow-up answers, ADRs, glossary, last `verify-N.md` |
 | `/bdk:verify-design` | verifier | `bdk:verifier` (opus) | `R/design/verify-N.md` | the issue, explore map and product record, code |
-| `/bdk:plan-draft` | author | `bdk:planner` (session's model) | `R/plan/parts/NN.md` | the issue, explore map, code, last `verify-N.md` |
-| `/bdk:verify-plan` | verifier | `bdk:verifier` (opus) | `R/plan/verify-N.md` | parts, the issue, code |
+| `/bdk:plan-explore-check` | author (explore check) | `bdk:explorer` (sonnet) | `R/plan/explore-check.md` | explore index, the issue |
+| `/bdk:plan-draft` | author | `bdk:planner` (session's model) | `R/plan/parts/NN.md`, `R/checklist.md`, `R/plan/overview.md`, after a failed pass `R/plan/fixed-N.md` | the issue, explore index and its files, code, last `verify-N.md` |
+| `/bdk:verify-plan` | verifier | `bdk:verifier` (opus), one per share | `R/plan/verify-N/<share>.md` | its parts or the whole plan, the issue, code |
+| `/bdk:judge-plan` | judge | `bdk:judge` (fable) | `R/plan/verify-N.md` | the share reports of the pass, parts, the issue, code |
 | `/bdk:execute-waves` | lead | `bdk:lead` (sonnet) | `R/state.json`, `R/execute/result.md`, commits | parts, worker reports |
 | `/bdk:implement-part` | author (code) | `bdk:implementer` (sonnet) | product code and tests, `R/execute/part-NN.md` | part, the issue, rules, `CLAUDE.md` |
 | `/bdk:conform-part` | verifier that fixes without changing behaviour | `bdk:conformer` (sonnet) | `R/execute/conform-NN.md`, behaviour-neutral edits | diff, rules, instructions, tasks |
@@ -67,7 +69,7 @@ flowchart TB
 | `/bdk:review-integration` | verifier | `bdk:integration-reviewer` (opus) | finding events | whole Change, group findings |
 | `/bdk:comment-audit` | verifier | `bdk:comment-auditor` (sonnet) | finding events | the comments the round adds (`bdk git comments`), `BDK-CQ-4`, the code around them |
 | `/bdk:e2e-check` | verifier | `bdk:e2e-tester` (sonnet) | `R/review/round-N/e2e/` (`R/e2e/` alone), finding events | the proposal, the running product |
-| `/bdk:judge` | verifier | `bdk:judge` (sonnet) | level events, `round-N/review.md` | findings, code, scenarios, cited rules and instructions |
+| `/bdk:judge` | verifier | `bdk:judge` (fable) | level events, `round-N/review.md` | findings, code, scenarios, cited rules and instructions |
 | `/bdk:triage` | decider | main thread | decision events, `review.md` refresh | judged findings |
 | `/bdk:plan-fixes` | author | main thread | `round-N/fixes/parts/NN.md`, `fixes/index.md` | fix decisions, code |
 | `/bdk:spec-conformance` | verifier | `bdk:verifier` (opus) | `R/close/spec-conformance.md`; in a review round (`--round`) `round-N/spec-conformance.md` and finding events | the issue, diff, E2E results (not in a round) |

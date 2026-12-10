@@ -134,6 +134,10 @@ A ledger file is read into entries with amounts in integer cents.
 
 - Scenario: Amounts with fewer decimals
 
+## Pattern
+
+- New: no code of the project does this yet; the part sets its own shape.
+
 ## Tasks
 
 1. Parse the lines of a ledger file
@@ -161,6 +165,10 @@ files:
 ## Acceptance scenarios
 
 - Scenario: Totals per month
+
+## Pattern
+
+- New: no code of the project does this yet; the part sets its own shape.
 
 ## Tasks
 

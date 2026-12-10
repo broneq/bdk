@@ -72,6 +72,10 @@ A duration of 90 seconds prints as `1:30`, and the formatter uses descriptive na
 
 - Scenario: Minutes and seconds
 
+## Pattern
+
+- `src/duration.js:1-12` formatDuration as it is; the fix keeps its shape and only corrects the division.
+
 ## Tasks
 
 1. Fix f-3a1c9e0b7d22: divide the seconds by 60 for the minutes instead of by 100
@@ -87,6 +91,7 @@ A duration of 90 seconds prints as `1:30`, and the formatter uses descriptive na
 - One task per finding; its first line starts `Fix <finding id>:` and says what changes.
 - `## Acceptance scenarios`: each scenario a finding breaks, and each scenario a finding asks a test for. A scenario whose behaviour is present (step 2) ends with ` (behaviour present)`: `- Scenario: Empty ledger (behaviour present)`. The implementer then expects its test to pass at the first run; without the suffix it stops, since a test that cannot fail proves nothing about a fix. Without any scenario, write `- None.`
 - `Verified by:` for a broken behaviour names a test that reproduces the finding's failure scenario with its exact input and expected result, so the implementer sees it red first; for a test of present behaviour, the scenario and a test with its exact input and expected result, ending `; it passes at its first run, the behaviour is present`, and the task changes no code; for a fix that keeps behaviour (a rename, a rule), the existing tests that must stay green; for a fix of spec text only, `the spec check of the next review round`, with no test. The scenario such a task writes goes into the task, never under the part's `## Acceptance scenarios`: the implementer checks those against `issue.md` before it edits it, and the new one is not there yet. A spec-text-only part therefore lists `- None.` there, while `issue.md` still gets every scenario the task names. Never a command that spends money, needs credentials or reaches an external system.
+- `## Pattern`: the code the fix follows, as `` `path:from-to` `` and one sentence (usually the code around the finding's line, read in step 2), or a design-pattern rule as `BDK-DP-<n>: <why>`, or `New: <reason no existing code fits>`. `bdk plan check` reports a part without it, and a range past the end of its file.
 - `files` lists every file the tasks change, tests included, as exact repository-relative paths (`.bdk/runs/<change>/issue.md` for a scenario).
 
 Done when every plannable finding has its task.

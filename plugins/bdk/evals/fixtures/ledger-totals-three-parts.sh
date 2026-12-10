@@ -43,6 +43,10 @@ files:
 
 - Scenario: Summary of mixed entries
 
+## Pattern
+
+- `src/ledger.js:1-3` balance folds the entries with `reduce`; the new function sits after it in the same shape, with a test file of its own like `src/ledger.test.js:1-7`.
+
 ## Tasks
 
 1. Add `summary` at the end of `src/ledger.js`, calling `income`, `expenses` and `balance`
