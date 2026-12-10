@@ -65,6 +65,7 @@ Write `.bdk/runs/<change>/explore/design-ui.md` (create the directories): a fron
 question: What does a user see today where <change> changes the UI?
 summary: <one line: the screens it touches and the main state missing today>
 stage: design
+covers: [ui]
 files: [<every project file you read for the map>]
 ---
 # UI today: <change>

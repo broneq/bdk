@@ -8,6 +8,8 @@
 | **Sub-issue** | A piece of a Change too large for one pull request, split at the design gate; it runs as its own Change, `<change>-<key>`, from the plan, or from a design of its own bound by the parent's key decisions. |
 | **Stage** | One of intake, design, plan, execute, review, close: one command each. Intake runs inside `/bdk:design` or `/bdk:plan`, whichever you start a Change with. |
 | **Intake** | The cheap block that opens a Change from an issue or an intent (`/bdk:intake` on `bdk:intake`): it keeps the issue word for word in `source/issue.md` and copies its acceptance criteria and implementation notes verbatim into `## Proposal`, rewriting nothing ([`/bdk:intake`](./orchestrators.md#bdk-intake)). |
+| **Explore index** | `explore/index.md` of a Change: one line per explore file with the dimensions it covers (`modules`, `callers`, `tests`, `prior-art`, `building-blocks`, `constraints`, and `acceptance`, `product`, `ui`), so a stage tells whether the exploration is enough before it asks an explorer for more ([run state](./run-state.md)). |
+| **Prior art** | A feature of your repository that already does what a Change does for something else; the design builds on it or says why not. A **building block** is a function, module, helper or declared dependency the Change can reuse. |
 | **Orchestrator** | The command that runs a stage, such as `/bdk:design`; it composes blocks and applies the gate, and does no block's work. |
 | **Block** | One job inside a stage, such as `/bdk:verify-design`; every block is also a skill you can run alone. |
 | **Agent** | A subagent a block runs on, such as `bdk:verifier`, with its own model and tools ([agents](./agents.md)). |

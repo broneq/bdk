@@ -20,23 +20,27 @@ The blocks:
 - **intake**: start an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:intake"`, prompt `Run the skill bdk:intake with the arguments: <issue reference>` for an issue, or `Run the skill bdk:intake with the arguments: --intent "<the intent, word for word>"` for an intent, `model` set to `models.intake.model` and `effort` set to `models.intake.effort`, each only when the configuration above sets it. It opens the Change: `source/issue.md` with the issue or the intent word for word, and `issue.md` with the issue's acceptance criteria verbatim as `AC-<n>` (`None.` for an intent or an issue that states none). Its reply names the Change (`Change: <change>`) and its AC.
 - **explore**: start the explorers in parallel, each an agent with the Agent tool in the foreground (`run_in_background: false`), `subagent_type: "bdk:explorer"`, `model` set to `models.explorer.model` and `effort` set to `models.explorer.effort`, each only when the configuration above sets it, all of them in one message, so they run at the same time and the map takes as long as the slowest:
   - the code: prompt `Run the skill bdk:explore with the arguments: <change>`. It writes `.bdk/runs/<change>/explore/design-code.md`, the code map. Keep the agent ID it returns: the designer's follow-up questions go to it.
+  - the prior art: prompt `Run the skill bdk:explore-prior-art with the arguments: <change>`. It writes `.bdk/runs/<change>/explore/design-prior-art.md`, the features of the repository that already do something similar and the building blocks the Change can reuse, at the level of the architecture; design-architecture chooses the base among them in a key decision.
   - the product, only when the configuration above has a `tools.e2e` item: prompt `Run the skill bdk:explore-product with the arguments: <change>`. It writes `.bdk/runs/<change>/explore/design-product.md`, how the product behaves today where the Change changes it, or replies `Skipped: ...` and writes nothing when the Change only adds.
   - the acceptance criteria, only when `### Acceptance` of `issue.md` holds an `AC-<n>`: prompt `Run the skill bdk:recon with the arguments: <change>`. It checks each AC that holds a condition on the code or names a symbol, file or count, and writes `.bdk/runs/<change>/explore/design-recon.md`, or replies `Skipped: no conditional AC` and writes nothing.
   - the UI, when `policy.design.ux` is `on`, or it is `auto` and the configuration above has a `tools.e2e` item with `driver: browser`: prompt `Run the skill bdk:explore-ui with the arguments: <change>`. It writes `.bdk/runs/<change>/explore/design-ui.md`, the screens the Change touches, their states, components and accessibility facts, or replies `Skipped: no UI surface` and writes nothing.
 
   When `policy.design.ux` is `auto`, the UI explorer did not start, and the front matter of `explore/design-code.md` now says `ui: yes`, start the UI explorer alone the same way, and wait for it: the code map found a UI surface the configuration did not show. Under `off` it never starts.
 
-  Then build the index: list `.bdk/runs/<change>/explore/`, read the front matter of every file in it other than `index.md`, and write `explore/index.md` again whole with Write, one line per file (design and follow-up files alike), its stage, question and summary:
+  Then build the index: list `.bdk/runs/<change>/explore/`, read the front matter of every file in it other than `index.md`, and write `explore/index.md` again whole with Write, one line per file (design and follow-up files alike), its stage, the dimensions of its `covers`, its question and summary:
 
   ```markdown
   # Explore: <change>
 
-  - [design-recon.md](design-recon.md) (design) <question> - <summary>
-  - [design-code.md](design-code.md) (design) <question> - <summary>
-  - [design-product.md](design-product.md) (design) <question> - <summary>
-  - [design-ui.md](design-ui.md) (design) <question> - <summary>
-  - [followup-01.md](followup-01.md) (design) <question> - <summary>
+  - [design-recon.md](design-recon.md) (design; covers acceptance) <question> - <summary>
+  - [design-code.md](design-code.md) (design; covers modules, callers, tests, constraints) <question> - <summary>
+  - [design-prior-art.md](design-prior-art.md) (design; covers prior-art, building-blocks) <question> - <summary>
+  - [design-product.md](design-product.md) (design; covers product) <question> - <summary>
+  - [design-ui.md](design-ui.md) (design; covers ui) <question> - <summary>
+  - [followup-01.md](followup-01.md) (design; covers callers) <question> - <summary>
   ```
+
+  The dimensions let a later stage, the plan first, tell from the index alone whether the exploration is enough or which follow-up to order: `modules` (the modules the Change touches and the data flow through them), `callers`, `tests` (tests, test helpers and the commands that run them), `prior-art` (features of the repository that already do something similar), `building-blocks` (functions, modules and dependencies to reuse), `constraints` (ADRs and rules), and beside them `acceptance` (the recon of the AC), `product` (the product as it behaves today) and `ui` (the screens). A file whose front matter has no `covers` (written before it existed) gets `covers none`.
 
 - **follow-up**: answer a `Needs explore: <question>` of the designer (step 3). Number the answer `NN`, two digits, one above the highest `explore/followup-NN.md` (01 without one). Continue the code explorer of this run with `SendMessage` (load it first with `ToolSearch` query `select:SendMessage` when it is listed only by name): `Follow-up <NN>: <question>`. Without its agent ID (no explore ran in this run) or the tool, start a new one as **explore** does: prompt `Run the skill bdk:explore with the arguments: <change> follow-up <NN>: <question>`, and keep its agent ID for the next follow-up. It writes `.bdk/runs/<change>/explore/followup-<NN>.md`. Several questions in one turn of the designer go to the explorer one after the other, each with its own `NN`. Then build the index again.
 
@@ -162,7 +166,7 @@ The file is this frontmatter and nothing else; `bdk run status` reads it and sto
 
 Reply in a few lines. After a revision request, only: the scenarios and key decisions it changed (by heading), each scope-log entry and frontier of questions, and that `/bdk:design <change>` with another request revises again, while `/bdk:design <change>` alone verifies the design and asks for the gate. Otherwise:
 
-- the files written in this run (`explore/design-recon.md` with its `Settles:` lines, `explore/design-code.md`, `explore/design-product.md` or that the product explorer skipped and why, `explore/design-ui.md` and the mockups under `design/ui/` when the Change touches the UI, each `explore/followup-NN.md` with its question, `issue.md`, each `verify-N.md`, `intent.html`, `gate.md`);
+- the files written in this run (`explore/design-recon.md` with its `Settles:` lines, `explore/design-code.md`, `explore/design-prior-art.md` with its closest prior art, `explore/design-product.md` or that the product explorer skipped and why, `explore/design-ui.md` and the mockups under `design/ui/` when the Change touches the UI, each `explore/followup-NN.md` with its question, `issue.md`, each `verify-N.md`, `intent.html`, `gate.md`);
 - the last verdict and the verifier passes used of the budget;
 - every `Decided without the user:`, `Scope changed by the user:` and `Deviation:` line of `issue.md`, and every scope-log entry the gate showed;
 - the gate's outcome, the issue written or created (its reference and the comment), each sub-issue created and each ADR accepted;

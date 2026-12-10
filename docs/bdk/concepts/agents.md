@@ -50,10 +50,11 @@ flowchart TB
 | `/bdk:explore-project` | author (project map) | `bdk:explorer` (sonnet) | `.bdk/runs/setup/project-map.md` | rules and hooks, manifests, scripts, test and CI configs |
 | `/bdk:recon` | author (facts on AC) | `bdk:explorer` (sonnet), started by `/bdk:design` beside the other explorers | `R/explore/design-recon.md` | proposal, source, code |
 | `/bdk:explore` | author (map) | `bdk:explorer` (sonnet) | `R/explore/design-code.md`, an answer per follow-up question `R/explore/followup-NN.md` | proposal, recon, code |
+| `/bdk:explore-prior-art` | author (prior art) | `bdk:explorer` (sonnet), started by `/bdk:design` beside the other explorers | `R/explore/design-prior-art.md` | proposal, recon, code, git history, manifest |
 | `/bdk:explore-product` | author (product record) | `bdk:explorer` (sonnet) | `R/explore/design-product.md` | proposal, the product run as `tools.e2e` says |
 | `/bdk:explore-ui` | author (UI map) | `bdk:explorer` (sonnet) | `R/explore/design-ui.md` | proposal, the screens' code, the running page with a `browser` item |
 | `/bdk:design-ui` | author (user experience) | `bdk:ui-designer` (opus) | `## User experience` of `R/issue.md`, mockups `R/design/ui/*.html`, the grilling record `R/design/grilling-ui.md` | proposal, UI map, code map, product record, last `verify-N.md` |
-| `/bdk:design-architecture` | author | `bdk:designer` (opus) | the AC under `### Acceptance` when missing or vague (grilled), `## Acceptance scenarios` and `## Key decisions` of `R/issue.md`, a proposed split `R/design/split.json`, the grilling record `R/design/grilling.md` | proposal, user experience, explore map, product record, UI map and follow-up answers, ADRs, glossary, last `verify-N.md` |
+| `/bdk:design-architecture` | author | `bdk:designer` (opus) | the AC under `### Acceptance` when missing or vague (grilled), `## Acceptance scenarios` and `## Key decisions` of `R/issue.md`, a proposed split `R/design/split.json`, the grilling record `R/design/grilling.md` | proposal, user experience, explore map, prior art, product record, UI map and follow-up answers, ADRs, glossary, last `verify-N.md` |
 | `/bdk:verify-design` | verifier | `bdk:verifier` (opus) | `R/design/verify-N.md` | the issue, explore map and product record, code |
 | `/bdk:plan-draft` | author | `bdk:planner` (session's model) | `R/plan/parts/NN.md` | the issue, explore map, code, last `verify-N.md` |
 | `/bdk:verify-plan` | verifier | `bdk:verifier` (opus) | `R/plan/verify-N.md` | parts, the issue, code |
