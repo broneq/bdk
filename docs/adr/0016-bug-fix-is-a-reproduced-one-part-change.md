@@ -52,7 +52,7 @@ It is the only option that proves the fix against the reported input, records th
 - ✅ `/bdk:debug` reuses execute, review and close unchanged, because the fix is a Change.
 - ✅ A report that does not reproduce changes nothing.
 - ❌ A one-line bug gets a spec delta, a plan part, a review round and a pull request.
-- 🟡 A related defect needs its own `/bdk:debug` or `/bdk:propose`.
+- 🟡 A related defect needs its own `/bdk:debug` or a Change of its own (`/bdk:plan #N`, `/bdk:design`).
 
 ## Pros and Cons of the Options
 

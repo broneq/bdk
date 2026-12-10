@@ -15,10 +15,10 @@ Restart Claude Code, then:
 
 ```text
 /bdk:setup
-/bdk:propose "users can export the order list as CSV"
+/bdk:design "users can export the order list as CSV"
 ```
 
-`/bdk:setup` configures the project once. `/bdk:propose` opens a Change from the intent; each stage ends by naming the next command (`/bdk:design`, `/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close`), and you start it when you are happy with what the stage produced. The rest of this Guide explains each step; new words are in the [glossary](/bdk/concepts/glossary).
+`/bdk:setup` configures the project once. `/bdk:design` opens a Change from the intent and designs it. An issue that already states its acceptance criteria goes straight to the plan: `/bdk:plan #42`. Each stage ends by naming the next command (`/bdk:plan`, `/bdk:execute`, `/bdk:auto-review`, `/bdk:close`), and you start it when you are happy with what the stage produced. The rest of this Guide explains each step; new words are in the [glossary](/bdk/concepts/glossary).
 
 ## The other plugins
 
@@ -28,16 +28,16 @@ Restart Claude Code, then:
 
 ```mermaid
 flowchart TB
-  I(["your intent or an issue"]) --> P["/bdk:propose"]
-  P --> D["/bdk:design"]
-  D --> PL["/bdk:plan"]
+  I(["an intent or a vague issue"]) --> D["/bdk:design"]
+  IS(["an issue with acceptance criteria"]) --> PL["/bdk:plan"]
+  D --> PL
   PL --> E["/bdk:execute"]
   E --> R["/bdk:auto-review"]
   R --> C["/bdk:close"]
   C --> PR(["pull request"])
 ```
 
-Each box is a command you run yourself, one at a time: running the next one is your approval of the one before. The [workflow page](./workflow.md) walks through one change; [Concepts](/bdk/concepts/workflow) explains what happens inside each stage.
+Each box is a command you run yourself, one at a time: running the next one is your approval of the one before. `/bdk:design` and `/bdk:plan` open the Change themselves when you give them an issue or an intent: the cheap `/bdk:intake` block copies the issue and its acceptance criteria word for word into the run files first. The [workflow page](./workflow.md) walks through one change; [Concepts](/bdk/concepts/workflow) explains what happens inside each stage.
 
 ## What makes it different
 

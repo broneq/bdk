@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shared fixture: tiny-ledger configured for BDK (tiny-ledger-bdk.sh) with a store and an amount
 # formatter, and one Change, add-csv-export, proposed from an intent and waiting for its design:
-# /bdk:propose created issue 7 with the proposal, so .bdk/runs/add-csv-export/ holds issue.md and
+# the Change was opened from an intent and issue 7 created with the proposal, so .bdk/runs/add-csv-export/ holds issue.md and
 # issue.json, the intent in source/issue.md and an empty scope log, and the offline gh stand-in
 # holds the issue. Written into the current directory; see ../README.md, "Shared fixtures".
 set -euo pipefail

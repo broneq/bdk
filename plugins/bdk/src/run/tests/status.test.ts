@@ -87,7 +87,7 @@ const DIR = `${RUN}/${C}`;
 describe("bdk run status: the resume table from files", () => {
   it("row 1: no issue.md", async () => {
     expect(await status(tree(C, ["issue.md"]))).toMatchObject({
-      stage: "propose",
+      stage: "intake",
       row: 1,
       reason: "no issue.md",
     });
@@ -96,7 +96,7 @@ describe("bdk run status: the resume table from files", () => {
   it("row 1: issue.md without its proposal", async () => {
     expect(
       await status(tree(C, ["gate.md"], { [`${DIR}/issue.md`]: "Original body of the issue.\n" })),
-    ).toMatchObject({ stage: "propose", row: 1, reason: "issue.md has no ## Proposal" });
+    ).toMatchObject({ stage: "intake", row: 1, reason: "issue.md has no ## Proposal" });
   });
 
   it("row 2: issue.md without its key decisions", async () => {
@@ -353,7 +353,7 @@ describe("bdk run status without a Change name", () => {
       error: {
         code: "env/no-change",
         message: "no Change: no directory under .bdk/runs/ holds an issue.md",
-        hint: "Start a Change with /bdk:propose.",
+        hint: 'Start a Change from its issue with /bdk:plan #<n> or /bdk:design #<n>, or from an intent with /bdk:design "<intent>".',
       },
     });
   });

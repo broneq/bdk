@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { derive, mergeParts, sections } from "../domain/status.ts";
+import { derive, hasAcceptance, mergeParts, sections } from "../domain/status.ts";
 import type { ChangeSnapshot, Part } from "../domain/status.ts";
 
 // The pure rules of `bdk run status` (`docs/bdk/concepts/run-state.md`): the issue sections, the parts
@@ -10,7 +10,7 @@ const done = (id: string): Part => ({ id, status: "done", attempts: 1, reason: n
 
 /** A Change at the end of its life: every row passes, the stage is `done`. */
 const finished: ChangeSnapshot = {
-  issue: { proposal: true, scenarios: true, decisions: true },
+  issue: { proposal: true, acceptance: true, scenarios: true, decisions: true },
   gate: { file: "design/gate.md", stale: null },
   split: false,
   planParts: 2,
@@ -39,6 +39,19 @@ describe("sections", () => {
   });
 });
 
+describe("hasAcceptance", () => {
+  it.each([
+    ["## Proposal\n\n### Acceptance\n\n- AC-1: Export works.\n", true],
+    ["## Proposal\n\n### Acceptance\n\n- ~~AC-1: Export works.~~ dropped (SL-1)\n", false],
+    ["## Proposal\n\n### Acceptance\n\nNone.\n", false],
+    ["## Proposal\n\n### Intent\n\n- AC-1: quoted elsewhere\n", false],
+    ["## Notes\n\n### Acceptance\n\n- AC-1: outside the proposal\n", false],
+    ["## Proposal\n\n### Acceptance\n\n```\n- AC-1: in a code block\n```\n", false],
+  ])("reads %j as %s", (text, expected) => {
+    expect(hasAcceptance(text)).toBe(expected);
+  });
+});
+
 describe("mergeParts", () => {
   it("joins plan parts and part states in id order, pending by default", () => {
     expect(
@@ -54,7 +67,7 @@ describe("mergeParts", () => {
 describe("derive: the resume table", () => {
   it("row 1: no issue.md", () => {
     expect(at({ issue: undefined })).toEqual({
-      stage: "propose",
+      stage: "intake",
       step: null,
       row: 1,
       round: null,
@@ -65,29 +78,49 @@ describe("derive: the resume table", () => {
 
   it("row 1: issue.md without a proposal", () => {
     expect(
-      at({ issue: { proposal: false, scenarios: false, decisions: false }, gate: undefined }),
-    ).toMatchObject({ stage: "propose", row: 1, reason: "issue.md has no ## Proposal" });
+      at({
+        issue: { proposal: false, acceptance: false, scenarios: false, decisions: false },
+        gate: undefined,
+      }),
+    ).toMatchObject({ stage: "intake", row: 1, reason: "issue.md has no ## Proposal" });
   });
 
   it("row 2: a design with scenarios and no key decisions is not finished", () => {
     expect(
-      at({ issue: { proposal: true, scenarios: true, decisions: false }, gate: undefined }),
+      at({
+        issue: { proposal: true, acceptance: true, scenarios: true, decisions: false },
+        gate: undefined,
+      }),
     ).toMatchObject({ stage: "design", row: 2, reason: "issue.md has no ## Key decisions" });
   });
 
   it("row 2: key decisions without scenarios are a design: its parts own the AC", () => {
     expect(
       at({
-        issue: { proposal: true, scenarios: false, decisions: true },
+        issue: { proposal: true, acceptance: true, scenarios: false, decisions: true },
         gate: undefined,
         designVerify: undefined,
       }),
     ).toMatchObject({ stage: "design", row: 2, reason: "no design/verify-N.md" });
   });
 
+  it("row 2: an issue without acceptance criteria and without a design goes to the design (ADR-0040)", () => {
+    expect(
+      at({
+        issue: { proposal: true, acceptance: false, scenarios: false, decisions: false },
+        gate: undefined,
+        designVerify: undefined,
+      }),
+    ).toMatchObject({
+      stage: "design",
+      row: 2,
+      reason: "issue.md has no acceptance criteria (AC-<n>)",
+    });
+  });
+
   describe("a Change without a design (ADR-0038)", () => {
     const bare: Partial<ChangeSnapshot> = {
-      issue: { proposal: true, scenarios: false, decisions: false },
+      issue: { proposal: true, acceptance: true, scenarios: false, decisions: false },
       gate: undefined,
       designVerify: undefined,
     };

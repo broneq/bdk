@@ -29,7 +29,7 @@ What the stages actually do with them:
 - The Change's commits never land on your base branch: `/bdk:execute` and `/bdk:close` switch to a branch named after the Change when they start on the base.
 - `/bdk:close` pushes that branch with `git push -u origin <branch>`, never with `--force`, and opens one pull request into the base. Nothing in BDK merges a pull request.
 - `/bdk:pr-review` posts one review to a pull request only after you agree, or when `policy.questions` is `decide-and-record`.
-- The spec of each Change is its issue ([tracker specs](/bdk/concepts/tracker-specs)). `bdk tracker` reads it once when a Change starts and writes it at the design gate (the approved spec and a summary comment, and sub-issues when you approve a split) and at close (a comment naming the pull request, and the issue closed). `/bdk:propose` from an intent and `/bdk:debug` from a report that is not an issue create one; triage creates an issue only for a finding you defer with "create one".
+- The spec of each Change is its issue ([tracker specs](/bdk/concepts/tracker-specs)). `bdk tracker` reads it once when a Change starts and writes it at the design gate (the approved spec and a summary comment, and sub-issues when you approve a split) and at close (a comment naming the pull request, and the issue closed). `/bdk:design` from an intent (at its gate, once you approved the design) and `/bdk:debug` from a report that is not an issue create one; triage creates an issue only for a finding you defer with "create one".
 - With `hooks.subagent-git: true`, every subagent except the lead is refused commands that change git history.
 
 ## What it leaves in your repository

@@ -25,26 +25,29 @@ Setup runs on `opus` (its `model` frontmatter), whatever the session model; the 
 
 In a repository of several packages, setup detects the check items per package and writes `paths` on an item whose command covers only part of the repository (`api/**` for a package in its own directory, `**/*.py` for packages that share the root), so `bdk check prepare` runs it only for the files it owns; an item that covers the whole repository gets no `paths`. Setup never installs or deletes anything without your answer: deleting v2 files and installing Playwright are questions of their own, and when it cannot ask, it keeps the files, installs nothing and lists both in the report. It never runs a project command to try a value, and never commits.
 
-## `/bdk:propose`
+## `/bdk:intake`
+
+The block that opens a Change ([ADR-0040](../../adr/0040-one-intake-two-entry-points.md)). `/bdk:plan #<n>` and `/bdk:design #<n> | "<intent>"` run it first; you can also run it alone to open a Change without planning or designing it. Its step 0 hands the work to one `bdk:intake` agent (`haiku`, `models.intake`) and waits for it.
 
 ```mermaid
 flowchart TB
-  P1{{"configured?"}} --> P5["name the Change<br/>by the project's naming rule"]
-  P5 --> P2["input: bdk tracker fetch<br/>R/issue.md, R/issue.json,<br/>or the intent text"]
-  P2 --> P3["read the ADR index, glossary<br/>and architecture doc,<br/>when they exist"]
-  P3 --> P5S["write R/source/issue.md<br/>word for word"]
-  P5S --> P6["write ## Proposal in R/issue.md:<br/>Intent, Acceptance AC-n;<br/>from an intent: bdk tracker create<br/>open R/scope-log.md"]
-  P6 --> PR["a conditional or unclear AC:<br/>/bdk:recon<br/>Agent bdk:explorer, sonnet<br/>R/explore/propose-recon.md,<br/>R/explore/index.md"]
-  PR --> P4(["one round of scope questions<br/>policy.questions"])
-  P4 -->|"answers, or open<br/>By: needs-user"| P4L["append R/scope-log.md SL-n,<br/>apply answers to issue.md"]
-  P4L --> P7["every source point an AC,<br/>report; next: /bdk:design"]
+  I0["/bdk:intake<br/>step 0"] --> I1["Agent bdk:intake, haiku<br/>foreground, models.intake"]
+  I1 --> I2{{"configured?"}}
+  I2 --> I3["name the Change<br/>by the project's naming rule,<br/>else &lt;number&gt;-&lt;slug&gt;"]
+  I3 -->|"issue.md holds<br/>## Proposal"| I7
+  I3 -->|"an issue"| I4["bdk tracker fetch:<br/>R/issue.md, R/issue.json,<br/>R/source/issue.md on the first fetch"]
+  I3 -->|"an intent"| I4B["write R/source/issue.md:<br/># Intent and the words"]
+  I4 --> I5["write R/issue.md: ## Proposal<br/>Intent quoted, Acceptance AC-n verbatim<br/>or None., Binding for the plan verbatim<br/>or None.; open R/scope-log.md"]
+  I4B --> I5
+  I5 --> I6["bdk tracker check,<br/>each AC compared<br/>with the source"]
+  I6 --> I7["reply: Change, Issue, AC,<br/>Binding, comments touching AC"]
 ```
 
-It never commits or branches. From an issue it writes nothing to the tracker: the proposal reaches it at the design gate; from an intent, `bdk tracker create` makes the issue with the proposal as its body. A Change of no behaviour to test says so in its Why; it still has Intent and Acceptance, and the design writes no scenarios for it. An answer that changes an AC keeps its id, strikes the old text and names the entry (`(SL-1)`). Under `decide-and-record` a question that touches no AC takes its default; one that touches an AC stays open as `By: needs-user` and changes nothing in the proposal.
+It copies and never rewrites: an AC is an item of the issue's acceptance criteria section (`Acceptance criteria`, `Acceptance signal`, `Definition of done`, ...) or checklist, word for word, its condition kept; an item is never merged, split, narrowed or inferred from prose. The rest of the issue (scope, context, out of scope, open questions) stays in `R/source/issue.md`, where the design and the verifiers read it. It asks nothing, writes nothing to the tracker, never commits or branches, and names no next stage: you picked it. A comment that adds, changes or drops an AC is named in its reply, not applied. A Change already open (its `issue.md` holds `## Proposal`) is left as it is.
 
 ## `/bdk:design`
 
-Up to four blocks and a gate. The map comes from explorers started in one message: `/bdk:explore` maps the code, when `tools.e2e` has an item `/bdk:explore-product` records how the product behaves today where the Change changes it (it writes nothing for a Change that only adds), and when the Change may touch the UI `/bdk:explore-ui` maps its screens; the map then takes as long as the slowest explorer, and `R/explore/index.md` lists every file of `R/explore/`. A Change that touches the UI then gets `/bdk:design-ui` before `/bdk:design-architecture`: what the user sees is settled first and the architecture serves it ([ADR-0034](../../adr/0034-design-the-user-experience-before-the-architecture.md)). When the designer needs a fact of the code the map does not hold, it does not go reading for it: it ends its turn with `Needs explore: <question>`, `/bdk:design` sends the question to the code explorer (the same agent, continued with `SendMessage`, or a new one on resume), which writes the answer to `R/explore/followup-NN.md`, adds it to the index and hands the file to the designer; the fix after a failed verification asks the same way. So every fact the design rests on is in `R/explore/`, where the verifier and the plan read it.
+`/bdk:design #<n>` or `/bdk:design "<intent>"` first runs `/bdk:intake` and takes the Change its reply names; `/bdk:design <change>` continues an open Change. Then up to four blocks and a gate. The map comes from explorers started in one message: `/bdk:explore` maps the code, when `### Acceptance` holds an AC `/bdk:recon` checks each conditional one in the code (`R/explore/design-recon.md`, nothing when none is conditional), when `tools.e2e` has an item `/bdk:explore-product` records how the product behaves today where the Change changes it (it writes nothing for a Change that only adds), and when the Change may touch the UI `/bdk:explore-ui` maps its screens; the map then takes as long as the slowest explorer, and `R/explore/index.md` lists every file of `R/explore/`. A Change that touches the UI then gets `/bdk:design-ui` before `/bdk:design-architecture`: what the user sees is settled first and the architecture serves it ([ADR-0034](../../adr/0034-design-the-user-experience-before-the-architecture.md)). When the designer needs a fact of the code the map does not hold, it does not go reading for it: it ends its turn with `Needs explore: <question>`, `/bdk:design` sends the question to the code explorer (the same agent, continued with `SendMessage`, or a new one on resume), which writes the answer to `R/explore/followup-NN.md`, adds it to the index and hands the file to the designer; the fix after a failed verification asks the same way. So every fact the design rests on is in `R/explore/`, where the verifier and the plan read it.
 
 ```mermaid
 flowchart TB
@@ -55,14 +58,15 @@ flowchart TB
 ```
  The verifier is one agent continued with `SendMessage` across passes, so it keeps the context of what it checked. A revision, from `/bdk:design <change> <request>` or `Request changes` at the gate, runs the designer alone; the verifier runs once you ask for the gate.
 
-A Change without a design takes none of this: it goes from propose straight to `/bdk:plan`, whose parts own its acceptance criteria ([ADR-0038](../../adr/0038-design-or-straight-to-the-plan.md)).
+A Change without a design takes none of this: `/bdk:plan #<n>` opens it with intake and plans it straight away, its parts owning its acceptance criteria ([ADR-0038](../../adr/0038-design-or-straight-to-the-plan.md), [ADR-0040](../../adr/0040-one-intake-two-entry-points.md)).
 
 ```mermaid
 flowchart TB
-  EX["bdk:explorer agents, one message:<br/>/bdk:explore,<br/>/bdk:explore-product with tools.e2e,<br/>/bdk:explore-ui for a UI Change"] -->|"design-code.md,<br/>design-product.md,<br/>design-ui.md"| IX
+  IN["#n or an intent:<br/>/bdk:intake<br/>Agent bdk:intake, haiku"] -->|"R/issue.md: Proposal,<br/>R/source/issue.md"| EX
+  EX["bdk:explorer agents, one message:<br/>/bdk:explore,<br/>/bdk:recon with an AC,<br/>/bdk:explore-product with tools.e2e,<br/>/bdk:explore-ui for a UI Change"] -->|"design-code.md,<br/>design-recon.md,<br/>design-product.md,<br/>design-ui.md"| IX
   IX["R/explore/index.md"] --> UI
   UI["/bdk:design-ui, a UI Change only<br/>bdk:ui-designer, its frontiers first"] -->|"user experience,<br/>R/design/ui/*.html"| DR
-  DR["/bdk:design-architecture<br/>bdk:designer"] -.->|"a frontier,<br/>Needs user: SL-n"| Q(["grilling in the conversation<br/>policy.questions"])
+  DR["/bdk:design-architecture<br/>bdk:designer;<br/>first frontier: missing<br/>or vague AC"] -.->|"a frontier,<br/>Needs user: SL-n"| Q(["grilling in the conversation<br/>policy.questions"])
   Q -.->|"your reply,<br/>SendMessage"| DR
   DR -->|"R/issue.md: scenarios,<br/>key decisions;<br/>a split: R/design/split.json"| VER
   VER["/bdk:verify-design<br/>Agent bdk:verifier, opus"] -->|"R/design/verify-N.md"| V{{"verdict"}}
@@ -71,7 +75,7 @@ flowchart TB
   V -->|"FAIL,<br/>budget spent"| STOPB["stop,<br/>no gate"]
   V -->|"PASS"| GATE(["design gate<br/>policy.gates.design;<br/>scope changed:<br/>intent page, asked"])
   GATE -->|"request<br/>changes"| REV["/bdk:design-architecture<br/>with the request"] -->|"you ask<br/>for the gate"| VER
-  GATE -->|"auto, or<br/>approve"| SY["bdk tracker sync:<br/>the body and<br/>R/design/gate-comment.md"]
+  GATE -->|"auto, or<br/>approve"| SY["an intent: bdk tracker create;<br/>bdk tracker sync:<br/>the body and<br/>R/design/gate-comment.md"]
   SY -.->|"design/split.json"| SP["bdk tracker split,<br/>a run directory<br/>per sub-issue"]
   SY --> AA["bdk adr accept:<br/>proposed ADRs accepted,<br/>issues set"]
   SP -.-> AA
@@ -88,17 +92,19 @@ When you ask for a page ("page" in a reply, or in your request), the designer wr
 
 Every question on a page is a card you can decide from without opening the proposal or the code: **Context** says what the proposal says and what the code does today, with `file:line`; **Options with consequences** gives each option's cost, risk, what it leaves uncovered and what it breaks; **Recommendation** names the option the designer would take and why. The designer checks each card before the page opens, also a page it opens again on resume, and fixes a card that lacks one of them. The page is in the language you write in: `/bdk:design` tells the designer; its look follows Lavish's own design guidance.
 
+**Missing or vague acceptance criteria.** When `### Acceptance` says `None.` (an intent, or an issue that states no criteria) or holds an AC with no result a test can compare, the designer's first frontier grills them, each question with a recommended criterion a test can compare. Each AC you confirm is written under `### Acceptance` and logged as a scope-log entry `By: user` whose `Why:` starts with `grilled:`; the gate does not show such an entry as a scope change, since it is the first statement of the criteria, not a change of them. When you drop an AC the issue stated, the designer adds `### Out of scope` to the proposal. Under `decide-and-record` a missing AC is never decided: the designer appends an open entry `By: needs-user` and the design stops.
+
 The designer reads the proposal's `### Acceptance` in `R/issue.md`, the source `R/source/issue.md`, `R/scope-log.md` and `R/explore/index.md`, and answers every AC in the issue's `## Acceptance scenarios` and `## Key decisions`. An answer of yours that changes an AC is a new scope-log entry (`Stage: design`, `By: user`), and the AC under `### Acceptance` is struck and rewritten naming it. Under `decide-and-record` the designer never changes an AC: it appends an open entry `By: needs-user` and ends with `Needs user: SL-n`, and `/bdk:design` stops there; the next `/bdk:design <change>` in a session that can ask puts that entry first.
 
 The designer also proposes what the change does to the living documentation, under `### Living documentation` of the key decisions ([ADR-0028](../../adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md), "Upkeep"): each decision that meets the ADR bar becomes an ADR written now with `status: proposed` (through `/bdk:adr`), each new or changed module a module-map entry and each new domain term a glossary entry. The verifier fails a design that leaves one out. Approving the design accepts its ADRs with `bdk adr accept` and sets their `issues` (the sub-issues after a split); asking to drop one makes the designer delete it with `bdk adr reject`. The map and glossary entries are written by the part that builds the module or brings the term.
 
-When the log holds a change after propose that no earlier gate approved, the gate shows it on the intent page `R/design/intent.html`, under `manual` and `auto` alike: the intent with every changed word struck, one card per change with why and the options, a table of every AC before and after, and the flow before and after. The designer writes it in intent page mode; its `bdk-scope-log` meta names the last entry it shows, so a stale page is written again.
+When the log holds a change since intake that no earlier gate approved (an entry whose `Why:` starts with `grilled:` does not count), the gate shows it on the intent page `R/design/intent.html`, under `manual` and `auto` alike: the intent with every changed word struck, one card per change with why and the options, a table of every AC before and after, and the flow before and after. The designer writes it in intent page mode; its `bdk-scope-log` meta names the last entry it shows, so a stale page is written again.
 
 An answer that widens or narrows what the Change does changes `## Proposal` too: the designer owns that edit and records it under the decision as `Scope changed by the user:`. An answer against the issue's acceptance signal or a project rule (`CLAUDE.md`, `.claude/rules/`, the rules `bdk rules for` prints) is asked once more, quoting the rule; when you keep it, the decision records a `Deviation:` line, which the gate and the report name.
 
 A decision the designer takes without you (by `policy.questions: decide-and-record`, when it takes the recommended answer) carries a `Decided without the user:` line under it in `## Key decisions`. These three lines, `Decided without the user:`, `Scope changed by the user:` and `Deviation:`, are what the gate collects and the report lists, and `/bdk:close` copies every `Decided without the user:` line into the pull request.
 
-The manual gate, and any gate with a scope change to show, ends on exactly one question: approve, or say what to change. `gate.md` records `scope_log: SL-n`, the last entry approved with the design. When `design/split.json` exists, the question also names the sub-issues it creates. On approval, in this order: `/bdk:design` writes `R/design/gate-comment.md` (who approved, the passing report, the decisions taken without you, scope changes, deviations and the sub-issues), runs `bdk tracker sync`, which writes the body of `issue.md` and that comment in one write, creates the sub-issues of a split, and writes `gate.md` last. A sync that fails on anything but a conflict writes no gate file, and the next `/bdk:design <change>` asks again; on `env/body-changed` it merges `issue.remote.md` into `issue.md` and syncs again.
+The manual gate, and any gate with a scope change to show, ends on exactly one question: approve, or say what to change. `gate.md` records `scope_log: SL-n`, the last entry approved with the design. When `design/split.json` exists, the question also names the sub-issues it creates. On approval, in this order: `/bdk:design` writes `R/design/gate-comment.md` (who approved, the passing report, the decisions taken without you, scope changes, deviations and the sub-issues), creates the issue with `bdk tracker create` for a Change opened from an intent (no `R/issue.json` yet), runs `bdk tracker sync`, which writes the body of `issue.md` and that comment in one write, creates the sub-issues of a split, and writes `gate.md` last. A sync that fails on anything but a conflict writes no gate file, and the next `/bdk:design <change>` asks again; on `env/body-changed` it merges `issue.remote.md` into `issue.md` and syncs again.
 
 A change too large for one pull request (more than one reviewable pull request's worth, or deliverables that can land apart) gets a split proposal from the designer: a decision `D<n>: Split into sub-issues`, `## Acceptance scenarios` saying `Split into sub-issues.`, and `R/design/split.json` with a body file `R/design/sub-<key>.md` per piece, which the verifier checks with the rest. You decide at the gate: approve, or ask to keep it one change, and the designer drafts it again (the `auto` gate approves). On approval `/bdk:design` runs `bdk tracker split`; the parent keeps the proposal and the key decisions. Each sub-issue becomes a Change of its own, `.bdk/runs/<change>-<key>/`, fetched, with a `design/gate.md` naming `parent: <change>`, so it starts at the plan; `bdk run status` counts the parent done, and `/bdk:plan <change>` names `/bdk:plan <change>-<key>` for each sub-issue instead of planning ([sub-issues](./tracker-specs.md#sub-issues)).
 
@@ -107,6 +113,7 @@ The verifier budget is `policy.budgets.verifier` (default 3) passes per run. On 
 | Files found | Starts at |
 |---|---|
 | `gate.md` approved for the last report | nothing: reports the approved design |
+| no `issue.md`, or no `## Proposal` in it (an issue or an intent given) | `/bdk:intake` |
 | no `explore/design-code.md` and no `## Key decisions` in `issue.md` | the explorers |
 | no `## Key decisions` in `issue.md` | `/bdk:design-architecture` |
 | no `verify-N.md` | `/bdk:verify-design` |
@@ -117,7 +124,9 @@ The verifier budget is `policy.budgets.verifier` (default 3) passes per run. On 
 
 ```mermaid
 flowchart TB
-  L0{{"design finished?"}} -->|"no"| LS0["stop: /bdk:design first"]
+  L00["#n: /bdk:intake<br/>Agent bdk:intake, haiku"] --> L0
+  L0{{"design finished,<br/>or none and an AC?"}} -->|"design started,<br/>not finished"| LS0["stop: /bdk:design first"]
+  L0 -->|"no design, no AC"| LSA["stop: /bdk:design &lt;change&gt;<br/>grills the AC"]
   L0 -->|"yes"| DRAFT["/bdk:plan-draft<br/>bdk:planner"]
   DRAFT -->|"R/plan/parts/NN.md"| CHECK["bdk plan check<br/>waves, sizes"]
   DRAFT -.->|"a gap of the design"| LS1["stop: answer it<br/>in /bdk:design"]
@@ -129,6 +138,8 @@ flowchart TB
   V -->|"FAIL, budget spent"| LS3["stop"]
   V -->|"PASS"| DONE["next: /bdk:execute"]
 ```
+
+`/bdk:plan #<n>` (or an issue URL) first runs `/bdk:intake` and takes the Change its reply names; `/bdk:plan <change>` plans an open Change. A Change without a design is planned from its acceptance criteria as the issue states them, with no question asked: its parts own its `AC-<n>` and follow its `### Binding for the plan`, and `/bdk:verify-plan` checks each AC against `R/source/issue.md` word for word, no source item left out. Without an AC the plan stops and names `/bdk:design <change>`.
 
 "Design finished" means `issue.md` holds `## Acceptance scenarios` and `## Key decisions`, and the last `design/verify-N.md`, when there is one, passes: a design with no report was written by hand, or is a sub-issue's, whose planner and verifier also read the key decisions of the parent named by `parent` in its `design/gate.md`. A Change split into sub-issues is not planned: `/bdk:plan` names `/bdk:plan <change>-<key>` for each. A later pass continues the same verifier with `SendMessage`. The verifier runs each `bdk` call as a Bash command of its own, so your permission rule for `bdk` covers it; when a call it needs is still denied, it writes no report, and `/bdk:plan` stops and shows the denied command instead of a verdict. On a new start, `/bdk:plan` starts at the draft (no part), the check (parts, no report), the fix (last report `FAIL`) or the report (last report `PASS`).
 
@@ -408,9 +419,9 @@ flowchart TB
   G5 -->|"review/result.md"| G6["write R/debug/result.md<br/>next: /bdk:close"]
 ```
 
-A bug that does not reproduce gets no Change; every reproduced bug, also a one-line fix, gets a one-part fix Change built, reviewed and closed by the normal stages ([ADR-0016](../../adr/0016-bug-fix-is-a-reproduced-one-part-change.md)). The fix Change covers the reproduced bug only: its part has one acceptance scenario, the reproduction, whose test the implementer must see red. A related defect `/bdk:diagnose-bug` finds on the way, such as another bug or data the bug already wrote that fixing the cause does not repair, is named and not fixed: a `Related:` line in `diagnosis.md`, an `### Out of scope` line of the proposal and a "Related, not fixed" entry under Risks in the `## Key decisions` of `issue.md`, the fix gate's question, and a `Related (not fixed)` line under `## Bug` in `debug/result.md`. Give each its own Change: `/bdk:debug` with its symptom, or `/bdk:propose`.
+A bug that does not reproduce gets no Change; every reproduced bug, also a one-line fix, gets a one-part fix Change built, reviewed and closed by the normal stages ([ADR-0016](../../adr/0016-bug-fix-is-a-reproduced-one-part-change.md)). The fix Change covers the reproduced bug only: its part owns one acceptance criterion, `AC-1`, the reproduction, whose test the implementer must see red. A related defect `/bdk:diagnose-bug` finds on the way, such as another bug or data the bug already wrote that fixing the cause does not repair, is named and not fixed: a `Related:` line in `diagnosis.md`, an `### Out of scope` line of the proposal and a "Related, not fixed" entry under Risks in the `## Key decisions` of `issue.md`, the fix gate's question, and a `Related (not fixed)` line under `## Bug` in `debug/result.md`. Give each its own Change: `/bdk:debug` with its symptom, or `/bdk:plan` or `/bdk:design`.
 
-The fix Change is an issue like any other: `/bdk:diagnose-bug` fetches the reported issue, or creates one from `R/source/proposal.md` when the report was not an issue, and writes all three sections of its body. At the fix gate `/bdk:debug` writes `R/debug/gate-comment.md` and syncs the approved body to the tracker; when the sync fails for another reason than a conflict, it says so and goes on, and `/bdk:close` syncs the body later. The fix Change has nothing to commit before execute: its spec and part are under the ignored `.bdk/runs/`.
+The fix Change is an issue like any other: `/bdk:diagnose-bug` fetches the reported issue, or creates one from `R/source/proposal.md` when the report was not an issue, and writes both sections of its body, `## Proposal` and `## Key decisions`. At the fix gate `/bdk:debug` writes `R/debug/gate-comment.md` and syncs the approved body to the tracker; when the sync fails for another reason than a conflict, it says so and goes on, and `/bdk:close` syncs the body later. The fix Change has nothing to commit before execute: its spec and part are under the ignored `.bdk/runs/`.
 
 ## `/bdk:diagnose-run`
 
@@ -432,5 +443,5 @@ Every number in the report comes from `bdk diagnostics report`; the analyst neve
 
 ## Sources
 
-- `plugins/bdk/skills/{setup,propose,design,plan,execute,execute-waves,implement-part,conform-part,repair-wave,auto-review,review-round,triage,plan-fixes,close,pr-review,pr-review-round,debug,diagnose-bug,diagnose-run}/SKILL.md`
+- `plugins/bdk/skills/{setup,intake,design,plan,execute,execute-waves,implement-part,conform-part,repair-wave,auto-review,review-round,triage,plan-fixes,close,pr-review,pr-review-round,debug,diagnose-bug,diagnose-run}/SKILL.md`
 - `plugins/bdk/agents/*.md`

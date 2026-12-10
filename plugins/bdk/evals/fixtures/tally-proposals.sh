@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shared fixture: the configured Node CLI `tally` of tally-cli.sh (GitHub tracker acme/tally, a
 # portless `cli` item under tools.e2e) without its Change, and two Changes proposed and waiting for
-# their design, each as /bdk:propose leaves it (issue.md, issue.json, source/issue.md, an empty
+# their design, each as a Change opened before its design leaves it (issue.md, issue.json, source/issue.md, an empty
 # scope log; the issue in the offline gh stand-in's store):
 # - `empty-total` (issue 8) changes existing behaviour: `tally total` in a directory with no
 #   ledger prints `Total: 0.00` and exits 0, where today it prints `tally: no ledger here` and

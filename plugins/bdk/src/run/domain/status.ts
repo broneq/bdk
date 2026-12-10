@@ -2,7 +2,7 @@
 // Change's run files say, in, and the open stage, out. The store gathers the snapshot.
 
 export const STAGES = [
-  "propose",
+  "intake",
   "design",
   "plan",
   "execute",
@@ -81,6 +81,8 @@ export interface ChangeSnapshot {
   readonly issue:
     | {
         readonly proposal: boolean;
+        /** An `AC-<n>` bullet that is not struck under `## Proposal` / `### Acceptance`. */
+        readonly acceptance: boolean;
         readonly scenarios: boolean;
         readonly decisions: boolean;
       }
@@ -125,6 +127,26 @@ export function sections(text: string): Set<string> {
     if (match?.[1] !== undefined) found.add(match[1].toLowerCase());
   }
   return found;
+}
+
+/**
+ * Whether the issue body holds an acceptance criterion: an `AC-<n>` bullet under `## Proposal` /
+ * `### Acceptance` that is not struck (`~~AC-3`, dropped).
+ */
+export function hasAcceptance(text: string): boolean {
+  let fenced = false;
+  let level2 = "";
+  let level3 = "";
+  for (const line of text.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    if (fenced) continue;
+    const heading = /^(#{2,3})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (heading?.[1] === "##") [level2, level3] = [heading[2]?.toLowerCase() ?? "", ""];
+    else if (heading?.[1] === "###") level3 = heading[2]?.toLowerCase() ?? "";
+    else if (level2 === "proposal" && level3 === "acceptance" && /^[-*]\s+AC-[1-9]\d*\b/.test(line))
+      return true;
+  }
+  return false;
 }
 
 /** The parts of a Change: every plan part and every part `state.json` names, in id order. */
@@ -172,8 +194,8 @@ function staleFiles(change: ChangeSnapshot): Stale[] {
 /** The resume table: rows checked in order, the first match wins; no match is `done`. */
 export function derive(change: ChangeSnapshot): Derived {
   const { issue } = change;
-  if (issue === undefined) return stage("propose", 1, "no issue.md");
-  if (!issue.proposal) return stage("propose", 1, "issue.md has no ## Proposal");
+  if (issue === undefined) return stage("intake", 1, "no issue.md");
+  if (!issue.proposal) return stage("intake", 1, "issue.md has no ## Proposal");
 
   const stale = staleFiles(change);
   const isStale = (file: string | undefined): Stale | undefined =>
@@ -211,6 +233,9 @@ export function derive(change: ChangeSnapshot): Derived {
   // A Change without a design goes straight to the plan (ADR-0038): its parts own its AC-n.
   const designed =
     issue.scenarios || issue.decisions || design !== undefined || change.gate !== undefined;
+  // An issue without acceptance criteria has nothing to plan from: the design grills them (ADR-0040).
+  if (!designed && !issue.acceptance)
+    return at("design", 2, "issue.md has no acceptance criteria (AC-<n>)");
   if (!designed) return planRows() ?? afterPlan(change, stale);
   if (change.gate === undefined || isStale(change.gate.file) !== undefined) {
     if (!issue.decisions) return at("design", 2, "issue.md has no ## Key decisions");

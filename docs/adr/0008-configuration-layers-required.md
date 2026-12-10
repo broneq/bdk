@@ -6,7 +6,7 @@ enforced-by:
   - plugins/bdk/src/config/tests/domain.test.ts
   - plugins/bdk/src/config/tests/commands.test.ts
 measured-by:
-  - plugins/bdk/evals/propose-not-configured
+  - plugins/bdk/evals/intake-not-configured
 ---
 
 # ADR-0008: Configuration in three layers merged by `id`, required before any stage skill runs

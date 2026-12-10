@@ -27,7 +27,7 @@ Done when you are `bdk:explorer`, or the agent has answered.
 
 The argument names the Change. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` that holds an `issue.md`. With none or several, name what you found, ask which Change to map, and stop.
 
-Read `.bdk/runs/<change>/issue.md` whole, and `.bdk/runs/<change>/explore/propose-recon.md` when it exists. Note `policy.design.ux` (`auto` when absent) and whether `explore/design-code.md` exists with `ui: yes` in its front matter.
+Read `.bdk/runs/<change>/issue.md` whole, and `.bdk/runs/<change>/explore/design-recon.md` when it exists. Note `policy.design.ux` (`auto` when absent) and whether `explore/design-code.md` exists with `ui: yes` in its front matter.
 
 Done when you know the Change and what it adds or changes.
 

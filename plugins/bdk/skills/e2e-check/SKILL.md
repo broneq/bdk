@@ -25,7 +25,7 @@ Done when you know the Change, the log, `E2E` and the `tools.e2e` items of the c
 
 ## 2. Processes and paths
 
-Read `## Proposal` of `.bdk/runs/<change>/issue.md`: its opening Why and `### Intent` tell you whom the Change serves and what they want; sort each line of `### What changes`, with its line number in `issue.md`:
+Read `## Proposal` of `.bdk/runs/<change>/issue.md`: its `### Intent` tells you whom the Change serves and what they want; sort each AC of `### Acceptance`, and each line of `### What changes` when the Proposal has one, with its line number in `issue.md`:
 
 - A line that adds or changes something a user does - a command, an option, an output, a request, a page, a control - gives a **process**: one goal a user sets out to reach and sees the result of, named after that goal in kebab-case (`export-notes`, `share-a-list`). Two ways to reach one goal are two paths of one process, not two processes. One line may give several processes.
 - A line that changes nothing a user does (a refactor, a module, a test, a dependency) is **not a user process**: note it with a few words of reason. You never drive it. A line that only promises behaviour stays as it was ("output and exit codes stay the same") is not a process either: the project's tests guard what already worked, and you check what the Change adds or changes.
