@@ -48,6 +48,7 @@ Write `.bdk/runs/<change>/explore/design-recon.md` (create the directories):
 question: Do the conditional AC of <change> hold in the code?
 summary: <one line: per AC, holds / does not hold / open>
 stage: design
+covers: [acceptance]
 files: [<every project file you read for it>]
 ---
 # Recon: <change>

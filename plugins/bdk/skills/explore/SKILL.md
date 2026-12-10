@@ -44,6 +44,7 @@ Write `.bdk/runs/<change>/explore/design-code.md` (create the directories): a fr
 question: What code does <change> touch?
 summary: <one line: the main places it touches and the main gap>
 stage: design
+covers: [modules, callers, tests, constraints]
 files: [<every project file you read for the map>]
 ui: <yes or no>
 ---
@@ -65,7 +66,7 @@ ui: <yes or no>
 - <what you could not settle from the code or a help command; for a tool, the help command that would settle it and why it did not run; "None." when nothing>
 ```
 
-`ui` is `yes` when the Change touches a UI surface a user sees: a component, view, page, template or stylesheet, a route that renders a page, or a client script that changes a page; `no` otherwise (a CLI, an API, a library, tooling). `/bdk:design` reads it to decide whether the user experience is designed. Every bullet of `Touches`, `Patterns` and `Tests` names `file:line`, or the help command for a tool's options. Write facts, not a design: no approach, no recommendation. Keep it under 80 lines. Done when the file has the front matter and the five sections.
+`covers` names the dimensions the map answers, as `/bdk:design` defines them; keep it as written: prior art and building blocks are `bdk:explore-prior-art`'s file. `ui` is `yes` when the Change touches a UI surface a user sees: a component, view, page, template or stylesheet, a route that renders a page, or a client script that changes a page; `no` otherwise (a CLI, an API, a library, tooling). `/bdk:design` reads it to decide whether the user experience is designed. Every bullet of `Touches`, `Patterns` and `Tests` names `file:line`, or the help command for a tool's options. Write facts, not a design: no approach, no recommendation. Keep it under 80 lines. Done when the file has the front matter and the five sections.
 
 ## 4. Reply
 
@@ -80,6 +81,7 @@ A follow-up is one question of the design stage that the explore files do not an
 question: <the question, as asked>
 summary: <one line: the answer>
 stage: design
+covers: [<each dimension the answer settles>]
 files: [<every project file you read for it>]
 ---
 # Follow-up <NN>: <change>
@@ -91,4 +93,4 @@ files: [<every project file you read for it>]
 - <what you could not settle from the code; "None." when nothing>
 ```
 
-Every bullet of `Answer` names `file:line`, or the help command for a tool's options. Facts, no recommendation; under 40 lines. Without a file named `NN` (a bare question), take the next free number. Reply with the path and a one-line answer.
+`covers` lists each dimension of `/bdk:design` the answer settles (`modules`, `callers`, `tests`, `prior-art`, `building-blocks`, `constraints`), so a later stage sees from the index whether it needs to ask again. Every bullet of `Answer` names `file:line`, or the help command for a tool's options. Facts, no recommendation; under 40 lines. Without a file named `NN` (a bare question), take the next free number. Reply with the path and a one-line answer.

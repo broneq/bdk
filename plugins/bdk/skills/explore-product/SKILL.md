@@ -63,6 +63,7 @@ Write `.bdk/runs/<change>/explore/design-product.md` (create the directories): a
 question: How does the product behave today where <change> changes it?
 summary: <one line: the processes observed and the main behaviour the Change will change>
 stage: design
+covers: [product]
 files: [<every project file you read, the configuration included>]
 ---
 # Product today: <change>

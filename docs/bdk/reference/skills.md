@@ -158,6 +158,14 @@ Started by: you, or Claude when your request matches the description below.
 
 Maps the code a BDK Change touches - modules, entry points, data, boundaries, conventions, tests and gaps, each with file:line - to explore/design-code.md, and answers follow-up questions of the design stage. Use when a Change is about to be designed, when asked what code a proposal touches, or when /bdk:design needs the code map.
 
+## `/bdk:explore-prior-art` {#explore-prior-art}
+
+`/bdk:explore-prior-art [change-name]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Finds what a BDK Change can build on - features of the repository that already do something similar and the functions, modules and dependencies it can reuse, each with file:line - and writes them to explore/design-prior-art.md. Use when a Change is about to be designed, when asked what already exists for a proposal or what it can reuse, or when /bdk:design maps a Change.
+
 ## `/bdk:explore-product` {#explore-product}
 
 `/bdk:explore-product [change-name]`
