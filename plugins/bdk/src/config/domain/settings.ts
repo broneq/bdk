@@ -297,6 +297,14 @@ const Tracker = z.strictObject({
         "How an agent reads, creates and edits an issue, adds a comment, sets the status and creates sub-issues with their blocked-by relations, with the tools this project has (a CLI or a tracker MCP server); required for `jira` and `other`, extra notes for `github`.",
       ),
     ),
+  publish: z
+    .enum(["comments", "artifacts"])
+    .default("comments")
+    .meta(
+      about(
+        "Where `bdk tracker` publishes the BDK design, plan and review on a GitHub issue: `comments`, or `artifacts`, the versioned documents GitHub attaches to an issue (a preview; the repository must have them, or the first publication fails). Only for `github`.",
+      ),
+    ),
 });
 
 /**

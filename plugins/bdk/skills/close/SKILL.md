@@ -106,11 +106,13 @@ Done when every ADR of the issue holds the pull request and is pushed, or none l
 
 Write `R/close/comment.md`: `Closed by <pull request URL>.`, the spec-conformance verdict, the E2E line, the review line and the checklist line of the body. Run:
 
-`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --publish design --comment-file .bdk/runs/<change>/close/comment.md --state closed`
+`"${CLAUDE_PLUGIN_ROOT}/bin/bdk" tracker sync --run <change> --publish review --comment-file .bdk/runs/<change>/close/comment.md --state closed`
 
-In one write it edits the `BDK design` comment when a review fix changed `issue.md` since it was published (never the issue's body), adds the comment and closes the issue, and closes the parent too when this was its last open sub-issue.
+Without `R/review/result.md`, pass `--publish design` instead of `--publish review`.
 
-- `env/comment-changed`: someone edited the `BDK design` comment on the tracker since the run read it. Run the same command without `--publish design`: the tracker's version stays, and the report names that the run's `issue.md` differs from it.
+It publishes `R/review/result.md` as the `BDK review`, edits the `BDK design` when a review fix changed `issue.md` since it was published (never the issue's body), adds the comment and closes the issue, and closes the parent too when this was its last open sub-issue. The BDK documents are comments, or issue artifacts when `tracker.publish` is `artifacts`.
+
+- `env/comment-changed`: someone edited the `BDK design` or `BDK review` on the tracker since the run read it. Run the same command without `--publish`: the tracker's version stays, and the report names that the run's `issue.md` or review differs from it.
 - `env/tracker-not-github`: edit the `BDK design` comment when `issue.md` changed, post the comment and close the issue as `tracker.instructions` of the configuration say.
 - Any other error: stop, quote it, write no `pr.md`, and say that the pull request is open and `/bdk:close <change>` closes the issue once the cause is fixed.
 

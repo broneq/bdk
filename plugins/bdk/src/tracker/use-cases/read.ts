@@ -1,6 +1,8 @@
-// Reads one issue with the one query of `domain/github.ts`.
+// Reads one issue with the one query of `domain/github.ts`, and its artifacts with one REST call.
 
 import { CliError } from "../../shared/cli/index.ts";
+import { artifactListPath, parseArtifacts } from "../domain/artifact.ts";
+import type { Artifact } from "../domain/artifact.ts";
 import { ISSUE_QUERY, issueVariables, parseIssue } from "../domain/github.ts";
 import type { Issue } from "../domain/github.ts";
 import { formatRef } from "../domain/ref.ts";
@@ -20,4 +22,9 @@ export function readIssue(
     );
   }
   return read;
+}
+
+/** The artifacts of the issue, every one with its current body, in one call (ADR-0045). */
+export function readArtifacts(github: GitHub, ref: IssueRef): Artifact[] {
+  return parseArtifacts(github.rest("GET", artifactListPath(ref)));
 }

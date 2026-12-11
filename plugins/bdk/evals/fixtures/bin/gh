@@ -8,7 +8,9 @@
 // answers `gh api graphql` for the reviews and review threads of those recorded reviews and
 // records `resolveReviewThread` in .git/bdk-eval/resolved.json, answers the `bdk tracker` calls
 // (`gh api graphql --input -` with the BdkTrackerIssue, BdkTrackerStates and BdkTrackerWrite
-// operations, `gh api repos/<o>/<r>/issues --method POST --input -`) from and into
+// operations, `gh api repos/<o>/<r>/issues --method POST --input -` and the issue artifacts:
+// `gh api repos/<o>/<r>/issues/<n>/artifacts[?per_page=N] --method GET|POST`,
+// `gh api repos/<o>/<r>/issues/<n>/artifacts/<k> --method PATCH`) from and into
 // .git/bdk-eval/issues/, and never reaches the network. A run cannot execute files outside its workspace, so the
 // scaffold copies this script to .git/bdk-eval/bin/gh and the eval command puts that relative
 // directory first on PATH (evals/README.md).
@@ -317,8 +319,9 @@ function graphql(rest) {
 
 // --- bdk tracker: issues with sub-issues, blocked-by relations and comments ----------------------
 // An issue record in .git/bdk-eval/issues/<n>.json may hold, besides number, title, body, state
-// and url: `parent` (a number), `blockedBy` (numbers) and `comments`
-// ([{ author: { login }, body, createdAt, url }]). Node ids are `I_<n>`, comment ids `IC_<n>_<k>`,
+// and url: `parent` (a number), `blockedBy` (numbers), `comments`
+// ([{ author: { login }, body, createdAt, url }]) and `artifacts` ([{ number, name, type, body,
+// versions }]), `versions` counting the edits, as GitHub keeps each version. Node ids are `I_<n>`, comment ids `IC_<n>_<k>`,
 // `k` the comment's place from 1, which `updateIssueComment` edits in place.
 
 function issueFile(number) {
@@ -571,6 +574,64 @@ function restCreateIssue(repo, payload) {
   );
 }
 
+/** The issue artifacts the REST way: list, create and edit, with GitHub's answer shapes. */
+function restArtifacts(repo, number, artifactNumber, method, input) {
+  const issue = readIssue(number);
+  if (issue === undefined) fail("gh: Not Found (HTTP 404)");
+  const artifacts = issue.artifacts ?? [];
+  const answer = (artifact) => ({
+    id: Number(`${number}${artifact.number}`),
+    number: artifact.number,
+    type: artifact.type,
+    name: artifact.name,
+    body: artifact.body,
+    html_url: `${issueUrl(repo, number)}/artifacts/${artifact.number}`,
+  });
+  if (method === "GET" && artifactNumber === undefined) {
+    process.stdout.write(`${JSON.stringify(artifacts.map(answer))}\n`);
+    return;
+  }
+  // A repository outside the artifacts preview lists none and refuses every write.
+  if (existsSync(join(store, "no-artifacts"))) fail("gh: Not Found (HTTP 404)");
+  let payload;
+  try {
+    payload = JSON.parse(readInputFile(input));
+  } catch {
+    fail("gh: Problems parsing JSON (HTTP 400)");
+  }
+  if (typeof payload?.body !== "string") fail("gh: Validation Failed (HTTP 422)");
+  let artifact;
+  if (method === "POST" && artifactNumber === undefined) {
+    if (
+      typeof payload.name !== "string" ||
+      !["generic", "plan", "embedded_html"].includes(payload.type)
+    )
+      fail("gh: Validation Failed (HTTP 422)");
+    const next = artifacts.reduce((max, each) => Math.max(max, each.number), 0) + 1;
+    artifact = {
+      number: next,
+      name: payload.name,
+      type: payload.type,
+      body: payload.body,
+      versions: 1,
+    };
+    artifacts.push(artifact);
+  } else if (method === "PATCH" && artifactNumber !== undefined) {
+    const at = artifacts.findIndex((each) => each.number === Number(artifactNumber));
+    if (at === -1) fail("gh: Not Found (HTTP 404)");
+    artifact = {
+      ...artifacts[at],
+      body: payload.body,
+      versions: (artifacts[at].versions ?? 1) + 1,
+    };
+    artifacts[at] = artifact;
+  } else {
+    fail(`offline gh stand-in: unsupported ${method} of issue artifacts`);
+  }
+  writeIssue({ ...issue, artifacts });
+  process.stdout.write(`${JSON.stringify(answer(artifact))}\n`);
+}
+
 function readInputFile(path) {
   if (path === "-") return readFileSync(0, "utf8");
   const full = resolve(process.cwd(), path);
@@ -587,6 +648,14 @@ function api(rest) {
   const endpoint = positional[0] ?? "";
   if (endpoint === "user" && flags["--method"] === undefined) {
     process.stdout.write(`${JSON.stringify({ login: LOGIN })}\n`);
+    return;
+  }
+  const artifact = /^\/?repos\/([^/]+\/[^/]+)\/issues\/(\d+)\/artifacts(?:\/(\d+))?(?:\?.*)?$/.exec(
+    endpoint,
+  );
+  if (artifact !== null) {
+    const method = (flags["--method"] ?? "GET").toUpperCase();
+    restArtifacts(artifact[1], Number(artifact[2]), artifact[3], method, flags["--input"]);
     return;
   }
   const issues = /^\/?repos\/([^/]+\/[^/]+)\/issues$/.exec(endpoint);

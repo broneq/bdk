@@ -10,7 +10,7 @@ import { gh } from "../src/shared/gh/index.ts";
 import { git } from "../src/shared/git/index.ts";
 import { runGroup } from "../src/run/index.ts";
 import { statusResult } from "../src/run/schema/status.ts";
-import { formatDesign } from "../src/tracker/domain/publication.ts";
+import { formatDesign, formatReview } from "../src/tracker/domain/publication.ts";
 import { trackerGroup } from "../src/tracker/index.ts";
 import { checkResult } from "../src/tracker/schema/check.ts";
 import { createResult } from "../src/tracker/schema/create.ts";
@@ -66,6 +66,7 @@ interface Record {
   parent?: number;
   blockedBy?: number[];
   comments?: unknown[];
+  artifacts?: { number: number; name: string; type: string; body: string; versions?: number }[];
 }
 
 function issue(record: Record): void {
@@ -320,7 +321,13 @@ describe("bdk tracker sync", () => {
     write(`${RUN}/issue.md`, `${DESIGNED}\n### D2: Quote text fields\nA description may hold ;.\n`);
     const second = syncResult.parse(await ok(PUBLISH_DESIGN));
     expect(second.written.published).toEqual([
-      { kind: "design", url, written: true, record: `${RUN}/design/published.md` },
+      {
+        kind: "design",
+        carrier: "comment",
+        url,
+        written: true,
+        record: `${RUN}/design/published.md`,
+      },
     ]);
     expect(onGitHub(7).comments).toHaveLength(1);
     expect(JSON.stringify(onGitHub(7).comments)).toContain("D2: Quote text fields");
@@ -395,9 +402,9 @@ describe("bdk tracker sync", () => {
     expect(JSON.stringify(onGitHub(7).comments)).toContain("header row");
   });
 
-  it("refuses a --publish other than design or plan", async () => {
+  it("refuses a --publish other than design, plan or review", async () => {
     expect(
-      (await fails(["tracker", "sync", "--run", "v3-7-export", "--publish", "review"])).code,
+      (await fails(["tracker", "sync", "--run", "v3-7-export", "--publish", "summary"])).code,
     ).toBe(2);
   });
 
@@ -510,6 +517,194 @@ describe("bdk tracker fetch: the run rebuilt from the BDK comments (ADR-0041)", 
     expect(result.rebuilt.plan).toBe("unreadable: ../../x is not a plan file");
     expect(read(`${RUN}/plan/parts/01.md`)).toBe(PART);
     expect(existsSync(join(project, "x"))).toBe(false);
+  });
+});
+
+describe("bdk tracker on issue artifacts (ADR-0045)", () => {
+  const CHANGE = ["--run", "v3-7-export"];
+  const ARTIFACTS = `https://github.com/${REPO}/issues/7/artifacts`;
+
+  beforeEach(async () => {
+    settings("tracker:\n  kind: github\n  publish: artifacts\n");
+    issue({ number: 7, title: "Export", body: BODY, state: "OPEN" });
+    await ok(["tracker", "fetch", "7", ...CHANGE]);
+    write(`${RUN}/issue.md`, DESIGNED);
+    write(`${RUN}/plan/parts/01.md`, PART);
+  });
+
+  it("publishes the design and the plan as artifacts, never as comments, and edits them in place", async () => {
+    const first = syncResult.parse(await ok(["tracker", "sync", ...CHANGE, "--publish", "plan"]));
+
+    // One REST read of the artifacts and one write per document; no GraphQL call.
+    expect(first.calls).toBe(3);
+    expect(first.written.published).toEqual([
+      {
+        kind: "design",
+        carrier: "artifact",
+        url: `${ARTIFACTS}/1`,
+        written: true,
+        record: `${RUN}/design/published.md`,
+      },
+      {
+        kind: "plan",
+        carrier: "artifact",
+        url: `${ARTIFACTS}/2`,
+        written: true,
+        record: `${RUN}/plan/published.md`,
+      },
+    ]);
+    expect(onGitHub(7).comments ?? []).toEqual([]);
+    expect(onGitHub(7).artifacts).toEqual([
+      expect.objectContaining({ number: 1, name: "BDK design", type: "generic", versions: 1 }),
+      expect.objectContaining({ number: 2, name: "BDK plan", type: "plan", versions: 1 }),
+    ]);
+    expect(read(`${RUN}/design/published.md`)).toContain(`comment: "${ARTIFACTS}/1"`);
+
+    const same = syncResult.parse(await ok(["tracker", "sync", ...CHANGE, "--publish", "plan"]));
+    expect(same.calls).toBe(1);
+    expect(same.written.published.map((each) => each.written)).toEqual([false, false]);
+
+    write(`${RUN}/issue.md`, `${DESIGNED}\n### D2: Quote text fields\nA description may hold ;.\n`);
+    const edited = syncResult.parse(
+      await ok(["tracker", "sync", ...CHANGE, "--publish", "design"]),
+    );
+    expect(edited.calls).toBe(2);
+    expect(onGitHub(7).artifacts?.[0]).toMatchObject({ number: 1, versions: 2 });
+    expect(onGitHub(7).artifacts?.[0]?.body).toContain("D2: Quote text fields");
+    expect(onGitHub(7).artifacts).toHaveLength(2);
+  });
+
+  it("publishes a design too long for a comment", async () => {
+    write(`${RUN}/issue.md`, `${DESIGNED}\n${"x".repeat(70000)}\n`);
+    const result = syncResult.parse(
+      await ok(["tracker", "sync", ...CHANGE, "--publish", "design"]),
+    );
+    expect(result.written.published[0]).toMatchObject({ carrier: "artifact", written: true });
+  });
+
+  it("rebuilds a run deleted locally from the artifacts, in one GraphQL and one REST call", async () => {
+    await ok(["tracker", "sync", ...CHANGE, "--publish", "plan"]);
+    rmSync(join(project, RUN), { recursive: true });
+
+    const result = fetchResult.parse(await ok(["tracker", "fetch", "7", ...CHANGE]));
+
+    expect(result.calls).toBe(2);
+    expect(result.rebuilt).toEqual({ design: "rebuilt", plan: "rebuilt", replaced: [] });
+    expect(read(`${RUN}/issue.md`)).toBe(DESIGNED);
+    expect(read(`${RUN}/plan/parts/01.md`)).toBe(PART);
+    expect(read(`${RUN}/plan/published.md`)).toContain(`comment: "${ARTIFACTS}/2"`);
+  });
+
+  it("stops when an artifact changed on GitHub since the run read it; the fetch takes it", async () => {
+    await ok(["tracker", "sync", ...CHANGE, "--publish", "design"]);
+    const record = onGitHub(7);
+    const [design] = record.artifacts ?? [];
+    if (design === undefined) throw new Error("no design artifact");
+    const theirs = design.body.replace("first row", "header row");
+    issue({ ...record, artifacts: [{ ...design, body: theirs }] });
+    write(`${RUN}/issue.md`, `${DESIGNED}local edit\n`);
+
+    expect(await fails(["tracker", "sync", ...CHANGE, "--publish", "design"])).toEqual({
+      code: 3,
+      error:
+        "env/comment-changed: the BDK design artifact of acme/ledger#7 changed on the tracker since the run last read it",
+    });
+    const fetched = fetchResult.parse(await ok(["tracker", "fetch", "7", ...CHANGE]));
+    expect(fetched.rebuilt.design).toBe("rebuilt");
+    expect(read(`${RUN}/issue.md`)).toContain("THEN the header row names the columns");
+  });
+
+  it("closes with the review as an artifact, the summary as a comment and the state", async () => {
+    await ok(["tracker", "sync", ...CHANGE, "--publish", "design"]);
+    write(`${RUN}/review/result.md`, "# Review\n\nStatus: clean\n");
+    write("close.md", "Done in #12.\n");
+
+    const result = syncResult.parse(
+      await ok([
+        "tracker",
+        "sync",
+        ...CHANGE,
+        "--publish",
+        "review",
+        "--comment-file",
+        "close.md",
+        "--state",
+        "closed",
+      ]),
+    );
+
+    // The GraphQL read and write for the comment and the state, the REST read and the review.
+    expect(result.calls).toBe(4);
+    expect(result.written).toMatchObject({
+      state: true,
+      published: [
+        { kind: "design", carrier: "artifact", written: false },
+        { kind: "review", carrier: "artifact", url: `${ARTIFACTS}/2`, written: true, record: null },
+      ],
+    });
+    expect(onGitHub(7).state).toBe("CLOSED");
+    expect(onGitHub(7).comments).toEqual([expect.objectContaining({ body: "Done in #12.\n" })]);
+    expect(onGitHub(7).artifacts?.[1]).toMatchObject({
+      name: "BDK review",
+      type: "generic",
+      body: formatReview("# Review\n\nStatus: clean\n"),
+    });
+  });
+
+  it("names tracker.publish when the repository refuses an artifact", async () => {
+    write(".git/bdk-eval/no-artifacts", "");
+    const result = await bdk(["tracker", "sync", ...CHANGE, "--publish", "design"]);
+    const { error } = JSON.parse(result.stdout) as {
+      error: { code: string; message: string; hint: string };
+    };
+    expect(result.code).toBe(3);
+    expect(error).toMatchObject({
+      code: "env/tracker-failed",
+      message: expect.stringContaining("(writing the BDK design artifact)") as unknown,
+      hint: expect.stringContaining("bdk config set tracker.publish comments") as unknown,
+    });
+    expect(existsSync(join(project, RUN, "design", "published.md"))).toBe(false);
+  });
+
+  it("refuses to publish a review the run does not have", async () => {
+    expect(await fails(["tracker", "sync", ...CHANGE, "--publish", "review"])).toEqual({
+      code: 3,
+      error: "env/no-review: nothing to publish: .bdk/runs/v3-7-export/review/result.md is missing",
+    });
+  });
+});
+
+describe("bdk tracker sync: the review as a comment", () => {
+  it("adds the BDK review comment in the one mutation of the close; no run is rebuilt from it", async () => {
+    issue({ number: 7, title: "Export", body: BODY, state: "OPEN" });
+    await ok(["tracker", "fetch", "7", "--run", "v3-7-export"]);
+    write(`${RUN}/issue.md`, DESIGNED);
+    write(`${RUN}/review/result.md`, "# Review\n");
+
+    const result = syncResult.parse(
+      await ok([
+        "tracker",
+        "sync",
+        "--run",
+        "v3-7-export",
+        "--publish",
+        "review",
+        "--state",
+        "closed",
+      ]),
+    );
+
+    expect(result.calls).toBe(2);
+    expect(
+      result.written.published.map(({ kind, carrier, record }) => ({ kind, carrier, record })),
+    ).toEqual([
+      { kind: "design", carrier: "comment", record: `${RUN}/design/published.md` },
+      { kind: "review", carrier: "comment", record: null },
+    ]);
+    expect(onGitHub(7).comments).toHaveLength(2);
+    const fetched = fetchResult.parse(await ok(["tracker", "fetch", "7", "--run", "v3-7-export"]));
+    expect(fetched.rebuilt).toMatchObject({ design: "current", plan: "none" });
+    expect(read(`${RUN}/source/issue.md`)).toContain("## Comments\n\nNone.\n");
   });
 });
 

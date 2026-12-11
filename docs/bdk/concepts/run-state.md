@@ -346,7 +346,7 @@ sequenceDiagram
   CL->>FS: write close/pr-body.md
   CL->>G: gh pr create
   CL->>FS: write close/comment.md
-  CL->>G: bdk tracker sync --publish design<br/>--comment-file close/comment.md<br/>--state closed
+  CL->>G: bdk tracker sync --publish review<br/>--comment-file close/comment.md<br/>--state closed
   CL->>FS: write close/pr.md (last)
   Note over CL,G: bdk run status: done
 ```

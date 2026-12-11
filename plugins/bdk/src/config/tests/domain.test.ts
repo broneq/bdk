@@ -43,7 +43,7 @@ describe("defaults", () => {
         architecture: "docs/architecture.md",
         glossary: "GLOSSARY.md",
       },
-      tracker: { kind: "github" },
+      tracker: { kind: "github", publish: "comments" },
       hooks: { "subagent-git": false },
     });
   });
@@ -543,6 +543,7 @@ describe("validate", () => {
       kind: "github",
       address: "acme/ledger",
       instructions: "Label bugs.",
+      publish: "comments",
     });
   });
 

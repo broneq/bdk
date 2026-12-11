@@ -490,6 +490,8 @@ tracker:
     to edit the description, addCommentToJiraIssue for a comment,
     transitionJiraIssue for the status, createJiraIssue with parent for a
     sub-issue and createIssueLink of type Blocks for blocked-by."
+  # Where `bdk tracker` publishes the BDK design, plan and review on a GitHub issue: `comments`, or `artifacts`, the versioned documents GitHub attaches to an issue (a preview (comments | artifacts)
+  publish: comments
 ```
 
 ### `tracker.kind` {#tracker-kind}
@@ -509,6 +511,12 @@ Where the issues live: `owner/repo` for `github`, the project's URL for `jira` o
 Type: string
 
 How an agent reads, creates and edits an issue, adds a comment, sets the status and creates sub-issues with their blocked-by relations, with the tools this project has (a CLI or a tracker MCP server); required for `jira` and `other`, extra notes for `github`.
+
+### `tracker.publish` {#tracker-publish}
+
+Type: one of `comments`, `artifacts` · Default: `"comments"`
+
+Where `bdk tracker` publishes the BDK design, plan and review on a GitHub issue: `comments`, or `artifacts`, the versioned documents GitHub attaches to an issue (a preview; the repository must have them, or the first publication fails). Only for `github`.
 
 ## `hooks` {#hooks}
 

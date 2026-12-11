@@ -1,13 +1,17 @@
-// The two comments a Change publishes on its issue (ADR-0041, `docs/bdk/concepts/tracker-specs.md`,
-// "Design and plan comments"): `BDK design`, the spec `issue.md` as written, and `BDK plan`, the
-// plan files each in a fence. A marker on the first line finds each one, so it is edited in place
-// and never posted twice; the text below it is the run files again, so a run rebuilds from it.
-// Pure: formatting and parsing.
+// The documents a Change publishes on its issue (ADR-0041, ADR-0045,
+// `docs/bdk/concepts/tracker-specs.md`): `BDK design`, the spec `issue.md` as written, `BDK plan`,
+// the plan files each in a fence, and `BDK review`, the result of the review stage. Each is a
+// comment, or an issue artifact when `tracker.publish` is `artifacts`. A marker on the first line
+// finds each one, so it is edited in place and never posted twice; the text of the design and the
+// plan below it is the run files again, so a run rebuilds from it. Pure: formatting and parsing.
 
-import type { Comment } from "./github.ts";
-
+/** The stages whose publication a run records and rebuilds from (`design/published.md`). */
 export const PUBLICATIONS = ["design", "plan"] as const;
 export type Publication = (typeof PUBLICATIONS)[number];
+
+/** Every document BDK publishes: the review is published, never rebuilt from. */
+export const DOCUMENTS = ["design", "plan", "review"] as const;
+export type Document = (typeof DOCUMENTS)[number];
 
 /** GitHub refuses a comment body longer than this many characters. */
 export const COMMENT_LIMIT = 65536;
@@ -15,15 +19,17 @@ export const COMMENT_LIMIT = 65536;
 /** A plan file a `BDK plan` comment may hold: never a path outside these. */
 const PLAN_FILE = /^(plan\/overview\.md|checklist\.md|plan\/parts\/\d{2}\.md)$/;
 
-const MARKER = /^<!-- bdk:(design|plan)((?: [a-z_]+=[^\s>]+)*) -->$/;
+const MARKER = /^<!-- bdk:(design|plan|review)((?: [a-z_]+=[^\s>]+)*) -->$/;
 const FILE_MARKER = /^<!-- bdk:file (\S+) -->$/;
 
-const TITLES: Readonly<Record<Publication, string>> = {
+const TITLES: Readonly<Record<Document, string>> = {
   design: "**BDK design**: the acceptance criteria, scenarios and key decisions BDK works from.",
   plan: "**BDK plan**: the plan parts BDK builds, one file each.",
+  review: "**BDK review**: the result of the review stage, its rounds and what it left open.",
 };
 const NOTE =
-  "BDK edits this comment in place each time the stage ends. An edit made here wins over the local run files at the next fetch.";
+  "BDK edits this in place each time the stage ends. An edit made here wins over the local run files at the next fetch.";
+const REVIEW_NOTE = "BDK edits this in place each time the Change closes.";
 
 /** One run file of a publication, by its run-directory-relative path. */
 export interface PublishedFile {
@@ -88,6 +94,11 @@ export function formatDesign(spec: string, scopeLog: string): string {
   return `<!-- bdk:design scope_log=${scopeLog} -->\n${TITLES.design}\n${NOTE}\n\n---\n\n${canonical(spec)}`;
 }
 
+/** The `BDK review`: `review/result.md` as written. */
+export function formatReview(result: string): string {
+  return `<!-- bdk:review -->\n${TITLES.review}\n${REVIEW_NOTE}\n\n---\n\n${canonical(result)}`;
+}
+
 /** One part of the waves diagram: its id, title and the parts it depends on. */
 export interface DiagramPart {
   readonly id: string;
@@ -146,19 +157,22 @@ export function formatPlan(
   return `<!-- bdk:plan issue=${issueHash} -->\n${TITLES.plan}\n${NOTE}\n\n${waves}${blocks.join("\n")}`;
 }
 
-/** The kind of publication a comment holds, from its first line; undefined for another comment. */
-export function kindOf(body: string): Publication | undefined {
+/** The document a comment or artifact holds, from its first line; undefined for another one. */
+export function kindOf(body: string): Document | undefined {
   const first = body.replace(/\r\n?/g, "\n").split("\n", 1)[0] ?? "";
   const kind = MARKER.exec(first)?.[1];
-  return kind === "design" || kind === "plan" ? kind : undefined;
+  return kind === "design" || kind === "plan" || kind === "review" ? kind : undefined;
 }
 
-/** The first comment of `kind`, oldest first: the one BDK edits; a later copy is ignored. */
-export function findPublication(
-  comments: readonly Comment[],
-  kind: Publication,
-): Comment | undefined {
-  return comments.find((comment) => kindOf(comment.body) === kind);
+/**
+ * The first comment or artifact holding `kind`, oldest first: the one BDK edits; a later copy is
+ * ignored.
+ */
+export function findPublication<T extends { readonly body: string }>(
+  items: readonly T[],
+  kind: Document,
+): T | undefined {
+  return items.find((item) => kindOf(item.body) === kind);
 }
 
 function parsePlanFiles(lines: readonly string[]): PublishedFile[] | string {
@@ -193,6 +207,7 @@ export function parsePublication(body: string): Parsed | string {
   const lines = body.replace(/\r\n?/g, "\n").split("\n");
   const marker = MARKER.exec(lines[0] ?? "");
   if (marker === null) return "no BDK marker on its first line";
+  if (marker[1] === "review") return "a review, which no run is rebuilt from";
   const attrs = attributes(marker[2] ?? "");
   if (marker[1] === "design") {
     const rule = lines.indexOf("---");

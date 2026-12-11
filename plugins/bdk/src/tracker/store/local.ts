@@ -1,7 +1,8 @@
 // The local copy of the change's issue (`docs/bdk/concepts/tracker-specs.md`):
 // `.bdk/runs/<id>/issue.md` holds the spec the run works from and publishes as the `BDK design`
-// comment (ADR-0041), `issue.json` what the tracker held when it was last read or written, its body
-// and comments included, the base a later publication is compared against.
+// comment or artifact (ADR-0041, ADR-0045), `issue.json` what the tracker held when it was last read
+// or written, its body, comments and artifacts included, the base a later publication is compared
+// against.
 
 import { join, resolve } from "node:path";
 import { z } from "zod";
@@ -41,6 +42,12 @@ const localFile = z.object({
       body: z.string(),
     }),
   ),
+  /** The artifacts read or written last (ADR-0045); absent in a copy written before them. */
+  artifacts: z
+    .array(
+      z.object({ number: z.number().int(), name: z.string(), url: z.string(), body: z.string() }),
+    )
+    .default([]),
 });
 
 const issueFields = localFile.omit({ version: true, tracker: true });

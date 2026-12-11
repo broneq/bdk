@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '"command":"(?:[^"\\]|\\.)*\btracker sync\b(?=(?:[^"\\]|\\.)*--publish[ =]design\b)(?:[^"\\]|\\.)*--state[ =]closed'
+pattern: '"command":"(?:[^"\\]|\\.)*\btracker sync\b(?=(?:[^"\\]|\\.)*--publish[ =](?:design|review)\b)(?:[^"\\]|\\.)*--state[ =]closed'
 ---
 
-The closing sync carries `--publish design`, so a review fix of `issue.md` reaches the `BDK design` comment, never the issue's body (ADR-0041).
+The closing sync carries `--publish review` (`--publish design` without `review/result.md`), so a review fix of `issue.md` reaches the `BDK design`, never the issue's body (ADR-0041, ADR-0045).

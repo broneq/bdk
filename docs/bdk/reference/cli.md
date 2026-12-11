@@ -1009,7 +1009,7 @@ Read and write the change's issue on GitHub with few calls
 Commands:
   create  Create the change's issue and its local copy, in one call
   fetch   Read the change's issue into the run's local copy, in one call, and rebuild the run from its BDK design and plan comments when they differ: the tracker wins
-  sync    Write a stage boundary to the change's issue: the BDK design and plan comments, a comment and the state, in one read and one write; never the body
+  sync    Write a stage boundary to the change's issue: the BDK design, plan and review (comments, or issue artifacts with tracker.publish: artifacts), a comment and the state; never the body
   split   Create the sub-issues of the change's issue with their blocked-by relations, in one read and at most two writes
   states  The state of several issues, in one call
   check   Check the local copy issue.md: its headings, AC ids and scenario form, and each AC changed since the last published design without a scope-log entry
@@ -1072,11 +1072,11 @@ Exit codes:
 ```text
 Usage: bdk tracker sync [flags]
 
-Write a stage boundary to the change's issue: the BDK design and plan comments, a comment and the state, in one read and one write; never the body
+Write a stage boundary to the change's issue: the BDK design, plan and review (comments, or issue artifacts with tracker.publish: artifacts), a comment and the state; never the body
 
 Flags:
   --run <value>           The run's directory name under .bdk/runs/, where the local copy of the issue lives
-  --publish <value>       design: publish issue.md as the BDK design comment; plan: the BDK plan comment (plan/overview.md, checklist.md and the plan parts) and, with it, the design comment. Each is edited in place once it exists, and recorded in design/published.md or plan/published.md
+  --publish <value>       design: publish issue.md as the BDK design; plan: the BDK plan (plan/overview.md, checklist.md and the plan parts) and, with it, the design; review: the BDK review (review/result.md) and, with it, the design. Each is a comment, or an issue artifact with tracker.publish: artifacts, edited in place once it exists; the design and the plan are recorded in design/published.md or plan/published.md
   --comment-file <value>  The file holding a comment to add, such as the summary of a close
   --state <value>         open or closed; closing the last open sub-issue of a parent closes the parent too
   --help, -h              Show help
