@@ -339,7 +339,7 @@ flowchart TB
   C5 -->|"fails"| CP["stop: committed locally"]
   C5 --> C6["gh pr view, or<br/>gh pr create, body from<br/>R/close/pr-body.md,<br/>Scope changes"]
   C6 --> C9["bdk adr status --issue --pr:<br/>ADRs of the issue get the PR,<br/>status derived; commit, push"]
-  C9 --> C8["bdk tracker sync<br/>--publish design --state closed:<br/>R/close/comment.md<br/>names the PR"]
+  C9 --> C8["bdk tracker sync<br/>--publish review --state closed:<br/>BDK review,<br/>R/close/comment.md<br/>names the PR"]
   C8 --> C7["write R/close/pr.md last<br/>(bdk run status<br/>reads it as done)"]
 ```
 
@@ -351,7 +351,7 @@ The pull request body says what the Change does, `Resolves #n` for its issue, th
 
 The body's `Scope changes` part copies every entry of the Change's `scope-log.md` in order (id, stage, AC, before, after, why, `By:`), so the reviewer checks the scope against your decisions; `none` without an entry.
 
-Once the pull request is open, `bdk tracker sync --publish design --comment-file R/close/comment.md --state closed` edits the `BDK design` comment when a review fix changed `issue.md` since it was published, adds a comment naming the pull request and closes the issue in one write, never touching the issue's body; closing the last open sub-issue closes its parent too. On `env/comment-changed` it syncs again without `--publish design`: the tracker's version of the design stays, and the report names that `issue.md` differs from it. A failed sync writes no `pr.md`, so the next `/bdk:close <change>` reuses the open pull request and closes the issue.
+Once the pull request is open, `bdk tracker sync --publish review --comment-file R/close/comment.md --state closed` publishes `R/review/result.md` as the `BDK review` comment (`--publish design` when the Change has no review result), edits the `BDK design` comment when a review fix changed `issue.md` since it was published, adds a comment naming the pull request and closes the issue in one write, never touching the issue's body; closing the last open sub-issue closes its parent too. With `tracker.publish: artifacts` the `BDK review` and `BDK design` are issue artifacts ([ADR-0045](../../adr/0045-bdk-documents-as-issue-artifacts.md)). On `env/comment-changed` it syncs again without `--publish`: the tracker's version of the design stays, and the report names that `issue.md` differs from it. A failed sync writes no `pr.md`, so the next `/bdk:close <change>` reuses the open pull request and closes the issue.
 
 ## `/bdk:pr-review` and the `/bdk:pr-review-round` lead
 

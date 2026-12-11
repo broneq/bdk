@@ -8,7 +8,7 @@ export function renderSync(result: SyncResult): string {
   const done = [
     ...published.map(
       (each) =>
-        `BDK ${each.kind} ${each.written ? "published" : "unchanged"}: ${each.url} (record: ${each.record})`,
+        `BDK ${each.kind} ${each.carrier} ${each.written ? "published" : "unchanged"}: ${each.url}${each.record === null ? "" : ` (record: ${each.record})`}`,
     ),
     ...(comment === null ? [] : [`comment added: ${comment}`]),
     ...(state ? [`state set to ${result.state}`] : []),

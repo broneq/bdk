@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 
+import type { Artifact } from "./artifact.ts";
 import { formatRef, parseRepo } from "./ref.ts";
 import type { IssueRef } from "./ref.ts";
 
@@ -44,6 +45,8 @@ export interface Issue extends Linked {
   readonly subIssues: readonly SubIssue[];
   readonly blockedBy: readonly Linked[];
   readonly comments: readonly Comment[];
+  /** Its artifacts, read only when `tracker.publish` is `artifacts` (ADR-0045); else empty. */
+  readonly artifacts: readonly Artifact[];
 }
 
 const repository = z.object({ nameWithOwner: z.string() });
@@ -166,6 +169,7 @@ export function parseIssue(
     })),
     blockedBy: node.blockedBy.nodes.map(linked),
     comments: node.comments.nodes.map(comment),
+    artifacts: [],
   };
   return { issue, repositoryId: node.repository.id };
 }

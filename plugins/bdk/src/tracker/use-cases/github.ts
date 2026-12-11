@@ -19,10 +19,12 @@ export interface GitHub {
   readonly root: string;
   /** The repository of `tracker.address`, else of the `origin` remote. */
   readonly repo: Repo;
+  /** `tracker.publish`: where the BDK documents go, comments or issue artifacts (ADR-0045). */
+  readonly publish: "comments" | "artifacts";
   /** Runs one GraphQL document and returns its `data`. */
   graphql(query: string, variables: Readonly<Record<string, unknown>>): unknown;
-  /** Runs one REST call with a JSON body and returns its parsed answer. */
-  rest(method: "POST" | "PATCH", path: string, body: unknown): unknown;
+  /** Runs one REST call, with a JSON body but for GET, and returns its parsed answer. */
+  rest(method: "GET" | "POST" | "PATCH", path: string, body?: unknown): unknown;
   /** The API calls made so far. */
   calls(): number;
 }
@@ -31,6 +33,7 @@ function settingsOf(deps: TrackerDeps): {
   readonly root: string;
   readonly kind: string;
   readonly address: string | undefined;
+  readonly publish: "comments" | "artifacts";
 } {
   const config = loadConfig(deps);
   if (config.status === "not-configured") {
@@ -48,8 +51,8 @@ function settingsOf(deps: TrackerDeps): {
       "Run bdk config check.",
     );
   }
-  const { kind, address } = config.settings.tracker;
-  return { root: config.root, kind, address };
+  const { kind, address, publish } = config.settings.tracker;
+  return { root: config.root, kind, address, publish };
 }
 
 function repoOf(deps: TrackerDeps, root: string, address: string | undefined): Repo {
@@ -102,7 +105,7 @@ function failed(error: unknown): never {
 
 /** The connection to GitHub; fails when `tracker.kind` is not `github`. */
 export function connect(deps: TrackerDeps): GitHub {
-  const { root, kind, address } = settingsOf(deps);
+  const { root, kind, address, publish } = settingsOf(deps);
   if (kind !== "github") {
     throw new CliError(
       "env/tracker-not-github",
@@ -129,6 +132,7 @@ export function connect(deps: TrackerDeps): GitHub {
   return {
     root,
     repo,
+    publish,
     graphql(query, variables) {
       const answer = call(["api", "graphql", "--input", "-"], JSON.stringify({ query, variables }));
       const { data, errors } = answer as { data?: unknown; errors?: { message?: string }[] };
@@ -138,6 +142,7 @@ export function connect(deps: TrackerDeps): GitHub {
       return data;
     },
     rest(method, path, body) {
+      if (method === "GET") return call(["api", path, "--method", "GET"], "");
       return call(["api", path, "--method", method, "--input", "-"], JSON.stringify(body));
     },
     calls: () => calls,

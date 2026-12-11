@@ -30,7 +30,7 @@ export function create(
   const answer = created.parse(
     github.rest("POST", `repos/${owner}/${name}/issues`, { title: input.title, body }),
   );
-  // The new issue has no parent, sub-issue, blocker or comment yet, so no read follows the call.
+  // The new issue has no parent, sub-issue, blocker, comment or artifact yet, so no read follows.
   const issue: Issue = {
     id: answer.node_id,
     ref: formatRef({ ...github.repo, number: answer.number }),
@@ -42,6 +42,7 @@ export function create(
     subIssues: [],
     blockedBy: [],
     comments: [],
+    artifacts: [],
   };
   writeMeta(deps.files, github.root, paths, issue);
   return summarize(issue, paths, github.calls());

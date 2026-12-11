@@ -12,15 +12,20 @@ export const syncResult = issueSummary.extend({
     state: z.boolean(),
     /** The parent was closed with its last open sub-issue. */
     parentClosed: z.boolean(),
-    /** Each publication of `--publish`: its comment, whether it was added or edited, its record. */
+    /**
+     * Each document of `--publish`: where it went, its URL, whether it was added or edited, its
+     * record.
+     */
     published: z.array(
       z.object({
-        kind: z.enum(["design", "plan"]),
+        kind: z.enum(["design", "plan", "review"]),
+        /** A comment, or an issue artifact when `tracker.publish` is `artifacts` (ADR-0045). */
+        carrier: z.enum(["comment", "artifact"]),
         url: z.string(),
-        /** False when the comment already held the same text. */
+        /** False when the comment or artifact already held the same text. */
         written: z.boolean(),
-        /** The publication record, `design/published.md` or `plan/published.md`. */
-        record: z.string(),
+        /** The publication record, `design/published.md` or `plan/published.md`; null for the review. */
+        record: z.string().nullable(),
       }),
     ),
   }),

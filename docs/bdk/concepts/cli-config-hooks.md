@@ -47,7 +47,7 @@ Which skill calls which command. Every skill that reads the configuration also r
 | `bdk report html` | `/bdk:show-summary` (the plan's summary page) |
 | `bdk tracker fetch` | `/bdk:intake` (the source issue, on the first fetch its word-for-word copy `source/issue.md`, and the run rebuilt from the `BDK design` and `BDK plan` comments), `/bdk:design`, `/bdk:plan` (after `env/comment-changed`), `/bdk:diagnose-bug` (the bug's issue), `/bdk:design` (each sub-issue after a split), `/bdk:pr-review-round` (the pull request's linked issue) |
 | `bdk tracker create` | `/bdk:design` (when it publishes a Change opened from an intent), `/bdk:diagnose-bug` (a bug reported without an issue) |
-| `bdk tracker sync` | `/bdk:design` (`--publish design`), `/bdk:plan` and `/bdk:debug` (`--publish plan`), `/bdk:close` (the summary, closing the issue) |
+| `bdk tracker sync` | `/bdk:design` (`--publish design`), `/bdk:plan` and `/bdk:debug` (`--publish plan`), `/bdk:close` (`--publish review`: the review, the summary, closing the issue) |
 | `bdk tracker split` | `/bdk:design`, when it publishes a design with a split |
 | `bdk tracker states` | `/bdk:intake` (the issue's title, for the Change's name) |
 | `bdk git groups` | `/bdk:review-round`, `/bdk:pr-review-round`; `/bdk:review-group` and `/bdk:review-integration` for a manual round |

@@ -1,6 +1,6 @@
 # Tracker specs - the design and the plan live on the issue
 
-A change starts from an issue in the project's tracker ([ADR-0028](../../adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md)). BDK never rewrites the issue's body: it stays what its author wrote. The run works on its spec in `.bdk/runs/<id>/issue.md`, and the design and the plan stage each publish their result at their end as one comment on the issue, `BDK design` and `BDK plan`, edited in place on every later publication ([ADR-0041](../../adr/0041-design-and-plan-as-tracker-comments.md)). The run reads the issue once at its start and writes back only at stage boundaries: 3 to 5 API calls a run.
+A change starts from an issue in the project's tracker ([ADR-0028](../../adr/0028-product-drops-openspec-for-adrs-glossary-c4-and-tracker-specs.md)). BDK never rewrites the issue's body: it stays what its author wrote. The run works on its spec in `.bdk/runs/<id>/issue.md`, and the design and the plan stage each publish their result at their end as one comment on the issue, `BDK design` and `BDK plan`, edited in place on every later publication ([ADR-0041](../../adr/0041-design-and-plan-as-tracker-comments.md)); the close adds the result of the review as `BDK review`. With `tracker.publish: artifacts` the three are issue artifacts instead of comments ([ADR-0045](../../adr/0045-bdk-documents-as-issue-artifacts.md), [below](#issue-artifacts)). The run reads the issue once at its start and writes back only at stage boundaries: 3 to 5 API calls a run.
 
 The tracker is the `tracker` setting: `tracker.kind`, `tracker.address` and `tracker.instructions` ([settings](../reference/settings.md#tracker)). BDK reaches GitHub itself, with `bdk tracker` over the user's `gh`; any other tracker the agent uses as `tracker.instructions` say, with the tools the project has (a tracker MCP server, a CLI).
 
@@ -54,7 +54,7 @@ Exploration notes stay in `.bdk/runs/<id>/`, never on the issue.
 
 ## The BDK comments
 
-`bdk tracker sync --run <id> --publish design` publishes `issue.md` as the `BDK design` comment; `--publish plan` publishes `plan/overview.md`, `checklist.md` and the plan parts as the `BDK plan` comment, and the design with it when the design comment does not hold the current `issue.md` (a Change planned straight from its issue publishes its proposal that way). The first line of each is a hidden marker that finds it again:
+`bdk tracker sync --run <id> --publish design` publishes `issue.md` as the `BDK design` comment; `--publish plan` publishes `plan/overview.md`, `checklist.md` and the plan parts as the `BDK plan` comment, and the design with it when the design comment does not hold the current `issue.md` (a Change planned straight from its issue publishes its proposal that way); `--publish review`, which `/bdk:close` runs, publishes `review/result.md` as the `BDK review` comment, with the design. No run is rebuilt from the review, and it has no record. The first line of each is a hidden marker that finds it again:
 
 ```markdown
 <!-- bdk:design scope_log=SL-2 -->
@@ -88,7 +88,18 @@ Exploration notes stay in `.bdk/runs/<id>/`, never on the issue.
 - Every publication writes its record, `design/published.md` or `plan/published.md` ([run state](./run-state.md)): the comment's URL, the scope-log entry and the input hashes. A current record is the stage's end in `bdk run status`; an edit of its input after the publication makes it stale, as for any record ([ADR-0031](../../adr/0031-stages-check-input-contracts-and-stale-by-input-hash.md)).
 - A comment holds at most 65536 characters; a larger publication stops before any write (`env/comment-too-long`).
 
-With another tracker, the agent publishes the same two comments as `tracker.instructions` say and writes the records itself.
+With another tracker, the agent publishes the design and the plan as `tracker.instructions` say and writes the records itself.
+
+### Issue artifacts
+
+GitHub can attach versioned documents to an issue, issue artifacts (a preview in 2026; `gh issue artifact`). With `tracker.publish: artifacts` ([settings](../reference/settings.md#tracker-publish)) the three BDK documents are artifacts named `BDK design`, `BDK plan` (of GitHub's type `plan`) and `BDK review`, with the same text as the comments, marker first. Nothing else BDK writes becomes an artifact: each one is an API call.
+
+- An artifact holds more than 1 MB, so a plan too long for a comment publishes as one artifact.
+- Each publication that changes the text adds a version of the artifact; GitHub keeps every version and shows who made each.
+- BDK reads the artifacts through their list, one REST call that answers each with its current text, and never one artifact alone: that call answers every version too.
+- GitHub has no conditional write for artifacts, so the check of an edit made on GitHub is the one of the comments: the artifact in `issue.json` against the one the list answers before the write.
+- `bdk tracker fetch` rebuilds the run from the artifacts, or from the comments of a run that published there before the setting changed: an artifact wins over a comment.
+- A repository without artifacts refuses the first write (`env/tracker-failed`); set `tracker.publish` back to `comments`. BDK never detects it on its own, since the list answers `[]` there too and a test write would cost a call on every run.
 
 ## The local copy
 
@@ -97,7 +108,7 @@ With another tracker, the agent publishes the same two comments as `tracker.inst
 | `.bdk/runs/<id>/issue.md` | intake, the design and `bdk tracker fetch`, which rebuilds it from the `BDK design` comment | the spec the run works from and edits in place |
 | `.bdk/runs/<id>/plan/overview.md`, `checklist.md`, `plan/parts/NN.md` | the plan, and `bdk tracker fetch`, which rebuilds them from the `BDK plan` comment | the plan |
 | `.bdk/runs/<id>/source/issue.md` | `bdk tracker fetch`, on the first fetch of the run only (its result names it under `source`, with `written: true` or `false`) | the issue word for word: title, URL, state, body and every comment but BDK's own, the reference the AC are checked against; a later fetch keeps it |
-| `.bdk/runs/<id>/issue.json` | `bdk tracker` only | what GitHub held at the last read or write: reference, title, state, body, parent, sub-issues with their blockers, blockers and comments with their ids; the BDK comments in it are the base a later publication is compared against |
+| `.bdk/runs/<id>/issue.json` | `bdk tracker` only | what GitHub held at the last read or write: reference, title, state, body, parent, sub-issues with their blockers, blockers, comments with their ids and, with `tracker.publish: artifacts`, the artifacts; the BDK comments and artifacts in it are the base a later publication is compared against |
 | `.bdk/runs/<id>/replaced/<path>` | `bdk tracker fetch` | a run file the fetch replaced with the tracker's version, kept as it was |
 
 **The tracker wins.** `bdk tracker fetch --run <id>`, which intake runs for every Change started from an issue, compares the BDK comments with the run files. Where a file is missing or differs, it writes the comment's text, keeps the old file under `replaced/` and writes the publication record, so a run deleted locally resumes after its last publication and any report judged against a replaced file turns stale. Its result says per comment `none`, `current`, `rebuilt` or `unreadable: <why>`. Without a `BDK design` comment, the fetch writes the issue's body to `issue.md` only when the run has none.
@@ -135,10 +146,12 @@ flowchart TB
 | design: the `BDK design` comment | `bdk tracker sync --publish design` | 2 (one read, one write) |
 | design, a large change: the sub-issues | `bdk tracker split --file <file>` | 3 (one read, two writes) |
 | plan (and `/bdk:debug`): the `BDK plan` comment, with the design when it changed | `bdk tracker sync --publish plan` | 2 |
-| close: the summary, the design when a fix changed it, and the state | `bdk tracker sync --publish design --comment-file <file> --state closed` | 2 |
+| close: the review, the summary, the design when a fix changed it, and the state | `bdk tracker sync --publish review --comment-file <file> --state closed` | 2 |
 | any step that decides on the state of other issues | `bdk tracker states --issue <ref> ...` | 1 for all of them |
 
 Each write is one GraphQL mutation that batches its operations: the comments added or edited and the state together; every sub-issue together; every blocked-by relation together. The read before a write checks the BDK comments against the base and finds the parent's other sub-issues; nothing between two boundaries calls GitHub. Every command prints its count of calls (`calls` in `--json`).
+
+With `tracker.publish: artifacts`, artifacts go over REST, which has no batch: the fetch adds one call (the list), and a publication is one call for the list plus one per document whose text changed, with no GraphQL call unless a comment or the state is written too. A plan publication with a changed design makes 3 calls instead of 2, an unchanged one 1; the close makes 4 (the GraphQL read and write, the list and the review).
 
 ## Sub-issues
 
