@@ -148,7 +148,7 @@ Runs the execute stage of a Change - one bdk:lead agent builds every part of the
 
 Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
-The execute stage of a Change as the bdk:lead agent runs it - builds the plan parts wave by wave in the main checkout, commits each part, runs and repairs the wave checks, and writes the stage state. Not for users: /bdk:execute is the command. Use when the bdk:lead agent is started with a prompt naming bdk:execute-waves.
+The execute stage of a Change as the bdk:lead agent runs it - builds the plan parts wave by wave in the main checkout, the parts of a wave at the same time, commits each part, runs and repairs the wave checks, and writes the stage state. Not for users: /bdk:execute is the command. Use when the bdk:lead agent is started with a prompt naming bdk:execute-waves.
 
 ## `/bdk:explore` {#explore}
 

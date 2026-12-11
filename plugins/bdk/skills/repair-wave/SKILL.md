@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 
 # Repair a wave
 
-The parts of a wave run one after another in the main checkout, each green on its own checks, which cover only the files it changed. The wave check runs the `wave` point (the whole suite, a type check) on everything the wave changed, and it is red: a later part broke what an earlier one built (it changed a function an earlier part's test calls, or a format an earlier part reads). Make the files hold what both parts meant, check them, and leave the commit to the lead. Run every command as `command-rules` says and every check as `check-protocol` says, both preloaded into your agent.
+The parts of a wave run in the main checkout, at the same time or one after another, each green on its own checks, which cover only the files it changed. The wave check runs the `wave` point (the whole suite, a type check) on everything the wave changed, and it is red: a later part broke what an earlier one built (it changed a function an earlier part's test calls, or a format an earlier part reads). Make the files hold what both parts meant, check them, and leave the commit to the lead. Run every command as `command-rules` says and every check as `check-protocol` says, both preloaded into your agent.
 
 When the block above says `BDK not configured` or `BDK configuration invalid`, reply with that line and stop: write nothing. If it shows the command instead of its output, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" config show` first.
 

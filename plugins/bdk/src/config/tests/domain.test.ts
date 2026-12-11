@@ -37,7 +37,7 @@ describe("defaults", () => {
         verify: { "max-context-tokens": 120000 },
       },
       steps: {},
-      execution: { lead: "background", "max-parallel": 10 },
+      execution: { lead: "background", "max-parallel": 10, parallel: true },
       docs: {
         adr: { dir: "docs/adr", layout: "modules" },
         architecture: "docs/architecture.md",
@@ -353,6 +353,15 @@ describe("validate", () => {
     expect(validate([limit(4)], suggest).settings?.execution["max-parallel"]).toBe(4);
     expect(validate([limit(0)], suggest).problems.map((problem) => problem.key)).toEqual([
       "execution.max-parallel",
+    ]);
+  });
+
+  it("builds the parts of a wave in parallel unless execution.parallel is false", () => {
+    const parallel = (value: unknown) => layer("local", { execution: { parallel: value } });
+    expect(validate([], suggest).settings?.execution.parallel).toBe(true);
+    expect(validate([parallel(false)], suggest).settings?.execution.parallel).toBe(false);
+    expect(validate([parallel("no")], suggest).problems.map((problem) => problem.key)).toEqual([
+      "execution.parallel",
     ]);
   });
 

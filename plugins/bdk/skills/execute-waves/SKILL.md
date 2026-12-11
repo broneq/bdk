@@ -1,6 +1,6 @@
 ---
 name: execute-waves
-description: 'The execute stage of a Change as the bdk:lead agent runs it - builds the plan parts wave by wave in the main checkout, commits each part, runs and repairs the wave checks, and writes the stage state. Not for users: /bdk:execute is the command. Use when the bdk:lead agent is started with a prompt naming bdk:execute-waves.'
+description: 'The execute stage of a Change as the bdk:lead agent runs it - builds the plan parts wave by wave in the main checkout, the parts of a wave at the same time, commits each part, runs and repairs the wave checks, and writes the stage state. Not for users: /bdk:execute is the command. Use when the bdk:lead agent is started with a prompt naming bdk:execute-waves.'
 argument-hint: "<change> --run-dir <absolute path> [--parts <absolute dir>]"
 user-invocable: false
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/bdk *) Bash(mkdir -p *) Bash(git *) Read Write Grep Glob Agent
@@ -14,7 +14,7 @@ Arguments: $ARGUMENTS
 
 # Execute waves
 
-Build every part of a Change's plan in the main checkout, one part at a time: waves in order, the parts of a wave in ascending order, each part implemented, then conformed, then committed on the Change branch, then the wave checked whole. You compose; the workers build. You never write or fix product code, tests, plans or specs. You are the only writer of `state.json` and the only one who commits.
+Build every part of a Change's plan in the main checkout: waves in order, the parts of a wave at the same time, each part implemented, then conformed, then committed alone on the Change branch, then the wave checked whole. The parts of a wave list disjoint files, so their workers never write the same file; you keep their work apart when you commit. You compose; the workers build. You never write or fix product code, tests, plans or specs. You are the only writer of `state.json` and the only one who commits.
 
 When the block above says `BDK not configured` or `BDK configuration invalid`, reply with that line and stop. If it shows the command instead of its output, run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" config show` first.
 
@@ -31,7 +31,7 @@ Done when you are `bdk:lead`.
 - **State file and result file**: with `--parts`, `state.json` and `result.md` in the directory that holds the parts directory (`<run dir>/review/round-<N>/fixes/`), never in the parts directory, where `bdk plan check` takes every other `.md` for a misnamed part; else `<run dir>/state.json` and `<run dir>/execute/result.md`. Never write the other pair: the plan's state stays the plan's, and `bdk run status` reads it.
 - With `--parts`, a blocker this skill would send to `/bdk:plan <change>` names the part file in the parts directory instead: its author (`plan-fixes`) fixes it, through `/bdk:auto-review <change>`. A blocker that would name `/bdk:execute <change>` names `/bdk:auto-review <change>` instead: `/bdk:execute` builds plan parts only.
 - **Run directory**: `--run-dir <path>`, an absolute path. Without it, take `.bdk/runs/<change>` under the path `git rev-parse --show-toplevel` prints. Run `mkdir -p <run dir>/execute`. Pass this absolute path to every worker.
-- **Settings** from the configuration above, with their defaults: `policy.budgets.part-attempts` (3), `policy.escalation.model` (the most capable model; the configuration above prints its value), and `policy.escalation.effort`, `models.implementer.model`, `models.implementer.effort`, `models.conformer.model` and `models.conformer.effort` when set.
+- **Settings** from the configuration above, with their defaults: `execution.parallel` (true), `execution.max-parallel` (10), `policy.budgets.part-attempts` (3), `policy.escalation.model` (the most capable model; the configuration above prints its value), and `policy.escalation.effort`, `models.implementer.model`, `models.implementer.effort`, `models.conformer.model` and `models.conformer.effort` when set.
 - **State**: the state file when it exists. Its schema:
 
   ```json
@@ -51,15 +51,16 @@ Done when you hold the Change, the parts, the run directory, the settings and th
 Run `"${CLAUDE_PLUGIN_ROOT}/bin/bdk" plan check <parts dir> --json`. It exits 1 when it reports a problem; read the result anyway.
 
 - A part with `wave: null`, or a `frontmatter` problem: the order of the work is unknown, or a part is not readable. Start nothing, change nothing, and go to step 8 with the blocker naming the problems and `/bdk:plan <change>`.
-- Any other problem (`max-tasks`, `max-files`, `max-bytes`, `present-scenario`): note it for `Decisions taken without the user` and go on.
+- A `shared-file` problem: two parts of one wave list the same file, so they cannot run at the same time. Build that wave one part at a time (step 5), and note it for `Decisions taken without the user`.
+- Any other problem (`max-tasks`, `max-files`, `max-bytes`, `present-scenario`, `pattern`): note it for `Decisions taken without the user` and go on.
 
-The order of the work: waves in ascending order, the parts of a wave in ascending id. Parts of one wave may touch the same files: each runs on the commits of the parts before it.
+The order of the work: waves in ascending order. The **slots** of a wave, how many of its parts run at once: `execution.max-parallel`; 1 when `execution.parallel` is `false` or the wave has a `shared-file` problem. With one slot the parts run one at a time in ascending id, each on the commits of the parts before it.
 
-Done when you hold the parts in order.
+Done when you hold the waves, their parts in ascending id and their slots.
 
 ## 3. Branch and tree
 
-1. `git status --porcelain` must print nothing (ignored files never show), with one exception: the earlier work of the part that runs next. Take the first part, in order, that is not `done`; when the state records at least one attempt of it and every listed path is one of its `files`, the paths are that part's work from an earlier run: keep them, and its implementer continues from them. Otherwise, when it lists paths, stop at step 8 with the blocker `uncommitted changes: <paths>; commit or stash them, then run /bdk:execute again`.
+1. `git status --porcelain` must print nothing (ignored files never show), with one exception: the earlier work of the parts that run next. Take the first wave, in order, that holds a part not `done`; when every listed path is one of the `files` of a part of that wave that is not `done` and has at least one attempt in the state, the paths are those parts' work from an earlier run: keep them, and their implementers continue from them. Otherwise, when it lists paths, stop at step 8 with the blocker `uncommitted changes: <paths>; commit or stash them, then run /bdk:execute again`.
 2. The base branch: `git symbolic-ref --short refs/remotes/origin/HEAD` without its `origin/` prefix; else `main`. When `git branch --show-current` prints the base or nothing, run `git switch -c <change>`; when that branch exists already, stop at step 8 naming it. The Change's commits never land on the base.
 
 Write the state. Done when you are on the Change's branch with a clean tree, or one holding only the kept earlier work.
@@ -70,29 +71,30 @@ Take the first wave that holds a part not `done` or whose state in `waves` is no
 
 Done when the wave's base is in the state.
 
-## 5. Run the parts, one at a time
+## 5. Run the parts in rounds
 
-Take the wave's parts in ascending order. For each part, repeat until it is `done` or `blocked`:
+The **running** parts: the wave's parts not `done`, in ascending id, as many as the wave has slots; when a running part ends `done` or `blocked`, the next part not yet started takes its slot in the next round, unless a part of the wave is `blocked`. Repeat rounds until no part is running:
 
-1. **Implement.** Add 1 to its `attempts` and write the state. Start one foreground Agent call (`run_in_background: false`):
+1. **Implement.** For each running part that needs an implementer (a new part, or one whose last implementer or conform failed), add 1 to its `attempts`, and write the state. Then start one foreground Agent call per such part (`run_in_background: false`), all in one message, so they run at the same time:
    - `subagent_type: "bdk:implementer"`, prompt `Run the skill bdk:implement-part with the arguments: <change> <id> --run-dir <run dir>`;
    - `model`: `policy.escalation.model` when this is the part's last run within this run's budget; else `models.implementer.model` when set; else no `model`.
    - `effort`: on the part's last run, `policy.escalation.effort` when set, else `models.implementer.effort` when set; on an earlier run, `models.implementer.effort` when set; else no `effort`.
-2. **Read** `<run dir>/execute/part-<id>.md`, its first line and, for a blocker, its `## Blocker` section:
+2. **Read** each `<run dir>/execute/part-<id>.md`, its first line and, for a blocker, its `## Blocker` section:
    - `Status: done`: the part goes to conform.
    - `Status: blocker` with `Kind: plan-defect` or `Kind: environment`: mark the part `blocked` at once, with the kind and the evidence as `reason`. A retry cannot fix a plan or install a tool.
-   - `Status: blocker` with `Kind: other`, or no report: retry the part while its budget lasts; when spent, mark it `blocked` with the last reason.
-3. **Conform.** Start one foreground Agent call (`run_in_background: false`): `subagent_type: "bdk:conformer"`, prompt `Run the skill bdk:conform-part with the arguments: <change> <id> --run-dir <run dir>`, and `model` `models.conformer.model` and `effort` `models.conformer.effort`, each when set.
-4. **Read** `<run dir>/execute/conform-<id>.md`:
-   - `Verdict: PASS`: commit the part (below), then mark it `done`.
-   - `Verdict: FAIL`, or no report: retry the part while its budget lasts (the implementer reads the failed report); when spent, mark it `blocked` with the `Left` items naming tasks, or the red check, as `reason`.
-5. Write the state.
+   - `Status: blocker` with `Kind: other`, or no report: the part needs an implementer again in the next round while its budget lasts; when spent, mark it `blocked` with the last reason.
+3. **Conform.** For each part that goes to conform, one foreground Agent call (`run_in_background: false`), all in one message: `subagent_type: "bdk:conformer"`, prompt `Run the skill bdk:conform-part with the arguments: <change> <id> --run-dir <run dir>`, and `model` `models.conformer.model` and `effort` `models.conformer.effort`, each when set.
+4. **Read** each `<run dir>/execute/conform-<id>.md`:
+   - `Verdict: PASS`: the part goes to commit.
+   - `Verdict: FAIL`, or no report: the part needs an implementer again in the next round while its budget lasts (the implementer reads the failed report); when spent, mark it `blocked` with the `Left` items naming tasks, or the red check, as `reason`.
+5. **Commit** the parts that go to commit, one at a time in ascending id (below), and mark each `done`.
+6. Write the state.
 
-**Commit a part** when its conform passed. Read `git log --oneline -10` and follow its message style (Conventional Commits when the log uses them); the message names the part, e.g. `feat(export): CSV text (part 01)`. First run `git status --porcelain`: every listed path must be one of the part's `files`; when one is not, a worker wrote outside its part: commit nothing, and stop at step 8 with the blocker naming the paths. Then run `git add -A`, then `git commit -m "<message>"`: the commit lands on the Change branch, and the next part starts from it. A worker never commits; when a report says it did, or `git log` shows a commit you did not make, stop at step 8 with the blocker naming it.
+**Commit a part** when its conform passed. No worker runs while you commit: every Agent call of the round has returned. First run `git status --porcelain`: every listed path must be one of the `files` of a part of this wave that is not `done`; when one is not, a worker wrote outside its part: commit nothing, and stop at step 8 with the blocker naming the paths. The part's **paths** are the listed paths among its `files`; a part without any (it changed only git-ignored files under `.bdk/runs/`) gets no commit, and you note that for `Decisions taken without the user`. Read `git log --oneline -10` and follow its message style (Conventional Commits when the log uses them); the message names the part, e.g. `feat(export): CSV text (part 01)`. Then run `git add -A -- <path> <path> ...` with the part's paths, then `git commit -m "<message>"`: the commit holds that part's work only and lands on the Change branch; the other parts' work stays uncommitted for their own commits. A worker never commits; when a report says it did, or `git log` shows a commit you did not make, stop at step 8 with the blocker naming it.
 
-**A blocked part stops the stage.** Start no further part, not even of the same wave: the next part's `git add -A` would commit the blocked part's unfinished work as its own. Leave the blocked part's changes uncommitted in the main checkout; the next run continues from them (step 3). Go to step 8.
+**A blocked part stops the wave from growing.** Start no part that has not started yet, of this wave or a later one. The parts already running go on through their rounds until each is `done` or `blocked`: their files are disjoint from the blocked part's, so their commits stand. Leave the blocked part's changes uncommitted in the main checkout; the next run continues from them (step 3). With one slot this stops the wave at once. Then go to step 8.
 
-Done when every part of the wave is `done`, or one is `blocked`.
+Done when every part of the wave is `done`, or one is `blocked` and no part is running.
 
 ## 6. Wave check
 
@@ -125,14 +127,15 @@ Write the result file, replacing an earlier one:
 Status: blocked
 
 ## Waves
-- 1: 01 02; checks/wave-1.json fail, repaired: execute/wave-1.md, checks/wave-1.json pass
-- 2: 03 04; no wave check, part 03 is blocked
+- 1: 01 02, 2 at once; checks/wave-1.json fail, repaired: execute/wave-1.md, checks/wave-1.json pass
+- 2: 03 04 05, 2 at once; no wave check, part 03 is blocked
 
 ## Parts
 - 01: done, 1 attempt; execute/conform-01.md PASS; committed on add-timer
 - 02: done, 2 attempts (the second on the escalation model); execute/conform-02.md PASS; committed on add-timer
 - 03: blocked, 1 attempt; execute/part-03.md; its work left uncommitted in the main checkout
-- 04: pending, not started: part 03 is blocked
+- 04: done, 1 attempt, built beside part 03; execute/conform-04.md PASS; committed on add-timer
+- 05: pending, not started: part 03 is blocked
 
 ## Blockers
 - 03: plan-defect - task 2 stores minutes, Scenario: Show duration expects seconds. Fix the plan: /bdk:plan add-timer, then /bdk:execute add-timer.
@@ -145,7 +148,8 @@ Status: blocked
 - `Status: done` only when every part of the plan is `done` and committed on the Change branch, and every wave is `done`; else `Status: blocked`.
 - A blocked wave is a blocker line too: `wave 1: red wave check, execute/wave-1.md`, its kind and evidence, and `/bdk:execute <change>` to retry after the fix (or `/bdk:plan <change>` for `Kind: conflict`).
 - Each blocker names the command that unblocks it: `/bdk:plan <change>` for a plan defect, a conflict or a plan problem; `/bdk:setup` for an environment blocker; for checks that stay red, the report to read and `/bdk:execute <change>` to retry. A blocked part's uncommitted files in the main checkout are its work for the next run (step 3).
-- Under `Decisions taken without the user`: plan problems that did not stop the stage, escalations, wave repairs.
+- Each wave line names its parts and how many ran at once (`one at a time` with one slot).
+- Under `Decisions taken without the user`: plan problems that did not stop the stage, a wave built one at a time for a `shared-file` problem, escalations, wave repairs.
 - An empty section holds `- None.`
 
 Done when the result exists and its first line is the status.

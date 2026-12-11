@@ -267,7 +267,7 @@ export function readPart(id: string, text: string): Part {
   // A plan written for parallel worktrees must not pass and keep telling its reader so.
   if ("isolation" in data) {
     faults.push(
-      "isolation is no longer a part key: parts run one after another in the main checkout; remove it",
+      "isolation is no longer a part key: every part runs in the main checkout; remove it",
     );
   }
 

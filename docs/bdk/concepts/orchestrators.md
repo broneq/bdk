@@ -157,7 +157,7 @@ A gap of the design is a choice about what the product does that the issue's sce
 
 ## `/bdk:execute` and the `/bdk:execute-waves` lead
 
-`/bdk:execute` is thin: it starts one `bdk:lead` with the stage skill `/bdk:execute-waves` and passes the result on. The lead is the only writer of `state.json` and the only agent that commits. It builds every part in your checkout, on the Change branch, one at a time: no part runs in a git worktree, and nothing is merged ([ADR-0019](../../adr/0019-parts-run-one-at-a-time-in-the-main-checkout.md)).
+`/bdk:execute` is thin: it starts one `bdk:lead` with the stage skill `/bdk:execute-waves` and passes the result on. The lead is the only writer of `state.json` and the only agent that commits. It builds every part in your checkout, on the Change branch, the parts of a wave at the same time: no part runs in a git worktree, and nothing is merged ([ADR-0043](../../adr/0043-parallel-parts-in-one-checkout.md)).
 
 The stage builds every part of the plan and takes no part id: called with one (`/bdk:execute add-csv-export 01`) or asked for one part, it starts no lead and names [`/bdk:implement-part`](/bdk/reference/skills#implement-part) `<change> <part-id>`, the block that builds one part, uncommitted.
 
@@ -183,25 +183,27 @@ sequenceDiagram
   end
 ```
 
-Inside the lead, waves run in order and the parts of a wave one after another, in ascending id, each committed before the next starts:
+Inside the lead, waves run in order and the parts of a wave at the same time, at most [`execution.max-parallel`](/bdk/reference/settings#execution-max-parallel) at once, in rounds: the implementers of the running parts start in one message, then the conformers of those that are done in one message, then the lead commits each passed part alone, in ascending id, and a failed part goes into the next round:
 
 ```mermaid
 flowchart TB
   W0["bdk plan check parts --json<br/>waves"] --> W1{{"wave: null, or<br/>a frontmatter problem?"}}
   W1 -->|"yes"| BL0["blocked: fix the plan"]
-  W1 -->|"no"| W2["clean tree (or the earlier<br/>work of the next part),<br/>Change branch"]
+  W1 -->|"no"| W2["clean tree (or the earlier<br/>work of the wave's parts),<br/>Change branch"]
   W2 --> W3["take the next wave<br/>with a part or its check not done,<br/>record its base in state.json"]
-  W3 --> W5["next part of the wave,<br/>in ascending id<br/>(next diagram)"]
+  W3 --> W5["a round: implementers of the<br/>running parts in one message,<br/>then their conformers,<br/>then a commit per passed part<br/>(next diagram)"]
   W5 --> PB{{"part blocked?"}}
-  PB -->|"no: committed,<br/>parts left in the wave"| W5
-  PB -->|"yes: stop, its work<br/>left uncommitted"| RES
+  PB -->|"no: parts left<br/>in the wave"| W5
+  PB -->|"yes: no new part starts;<br/>running parts finish,<br/>its work left uncommitted"| RES
   PB -->|"no: wave built"| WC["wave check<br/>bdk check prepare wave-N<br/>--at wave --changed base,<br/>each line a Bash call,<br/>bdk check record<br/>red: /bdk:repair-wave,<br/>lead commits the repair"]
   WC --> NW{{"wave check<br/>blocked?"}}
   NW -->|"no, waves left"| W3
   NW -->|"yes, or no wave left"| RES["write R/execute/result.md<br/>Status: done or blocked"]
 ```
 
-Every part runs where your project is installed: its dependencies, env files, database and ports, and warm tool caches. Each part starts from the commits of the parts before it, so two parts of one wave may change the same file. A blocked part stops the stage at once, before any later part: the next part's `git add -A` would otherwise commit the blocked part's unfinished work. Its files stay uncommitted in your checkout; the next `/bdk:execute` continues the part from them, and stops only on changes outside that part's `files`.
+Every part runs where your project is installed: its dependencies, env files, database and ports, and warm tool caches. The parts of one wave list disjoint files (`bdk plan check` reports a file two of them list as `shared-file`), so their implementers never write the same file. Each worker reads and checks only its own part's files: its part check takes the paths of its part that changed (`--scope`), not every change against `HEAD`, which would include the other parts' half-done work. The lead commits a part with `git add -A --` and that part's paths, so a commit never holds another part's work, and stops before any commit on a changed path that belongs to no part of the wave. A wave of independent parts takes about as long as its longest part.
+
+A blocked part starts no further part; the parts already running finish and are committed, since their files are not the blocked part's. Its files stay uncommitted in your checkout; the next `/bdk:execute` continues from them, and stops only on changes outside the `files` of the wave's unfinished parts. [`execution.parallel`](/bdk/reference/settings#execution-parallel) `false` builds the parts one at a time in ascending id, each on the commits of the ones before it, for a project whose tests share state, such as a database, a port or a fixed output file; a wave with a `shared-file` problem (fix parts of a review round that share a file) is built that way too.
 
 Each part goes through these attempts. The checks each worker runs are in the boxes; [Where execute runs your checks](#where-execute-runs-your-checks) has the details:
 
@@ -210,12 +212,12 @@ flowchart TB
   IMP["Agent bdk:implementer<br/>/bdk:implement-part<br/>attempts + 1<br/>in state.json"]
   IMP --> RED["acceptance tests,<br/>written first<br/>bdk check prepare NN-red<br/>--at part --kind test<br/>--tests the new tests,<br/>each line a Bash call,<br/>bdk check record<br/>each red for<br/>the right reason,<br/>green if marked<br/>behaviour present"]
   RED --> BUILD["build the tasks"]
-  BUILD --> PC["pick the tests:<br/>acceptance, of changed<br/>modules, E2E of<br/>touched flows<br/>bdk check prepare NN<br/>--at part --changed HEAD<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red: fix, run again<br/>3 runs in all"]
+  BUILD --> PC["pick the tests:<br/>acceptance, of changed<br/>modules, E2E of<br/>touched flows<br/>bdk check prepare NN<br/>--at part --scope its changed files<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red: fix, run again<br/>3 runs in all"]
   PC -->|"R/execute/part-NN.md"| RI{{"part report"}}
   RI -->|"plan-defect or environment"| PB["part blocked"]
   RI -->|"other: checks<br/>still red,<br/>or no report"| RETRY
   RI -->|"done: checks green"| CONF["Agent bdk:conformer<br/>/bdk:conform-part<br/>fixes what keeps<br/>behaviour"]
-  CONF --> CC["conform checks, only<br/>after an edit<br/>bdk check prepare conform-NN<br/>--at part --changed HEAD<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red after a fix:<br/>that fix undone"]
+  CONF --> CC["conform checks, only<br/>after an edit<br/>bdk check prepare conform-NN<br/>--at part --scope its changed files<br/>--tests the picked tests,<br/>each line a Bash call,<br/>bdk check record<br/>red after a fix:<br/>that fix undone"]
   CC -->|"R/execute/conform-NN.md"| RC{{"conform verdict"}}
   RC -->|"FAIL: a check red,<br/>a task left,<br/>or no report"| RETRY{{"attempts left?<br/>policy.budgets.part-attempts,<br/>default 3"}}
   RETRY -->|"yes (the last one on<br/>policy.escalation.model<br/>and .effort)"| IMP
@@ -240,14 +242,14 @@ sequenceDiagram
   I->>B: bdk check record NN-red<br/>--exit kind-tool=code
   Note over I,B: acceptance tests must be red
   I->>I: build the tasks, pick the tests
-  I->>B: bdk check prepare NN<br/>--at part --changed HEAD<br/>--tests,<br/>lines, record (up to 3 runs)
+  I->>B: bdk check prepare NN<br/>--at part --scope<br/>--tests,<br/>lines, record (up to 3 runs)
   I-->>L: R/execute/part-NN.md
   L->>F: part NN, --run-dir
   F->>B: bdk rules for<br/>--stage execute
   F->>F: fix what keeps behaviour,<br/>leave the rest
   F->>B: bdk check prepare<br/>conform-NN, lines, record<br/>(only after an edit)
   F-->>L: R/execute/conform-NN.md
-  L->>L: git add -A, git commit
+  L->>L: git add -A -- its paths,<br/>git commit
 ```
 
 ### Where execute runs your checks
@@ -257,8 +259,8 @@ Every check of the execute stage runs your `tools.test`, `tools.lint` and `tools
 | Run | Who, when | Point, files | When it is red |
 |---|---|---|---|
 | `NN-red`<br/>test only | `bdk:implementer`, [`/bdk:implement-part`](/bdk/reference/skills#implement-part) step 4, before any code | `part`, the new acceptance tests (`--tests`) | expected: each test must fail because the behaviour is missing, its own failure seen, in the output file when the last 20 lines printed under the red check do not show it; a broken test is fixed and run again. No `tools.test` item at `part` for these files blocks the part (`environment`) |
-| `NN` | `bdk:implementer`, step 6, once the tasks are built | `part`: test items the tests it picked (the acceptance tests, the existing tests of the modules it changed, the E2E specs of the flows it touched); lint and build items the files changed against `HEAD` | fix and run again, three runs in all; still red, the run ends as a blocker (`other`) and the lead retries the part. No `Status: done` without a green run |
-| `conform-NN` | `bdk:conformer`, [`/bdk:conform-part`](/bdk/reference/skills#conform-part) step 5, only when it edited a file | `part`: test items the implementer's picked tests plus those of the modules it edited; lint and build items the files changed against `HEAD` | a fix that broke it is undone; still red, the verdict is `FAIL` and the lead retries the part. With no edit it runs nothing and names `NN` unchanged |
+| `NN` | `bdk:implementer`, step 6, once the tasks are built | `part`: test items the tests it picked (the acceptance tests, the existing tests of the modules it changed, the E2E specs of the flows it touched); lint and build items the part's files it changed (`--scope`) | fix and run again, three runs in all; still red, the run ends as a blocker (`other`) and the lead retries the part. No `Status: done` without a green run |
+| `conform-NN` | `bdk:conformer`, [`/bdk:conform-part`](/bdk/reference/skills#conform-part) step 5, only when it edited a file | `part`: test items the implementer's picked tests plus those of the modules it edited; lint and build items the part's changed files (`--scope`) | a fix that broke it is undone; still red, the verdict is `FAIL` and the lead retries the part. With no edit it runs nothing and names `NN` unchanged |
 | `wave-N` | `bdk:lead`, [`/bdk:execute-waves`](/bdk/reference/skills#execute-waves) step 6, once every part of the wave is committed on the Change branch | `wave`, the files changed since the wave's base, test items too (no picked tests: the wave runs whole suites) | `bdk:implementer` with [`/bdk:repair-wave`](/bdk/reference/skills#repair-wave) repairs what two parts broke together and the lead commits it; still red, one more repair on `policy.escalation.model`, then the wave is blocked and no later wave starts |
 
 **Which files a check covers.** `--changed <ref>` hands the check the files git reports changed against `<ref>`, untracked ones included. `--tests <path>` hands test items the tests the agent picked instead, so what runs follows what the part should prove, not only what it changed: a change to `src/checkout.ts` runs `e2e/checkout.spec.ts` when the implementer picks it, and a part that picks no E2E spec runs no E2E suite. An item whose `command` holds `{files}` gets the files its `paths` match, and is skipped when none matches; an item with `paths` and no `{files}` runs its whole command only when one of its files changed; any other item runs its whole command ([configuration](/bdk/guide/configuration#examples)). A part's checks cover the files it changed against `HEAD`, the commit of the part before it; the wave check is the first run on all the parts of a wave together.

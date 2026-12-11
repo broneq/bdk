@@ -549,16 +549,24 @@ export const SettingsSchema = z
               "Whether the lead agent of `/bdk:execute`, `/bdk:auto-review` and `/bdk:pr-review` runs in the background or in your session.",
             ),
           ),
-        /** Read-only agents a lead starts at once; 10 from the concurrency probe of #200. */
+        /** Agents a lead starts at once; 10 from the concurrency probe of #200. */
         "max-parallel": count(
           10,
-          "Most read-only agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together. The execute lead builds one part at a time.",
+          "Most agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together, the parts of a wave the execute lead builds together.",
         ),
+        parallel: z
+          .boolean()
+          .default(true)
+          .meta(
+            about(
+              "Whether the execute lead builds the parts of a wave at the same time in your checkout; `false` builds them one at a time, for a project whose tests share state such as a database, a port or a fixed output file.",
+            ),
+          ),
       })
       .prefault({})
       .meta({
         ...about("How the lead agents run."),
-        examples: [{ lead: "foreground", "max-parallel": 4 }],
+        examples: [{ lead: "foreground", "max-parallel": 4, parallel: false }],
       }),
     docs: z
       .strictObject({

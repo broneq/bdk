@@ -393,8 +393,10 @@ How the lead agents run.
 execution:
   # Whether the lead agent of `/bdk:execute`, `/bdk:auto-review` and `/bdk:pr-review` runs in the background or in your session (background | foreground, default: background)
   lead: foreground
-  # Most read-only agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together (default: 10)
+  # Most agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together, the parts of a wave the execute lead builds together (default: 10)
   max-parallel: 4
+  # Whether the execute lead builds the parts of a wave at the same time in your checkout (default: true)
+  parallel: false
 ```
 
 ### `execution.lead` {#execution-lead}
@@ -407,7 +409,13 @@ Whether the lead agent of `/bdk:execute`, `/bdk:auto-review` and `/bdk:pr-review
 
 Type: integer, at least 1 · Default: `10`
 
-Most read-only agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together. The execute lead builds one part at a time.
+Most agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together, the parts of a wave the execute lead builds together.
+
+### `execution.parallel` {#execution-parallel}
+
+Type: boolean · Default: `true`
+
+Whether the execute lead builds the parts of a wave at the same time in your checkout; `false` builds them one at a time, for a project whose tests share state such as a database, a port or a fixed output file.
 
 ## `docs` {#docs}
 

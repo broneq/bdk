@@ -37,7 +37,7 @@ files:
 
 ## Goal
 
-`summary(entries)` in `src/ledger.js` returns `{ income, expenses, balance }` from the three functions.
+`summary(entries)` in `src/ledger.js` returns `{ income, expenses, balance }` from the three functions, importing `income` from `src/income.js` and `expenses` from `src/expenses.js`.
 
 ## Acceptance scenarios
 
@@ -45,11 +45,11 @@ files:
 
 ## Pattern
 
-- `src/ledger.js:1-3` balance folds the entries with `reduce`; the new function sits after it in the same shape, with a test file of its own like `src/ledger.test.js:1-7`.
+- `src/ledger.js:1-3` balance sits at the top level of the module; the new function sits after it, with a test file of its own like `src/ledger.test.js:1-7`.
 
 ## Tasks
 
-1. Add `summary` at the end of `src/ledger.js`, calling `income`, `expenses` and `balance`
+1. Add `summary` at the end of `src/ledger.js`, calling `income`, `expenses` and `balance`; import the first two at the top of the file
    - File: src/ledger.js, src/summary.test.js
    - Interface: summary(entries: { amount: number }[]): { income: number, expenses: number, balance: number }, exported from src/ledger.js
    - Verified by: Scenario: Summary of mixed entries; src/summary.test.js

@@ -51,7 +51,7 @@ export const PROBLEMS: Readonly<Record<Check, ProblemDoc>> = {
   frontmatter: {
     meaning:
       "The frontmatter of a part breaks a rule; the message names the key. The part gets no wave until it is fixed.",
-    fix: 'Fix the key the message names: `id` is the quoted file stem (`"01"`), `depends-on` a list of quoted part ids (`[]` for none), and `files` lists exact repository-relative file paths, with no glob, directory, absolute path or `..`. Remove `isolation`: every part runs in the main checkout, one after another.',
+    fix: 'Fix the key the message names: `id` is the quoted file stem (`"01"`), `depends-on` a list of quoted part ids (`[]` for none), and `files` lists exact repository-relative file paths, with no glob, directory, absolute path or `..`. Remove `isolation`: every part runs in the main checkout.',
   },
   "no-tasks": {
     meaning: "The part has no numbered task under its `## Tasks` heading.",
