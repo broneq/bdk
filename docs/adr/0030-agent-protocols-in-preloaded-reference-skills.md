@@ -77,4 +77,4 @@ The rest of ADR-0024 stands: the command form itself, narrow grants, and a verif
 
 ## More Information
 
-Issue #485, found in the assessment #480 (W-15). An opt-in `bdk check run` that runs the planned lines itself would cut the turns of a check point but goes against ADR-0011; it is left to its own issue, #491.
+Issue #485, found in the assessment #480 (W-15). An opt-in `bdk check run` that runs the planned lines itself cuts the turns of a check point; it came with #491 as a second path of `check-protocol` ([ADR-0045](./0045-opt-in-check-run-in-one-call.md)).

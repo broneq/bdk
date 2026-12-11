@@ -11,6 +11,7 @@ import { recordResult } from "../src/check/schema/record.ts";
 import { run } from "../src/shared/cli/index.ts";
 import { files } from "../src/shared/fs/index.ts";
 import { git } from "../src/shared/git/index.ts";
+import { shell } from "../src/shared/shell/index.ts";
 
 // `bdk check` end to end (ADR-0011): the frame, the slice, the config and findings slices, and the
 // file system boundary against a temporary project, the way `src/main.ts` wires them. Each
@@ -56,6 +57,8 @@ async function bdk(
         env,
         pluginRoot: "/plugin",
         git: (at, gitArgs) => git(at, gitArgs),
+        shell: (line, options) => shell(line, options),
+        now: () => Date.now(),
       }),
     ],
     stdout: (text) => (stdout += text),
@@ -334,16 +337,79 @@ describe("bdk check prepare and record", () => {
     }
   });
 
-  it("knows bdk check run no more", async () => {
+  it("refuses bdk check run while the agent runs the checks, the default", async () => {
     settings(LIST_ARGS);
     const { code, stdout } = await bdk(["check", "run", RUN, "01", "--json"]);
-    expect(code).toBe(2);
-    expect(JSON.parse(stdout)).toMatchObject({ error: { code: "usage/unknown-command" } });
+    expect(code).toBe(3);
+    expect(JSON.parse(stdout)).toMatchObject({ error: { code: "env/checks-by-agent" } });
   });
 
   it("refuses to plan in a project that is not configured", async () => {
     const { code, stdout } = await bdk(["check", "prepare", RUN, "01", "--json"]);
     expect(code).toBe(3);
     expect(JSON.parse(stdout)).toMatchObject({ error: { code: "env/not-configured" } });
+  });
+});
+
+describe("bdk check run", () => {
+  function optIn(): void {
+    writeFileSync(join(project, ".bdk", "settings.local.yaml"), "execution:\n  checks: cli\n");
+  }
+
+  it("runs and records in one call what prepare, the agent's lines and record write", async () => {
+    settings(LIST_ARGS);
+    const scope = ["--scope", "src/b c.ts", "--scope", "src/it's.ts"];
+    const exits = await planAndRun("01", scope);
+    const agent = await bdk(["check", "record", RUN, "01", ...exits, "--json"]);
+    const agentFiles = ["01.json", "01/plan.json", "01/test-args.txt", "01/lint-stdin.txt"].map(
+      (file) => read(`${RUN}/checks/${file}`),
+    );
+    rmSync(join(project, RUN, "checks"), { recursive: true });
+
+    optIn();
+    const cli = await bdk(["check", "run", RUN, "01", ...scope, "--json"]);
+    expect({ code: cli.code, stderr: cli.stderr }).toEqual({ code: 0, stderr: "" });
+    expect(cli.stdout).toBe(agent.stdout);
+    expect(
+      ["01.json", "01/plan.json", "01/test-args.txt", "01/lint-stdin.txt"].map((file) =>
+        read(`${RUN}/checks/${file}`),
+      ),
+    ).toEqual(agentFiles);
+  });
+
+  it("kills a line at its timeout with what it started, and exits 1 on the red verdict", async () => {
+    settings(`tools:
+  test:
+    - id: hang
+      command: "sh -c 'sleep 60 & echo $! > pid; wait'"
+      timeout: 1
+  lint:
+    - id: red
+      command: "sh -c 'echo broken; exit 3'"
+`);
+    optIn();
+    const started = Date.now();
+    const { code, stdout } = await bdk(["check", "run", RUN, "02"]);
+    expect(Date.now() - started).toBeLessThan(10_000);
+    expect(code).toBe(1);
+    const lines = stdout.split("\n");
+    expect(lines[0]).toMatch(
+      /^check 02: ran 2 of 2 lines in one call, one after another, in [0-9.]+ s \(budget 590\.0 s\)$/,
+    );
+    expect(lines).toContain(`timeout  test hang  full    ${RUN}/checks/02/test-hang.txt`);
+    expect(lines).toContain("    | broken");
+    expect(lines).toContain("verdict: fail (2 of 2 red)");
+    const pid = Number(read("pid"));
+    let alive = true;
+    for (let i = 0; i < 50 && alive; i++) {
+      try {
+        process.kill(pid, 0);
+        await new Promise((done) => setTimeout(done, 50));
+      } catch {
+        alive = false;
+      }
+    }
+    expect(alive).toBe(false);
+    expect(read(`${RUN}/checks/02/test-hang.txt`)).toBe("timeout 1\n");
   });
 });

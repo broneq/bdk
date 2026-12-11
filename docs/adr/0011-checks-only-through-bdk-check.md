@@ -74,3 +74,5 @@ It is the only option that keeps the selection deterministic, the result on file
 ## More Information
 
 `bdk check prepare` was named `bdk check plan` until #486, which renamed it so it no longer reads like `bdk plan check`, the check of the plan parts.
+
+[ADR-0045](./0045-opt-in-check-run-in-one-call.md) amends this record: a user who sets `execution.checks: cli` in their own settings layer gets `bdk check run`, which runs the planned lines itself in one call and writes the same record; the decision above stays the default.

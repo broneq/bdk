@@ -320,6 +320,16 @@ models:
 
 [`plan.part.max-tasks`](/bdk/reference/settings#plan-part-max-tasks), [`plan.part.max-files`](/bdk/reference/settings#plan-part-max-files) and [`plan.part.max-bytes`](/bdk/reference/settings#plan-part-max-bytes) bound one part, so one agent can finish it; `bdk plan check` reports a part over a limit.
 
+### Checks in one call
+
+By default the agents run each check command as its own Bash call, so your permission rules and hooks see it and the transcript shows it. Set [`execution.checks`](/bdk/reference/settings#execution-checks) `cli` in your own layer to let `bdk check run` run the lines of a check point in one call: fewer model turns per check, the same results in `.bdk/runs/<change>/checks/`.
+
+```bash
+bdk config set execution.checks cli --layer local
+```
+
+What you give up: the `Bash(bdk *)` rule then runs your configured commands, so your per-command permission rules and a hook that allows only a wrapper no longer see them, and the transcript shows `bdk check run` instead of each command. That is why only `.bdk/settings.local.yaml` and the global file may hold the key; `bdk config check` reports it in the committed `.bdk/settings.yaml`. The lines of one call share the Bash cap (600 seconds unless `env.BASH_MAX_TIMEOUT_MS` raises it); a check point whose lines take longer falls back to one call per line ([ADR-0045](../../adr/0045-opt-in-check-run-in-one-call.md)).
+
 ### Parallel work
 
 [`execution.max-parallel`](/bdk/reference/settings#execution-max-parallel) (10) is how many agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together, and the parts of a wave the execute lead builds together in your checkout. When your tests share state (one database, a fixed port, a fixed output file), two parts' checks running at once get in each other's way: set [`execution.parallel`](/bdk/reference/settings#execution-parallel) `false`, and the execute lead builds the parts one at a time. [`execution.lead`](/bdk/reference/settings#execution-lead) `foreground` runs the lead agents in your session instead of the background.
