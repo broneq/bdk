@@ -18,7 +18,7 @@ import type { CheckPlan } from "../schema/plan.ts";
 import type { RecordResult } from "../schema/record.ts";
 import { findingsLog, planPath, resultPath, writeResult } from "../store/results.ts";
 import { absolute, checkId, checkRunDir, invalid } from "./deps.ts";
-import type { CheckDeps } from "./deps.ts";
+import type { CheckDeps, Verb } from "./deps.ts";
 
 export interface RecordInput {
   readonly runDir: string;
@@ -32,10 +32,10 @@ export interface RecordInput {
 
 const EXIT = /^([a-z]+-.+)=([0-9]{1,3})$/;
 
-function roundOf(value: string | undefined): number | undefined {
+export function roundOf(value: string | undefined, verb: Verb = "record"): number | undefined {
   if (value === undefined) return undefined;
   if (!/^[1-9][0-9]*$/.test(value)) {
-    throw invalid(`--round must be a positive integer, not ${value}`, "record");
+    throw invalid(`--round must be a positive integer, not ${value}`, verb);
   }
   return Number(value);
 }

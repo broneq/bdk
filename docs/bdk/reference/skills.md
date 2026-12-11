@@ -28,7 +28,7 @@ Runs the review stage of a Change - review rounds (group reviews, checks, E2E, i
 
 Started by: other BDK skills, or Claude on its own. It is not in the `/` menu.
 
-How a BDK agent runs a check point with bdk check prepare and bdk check record. Preloaded into BDK agents; not for users. Use when a BDK block says to run a check.
+How a BDK agent runs a check point - bdk check prepare, each printed line as its own Bash call, bdk check record; or one bdk check run call when the project opted in. Preloaded into BDK agents; not for users. Use when a BDK block says to run a check.
 
 ## `/bdk:cli` {#cli}
 

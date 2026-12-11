@@ -22,6 +22,7 @@ import type { Group } from "./shared/cli/index.ts";
 import { files } from "./shared/fs/index.ts";
 import { gh } from "./shared/gh/index.ts";
 import { git } from "./shared/git/index.ts";
+import { shell } from "./shared/shell/index.ts";
 import { readStdin } from "./shared/stdin/index.ts";
 
 /** Replaced by `build.ts` with the `plugin.json` version. */
@@ -40,7 +41,13 @@ const trackerDeps = {
 const pluginRoot = fileURLToPath(new URL("..", import.meta.url));
 
 const GROUPS: readonly Group[] = [
-  checkGroup({ ...deps, pluginRoot, git: (cwd, args) => git(cwd, args) }),
+  checkGroup({
+    ...deps,
+    pluginRoot,
+    git: (cwd, args) => git(cwd, args),
+    shell: (line, options) => shell(line, options),
+    now: () => Date.now(),
+  }),
   archGroup(deps),
   configGroup(deps),
   findingsGroup({ files }),

@@ -49,7 +49,7 @@ What the stages actually do with them:
 - `gh` talks to GitHub: issues read, created, edited, commented on and closed, a pull request opened, a review posted.
 - `npx` downloads `lavish-axi` (the decision pages) from npm when a stage first needs it; the browser E2E check installs Playwright from npm into the run directory when your project has none.
 
-The `bdk` command line itself reaches the network only through `gh`, for the `bdk tracker` commands above; it runs none of your project's commands: `bdk check prepare` prints them and the agents run them, and they do whatever they do.
+The `bdk` command line itself reaches the network only through `gh`, for the `bdk tracker` commands above; it runs none of your project's commands: `bdk check prepare` prints them and the agents run them, and they do whatever they do. The exception is your own opt-in, `execution.checks: cli` in your local or global settings, where `bdk check run` runs the printed lines itself ([checks in one call](/bdk/guide/configuration#checks-in-one-call)).
 
 ## Sources
 

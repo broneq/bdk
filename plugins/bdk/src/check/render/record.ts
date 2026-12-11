@@ -6,7 +6,14 @@ import { TAIL_LINES } from "../domain/verdict.ts";
 import type { RecordResult } from "../schema/record.ts";
 import { skipReason } from "./skip.ts";
 
-export function renderRecord(result: RecordResult, resultFile: string): string {
+/** What a not-run check needs on the agent path: its line run, then a record. */
+const NOT_RUN = "no exit code was given for it; run its line, then record again";
+
+export function renderRecord(
+  result: RecordResult,
+  resultFile: string,
+  notRun: string = NOT_RUN,
+): string {
   const lines: string[] = [];
   const at = result.at === null ? [] : [`at ${result.at}`];
   const changed = result.changed === null ? [] : [`changed against ${result.changed}`];
@@ -20,7 +27,7 @@ export function renderRecord(result: RecordResult, resultFile: string): string {
       `${check.status.padEnd(status)}  ${`${check.kind} ${check.tool}`.padEnd(name)}  ${scope}  ${check.output}`,
     );
     if (check.status === "not-run") {
-      lines.push(`    no exit code was given for it; run its line, then record again`);
+      lines.push(`    ${notRun}`);
       continue;
     }
     const tail = check.tail ?? [];

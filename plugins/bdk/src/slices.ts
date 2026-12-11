@@ -78,5 +78,9 @@ export const SHARED: Readonly<
     admitted: "three-slices",
     why: "path globs of ADR governs (adr), sources (arch), tools paths (check) and rule paths (rules)",
   },
+  shell: {
+    admitted: "os-boundary",
+    why: "child processes: the lines of a check plan through /bin/sh, for bdk check run",
+  },
   stdin: { admitted: "os-boundary", why: "standard input, read for an explicit - argument" },
 };

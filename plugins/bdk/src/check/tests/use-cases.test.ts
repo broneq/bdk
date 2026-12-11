@@ -9,7 +9,7 @@ import { planCheckRun } from "../use-cases/plan.ts";
 import type { PlanInput } from "../use-cases/plan.ts";
 import { recordChecks } from "../use-cases/record.ts";
 import type { RecordInput } from "../use-cases/record.ts";
-import { fakeGit, memory, ROOT, RUN } from "./memory.ts";
+import { fakeGit, memory, noShell, ROOT, RUN } from "./memory.ts";
 
 // `bdk check prepare` and `bdk check record` against an in-memory file system (ADR-0011).
 
@@ -58,7 +58,16 @@ function project(
     [`${ROOT}/${RUN}/state.json`]: "{}",
   });
   const git = fakeGit(answers);
-  const deps = { files, git, cwd: ROOT, home: "/home/me", env, pluginRoot: "/plugin" };
+  const deps = {
+    files,
+    git,
+    cwd: ROOT,
+    home: "/home/me",
+    env,
+    pluginRoot: "/plugin",
+    shell: noShell,
+    now: () => 0,
+  };
   return { files, git, deps };
 }
 

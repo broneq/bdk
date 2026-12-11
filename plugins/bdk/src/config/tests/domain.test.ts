@@ -37,7 +37,7 @@ describe("defaults", () => {
         verify: { "max-context-tokens": 120000 },
       },
       steps: {},
-      execution: { lead: "background", "max-parallel": 10, parallel: true },
+      execution: { lead: "background", "max-parallel": 10, checks: "agent", parallel: true },
       docs: {
         adr: { dir: "docs/adr", layout: "modules" },
         architecture: "docs/architecture.md",
@@ -363,6 +363,28 @@ describe("validate", () => {
     expect(validate([parallel("no")], suggest).problems.map((problem) => problem.key)).toEqual([
       "execution.parallel",
     ]);
+  });
+
+  it("lets only the user's own layers set execution.checks, agent by default", () => {
+    const checks = (name: Layer["name"], value: unknown) =>
+      layer(name, { execution: { checks: value } });
+    expect(validate([], suggest).settings?.execution.checks).toBe("agent");
+    expect(validate([checks("local", "cli")], suggest).settings?.execution.checks).toBe("cli");
+    expect(validate([checks("global", "cli")], suggest).settings?.execution.checks).toBe("cli");
+    expect(validate([checks("local", "shell")], suggest).problems.map((p) => p.key)).toEqual([
+      "execution.checks",
+    ]);
+    for (const value of ["cli", "agent"]) {
+      expect(validate([checks("project", value)], suggest).problems).toEqual([
+        {
+          layer: "project",
+          file: "/p/project.yaml",
+          key: "execution.checks",
+          message:
+            "set it only in your own layer, .bdk/settings.local.yaml or the global file (bdk config set execution.checks <value> --layer local), not in the committed project file",
+        },
+      ]);
+    }
   });
 
   it("accepts the two browser tools of an e2e item and reports another", () => {

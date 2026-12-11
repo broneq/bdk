@@ -395,6 +395,8 @@ execution:
   lead: foreground
   # Most agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together, the parts of a wave the execute lead builds together (default: 10)
   max-parallel: 4
+  # Who runs the project's checks at a check point: `agent`, each command as its own Bash call of the agent, so your permission rules and hooks see it (agent | cli)
+  checks: agent
   # Whether the execute lead builds the parts of a wave at the same time in your checkout (default: true)
   parallel: false
 ```
@@ -410,6 +412,12 @@ Whether the lead agent of `/bdk:execute`, `/bdk:auto-review` and `/bdk:pr-review
 Type: integer, at least 1 · Default: `10`
 
 Most agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together, the parts of a wave the execute lead builds together.
+
+### `execution.checks` {#execution-checks}
+
+Type: one of `agent`, `cli` · Default: `"agent"`
+
+Who runs the project's checks at a check point: `agent`, each command as its own Bash call of the agent, so your permission rules and hooks see it; `cli`, `bdk check run` runs them all in one call, faster but outside your per-command permission rules. Set `cli` only in your own layer (`.bdk/settings.local.yaml` or the global file), never in the committed `.bdk/settings.yaml`.
 
 ### `execution.parallel` {#execution-parallel}
 

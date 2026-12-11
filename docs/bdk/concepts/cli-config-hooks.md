@@ -36,6 +36,7 @@ Which skill calls which command. Every skill that reads the configuration also r
 | `bdk plan check` | `/bdk:plan`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:plan-fixes`, `/bdk:diagnose-bug`, `/bdk:execute-waves`, `/bdk:repair-wave` |
 | `bdk rules for` | `/bdk:design-architecture`, `/bdk:verify-design` (stage `design`); `/bdk:plan-draft`, `/bdk:verify-plan` (stage `plan`); `/bdk:implement-part`, `/bdk:conform-part` (stage `execute`); `/bdk:review-group`, `/bdk:comment-audit`, `/bdk:judge` (stage `review`) |
 | `bdk check prepare`, `bdk check record` | `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:execute-waves` (the wave check), `/bdk:review-round`; between the two, the agent runs each printed command line itself |
+| `bdk check run` | the same blocks, instead of the three steps, when your own layer sets `execution.checks: cli`: it prepares, runs the lines and records in one call |
 | `bdk adr index` | `/bdk:adr`, after it writes or supersedes a record |
 | `bdk adr check` | `bdk check prepare`, as the built-in lint item `bdk-adr` when `docs.adr.dir` exists; `/bdk:spec-conformance` at close |
 | `bdk adr accept` | `/bdk:design`, when it publishes a design that proposes ADRs |
@@ -168,6 +169,7 @@ The same as a list, key by key; types, defaults and allowed values are in the [s
 | `execution.lead` | `/bdk:execute`, `/bdk:auto-review`, `/bdk:pr-review` |
 | `execution.max-parallel` | `/bdk:review-round`, `/bdk:pr-review`, `/bdk:pr-review-round`, `/bdk:execute-waves` |
 | `execution.parallel` | `/bdk:execute-waves` |
+| `execution.checks` | `bdk check run`, and the agents of `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:repair-wave`, `/bdk:execute-waves` and `/bdk:review-round` through `check-protocol`; only the global and local layers may set it |
 | `models.<role>.model`, `models.<role>.effort` for the roles `lead`, `intake`, `explorer`, `ui-designer`, `designer`, `planner`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `analyst` | the `Agent` call that starts that role (`model` and `effort`) |
 | `tracker.kind`, `tracker.address`, `tracker.instructions` | `bdk tracker` (in `/bdk:intake`, `/bdk:design`, `/bdk:plan`, `/bdk:debug`, `/bdk:close`, `/bdk:pr-review-round`); a stage follows `tracker.instructions` when `tracker.kind` is not `github`; `/bdk:setup` writes them |
 | `docs.adr.dir`, `docs.adr.index`, `docs.adr.layout` | `bdk adr` (every verb), `bdk check prepare` (the item `bdk-adr`); the skills that read or write ADRs (`/bdk:adr`, `/bdk:explore`, the design blocks, `/bdk:spec-conformance`); `/bdk:setup` writes them |

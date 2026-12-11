@@ -24,7 +24,7 @@ import type { Entry, Kind, Point, Tools } from "../domain/plan.ts";
 import type { CheckPlan } from "../schema/plan.ts";
 import { outputPath, planPath, writeResult } from "../store/results.ts";
 import { absolute, checkId, checkRunDir, invalid } from "./deps.ts";
-import type { CheckDeps } from "./deps.ts";
+import type { CheckDeps, Verb } from "./deps.ts";
 
 export interface PlanInput {
   readonly runDir: string;
@@ -36,22 +36,22 @@ export interface PlanInput {
   readonly kinds?: readonly string[] | undefined;
 }
 
-function kindsOf(values: readonly string[] | undefined): readonly Kind[] | undefined {
+function kindsOf(values: readonly string[] | undefined, verb: Verb): readonly Kind[] | undefined {
   if (values === undefined || values.length === 0) return undefined;
   return values.map((value) => {
     const kind = KINDS.find((known) => known === value);
     if (kind === undefined) {
-      throw invalid(`--kind ${value} is not a kind; use test, lint or build`, "plan");
+      throw invalid(`--kind ${value} is not a kind; use test, lint or build`, verb);
     }
     return kind;
   });
 }
 
-function pointOf(value: string | undefined): Point | undefined {
+function pointOf(value: string | undefined, verb: Verb): Point | undefined {
   if (value === undefined) return undefined;
   const point = POINTS.find((known) => known === value);
   if (point === undefined) {
-    throw invalid(`--at ${value} is not a point; use part, wave or review`, "plan");
+    throw invalid(`--at ${value} is not a point; use part, wave or review`, verb);
   }
   return point;
 }
@@ -60,7 +60,12 @@ function pointOf(value: string | undefined): Point | undefined {
  * The files git reports changed against `ref` in `root`: tracked files that differ in the working
  * tree or the index, deletions left out, plus untracked files that are not ignored.
  */
-function changedFiles(git: CheckDeps["git"], root: string, ref: string): readonly string[] {
+function changedFiles(
+  git: CheckDeps["git"],
+  root: string,
+  ref: string,
+  verb: Verb,
+): readonly string[] {
   const attempt = (args: readonly string[]): string | undefined => {
     try {
       return git(root, args);
@@ -76,7 +81,7 @@ function changedFiles(git: CheckDeps["git"], root: string, ref: string): readonl
       "plan the checks without --changed, or in the repository of the Change",
     );
   }
-  const unknown = invalid(`--changed ${ref} names no commit git can resolve`, "plan");
+  const unknown = invalid(`--changed ${ref} names no commit git can resolve`, verb);
   if (ref.startsWith("-")) throw unknown;
   if (attempt(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]) === undefined) {
     throw unknown;
@@ -101,7 +106,11 @@ function builtins(deps: CheckDeps, root: string, docs: Settings["docs"]): readon
   }).map((builtin) => ({ id: builtin.id, command: `${bin} ${builtin.args}` }));
 }
 
-function toolsOf(deps: CheckDeps): { readonly root: string; readonly tools: Tools } {
+/** The resolved configuration of the project; refuses one not configured or invalid. */
+export function settingsOf(deps: CheckDeps): {
+  readonly root: string;
+  readonly settings: Settings;
+} {
   const config = loadConfig(deps);
   if (config.status === "not-configured") {
     throw new CliError(
@@ -118,9 +127,14 @@ function toolsOf(deps: CheckDeps): { readonly root: string; readonly tools: Tool
       "Run bdk config check.",
     );
   }
-  const { test, lint, build } = config.settings.tools;
-  const own = builtins(deps, config.root, config.settings.docs);
-  return { root: config.root, tools: { test, lint: [...lint, ...own], build } };
+  return { root: config.root, settings: config.settings };
+}
+
+function toolsOf(deps: CheckDeps): { readonly root: string; readonly tools: Tools } {
+  const { root, settings } = settingsOf(deps);
+  const { test, lint, build } = settings.tools;
+  const own = builtins(deps, root, settings.docs);
+  return { root, tools: { test, lint: [...lint, ...own], build } };
 }
 
 /** A path of the line: relative to the project root when inside it, absolute otherwise. */
@@ -135,20 +149,25 @@ export interface PlanOutcome {
   readonly file: string;
 }
 
-export function planCheckRun(deps: CheckDeps, input: PlanInput): PlanOutcome {
+export function planCheckRun(
+  deps: CheckDeps,
+  input: PlanInput,
+  verb: Verb = "prepare",
+): PlanOutcome {
   const { runDir, id } = input;
-  checkId(id, "plan");
-  const kinds = kindsOf(input.kinds);
-  const point = pointOf(input.at);
+  checkId(id, verb);
+  const kinds = kindsOf(input.kinds, verb);
+  const point = pointOf(input.at, verb);
   if (input.scope?.includes("") === true) {
-    throw invalid("--scope takes a path, not an empty value", "plan");
+    throw invalid("--scope takes a path, not an empty value", verb);
   }
   if (input.tests?.includes("") === true) {
-    throw invalid("--tests takes a path, not an empty value", "plan");
+    throw invalid("--tests takes a path, not an empty value", verb);
   }
   checkRunDir(deps, runDir);
   const { root, tools } = toolsOf(deps);
-  const changed = input.changed === undefined ? [] : changedFiles(deps.git, root, input.changed);
+  const changed =
+    input.changed === undefined ? [] : changedFiles(deps.git, root, input.changed, verb);
   const scope = scopeOf([...(input.scope ?? []), ...changed]);
   const tests = input.tests === undefined ? null : scopeOf(input.tests);
   const cap = bashCap(deps.env.BASH_MAX_TIMEOUT_MS);

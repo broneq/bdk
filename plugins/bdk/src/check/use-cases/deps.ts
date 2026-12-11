@@ -1,10 +1,11 @@
 // What the check slice needs from the OS, injected by `src/main.ts`, and the argument checks
-// `bdk check prepare` and `bdk check record` share (ADR-0011).
+// `bdk check prepare`, `bdk check record` and `bdk check run` share (ADR-0011, ADR-0045).
 
 import { resolve } from "node:path";
 
 import type { ConfigDeps } from "../../config/index.ts";
 import { CliError } from "../../shared/cli/index.ts";
+import type { Shell } from "../../shared/shell/index.ts";
 import { isDirectory } from "../store/results.ts";
 
 export interface CheckDeps extends ConfigDeps {
@@ -12,15 +13,22 @@ export interface CheckDeps extends ConfigDeps {
   readonly git: (cwd: string, args: readonly string[]) => string;
   /** The installed plugin's root, whose `bin/bdk` runs the built-in lint items. */
   readonly pluginRoot: string;
+  /** Runs one planned line from the project root, for `bdk check run`: `shell` of `shared/shell` or a fake. */
+  readonly shell: Shell;
+  /** Milliseconds since the epoch: `Date.now` or a fake clock. */
+  readonly now: () => number;
 }
+
+/** The verbs of the slice, for the hint of an invalid argument. */
+export type Verb = "prepare" | "record" | "run";
 
 const KEBAB = /^[a-z0-9][a-z0-9-]*$/;
 
-export function invalid(message: string, verb: "plan" | "record"): CliError {
+export function invalid(message: string, verb: Verb): CliError {
   return new CliError("usage/invalid-argument", message, `Run bdk check ${verb} --help.`);
 }
 
-export function checkId(id: string, verb: "plan" | "record"): void {
+export function checkId(id: string, verb: Verb): void {
   if (!KEBAB.test(id)) throw invalid(`<id> must be kebab-case (a-z, 0-9, -), not ${id}`, verb);
 }
 
