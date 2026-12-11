@@ -12,7 +12,7 @@ Usage: bdk <group> [<verb>] [arguments] [flags]
 Command groups:
   adr          Index, check, accept or reject and update the status of the project's ADRs
   arch         Render and check the C4 architecture doc and its module map
-  check        Prepare the project's test, lint and build commands as lines to run and record their result
+  check        Prepare the project's test, lint and build commands as lines to run and record their result, or run them in one call
   config       Show, check and set the BDK configuration
   diagnostics  Count a run from the host transcripts: time, tokens, cost share and waste
   findings     Record findings, levels and decisions of a review round; list them folded; write the report
@@ -246,11 +246,12 @@ Exit codes:
 ```text
 Usage: bdk check <verb> [arguments] [flags]
 
-Prepare the project's test, lint and build commands as lines to run and record their result
+Prepare the project's test, lint and build commands as lines to run and record their result, or run them in one call
 
 Commands:
   prepare  Resolve the configured test, lint and build commands into lines to run; runs none of them
   record   Record the exit codes of a planned check's lines and write checks/<id>.json
+  run      Prepare, run and record a check in one call; only when execution.checks is cli in your own settings layer
 
 Flags:
   --help, -h  Show help
@@ -306,6 +307,36 @@ Flags:
   --help, -h           Show help
   --version            Print the bdk version
   --json               Print the result as one JSON document
+
+Exit codes:
+  0  success
+  1  a check is red (failed, timed out or not run); the result is printed
+  2  usage error
+  3  environment error
+  4  internal error
+```
+
+### `bdk check run` {#check-run}
+
+```text
+Usage: bdk check run <run-dir> <id> [flags]
+
+Prepare, run and record a check in one call; only when execution.checks is cli in your own settings layer
+
+Arguments:
+  <run-dir>  The Change's run directory, such as .bdk/runs/<change>; must exist
+  <id>       Kebab-case name of the check, such as a part id or round-2
+
+Flags:
+  --at <value>       Check point: part, wave or review; plans only the items whose when holds it, and items without when
+  --changed <value>  A git revision; adds the files changed against it (and untracked files) to the run's files
+  --scope <value>    A file of the run, relative to the project root; a {files} command gets the files its paths match (repeatable)
+  --tests <value>    A test file to run, relative to the project root; test items then take only these, lint and build items the run's files (repeatable)
+  --kind <value>     Only this kind: test, lint or build; all three when absent (repeatable)
+  --round <value>    Append red checks as findings to review/round-<n>/findings.jsonl
+  --help, -h         Show help
+  --version          Print the bdk version
+  --json             Print the result as one JSON document
 
 Exit codes:
   0  success

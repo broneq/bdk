@@ -14,6 +14,12 @@ const count = (fallback: number, description: string) =>
 /** The user-facing text of a key; the settings Reference is generated from it. */
 const about = (description: string) => ({ description });
 
+/** Who runs the lines of a check point (ADR-0045): the agent, or `bdk check run`. */
+export const CHECK_RUNNERS = ["agent", "cli"] as const;
+
+/** Keys only the user's own layers (global, local) may set (ADR-0045). */
+export const PERSONAL_KEYS = ["execution.checks"] as const;
+
 /** The check points of `bdk check prepare --at` (ADR-0011). */
 export const CHECK_POINTS = ["part", "wave", "review"] as const;
 
@@ -554,6 +560,14 @@ export const SettingsSchema = z
           10,
           "Most agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together, the parts of a wave the execute lead builds together.",
         ),
+        checks: z
+          .enum(CHECK_RUNNERS)
+          .default("agent")
+          .meta(
+            about(
+              "Who runs the project's checks at a check point: `agent`, each command as its own Bash call of the agent, so your permission rules and hooks see it; `cli`, `bdk check run` runs them all in one call, faster but outside your per-command permission rules. Set `cli` only in your own layer (`.bdk/settings.local.yaml` or the global file), never in the committed `.bdk/settings.yaml`.",
+            ),
+          ),
         parallel: z
           .boolean()
           .default(true)
@@ -566,7 +580,7 @@ export const SettingsSchema = z
       .prefault({})
       .meta({
         ...about("How the lead agents run."),
-        examples: [{ lead: "foreground", "max-parallel": 4, parallel: false }],
+        examples: [{ lead: "foreground", "max-parallel": 4, parallel: false, checks: "agent" }],
       }),
     docs: z
       .strictObject({

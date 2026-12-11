@@ -7,10 +7,11 @@ import { z } from "zod";
 import type { core } from "zod";
 
 import { knownUnder } from "./keys.ts";
-import { DEFAULTS, SettingsSchema } from "./settings.ts";
+import { DEFAULTS, PERSONAL_KEYS, SettingsSchema } from "./settings.ts";
 import type { Settings } from "./settings.ts";
 import {
   duplicateIds,
+  flatten,
   isMapping,
   keyOfPath,
   LayerNameSchema,
@@ -123,6 +124,26 @@ export interface Validation {
   readonly settings?: Settings;
 }
 
+/**
+ * A personal key set in the committed project layer: it changes what runs outside each user's
+ * own permission rules, so only a user's own layer may set it (ADR-0045).
+ */
+function personalKeys(layers: readonly Layer[]): Problem[] {
+  return layers
+    .filter((layer) => layer.name === "project")
+    .flatMap((layer) => {
+      const keys = new Set(flatten(layer.data).map((leaf) => leaf.key));
+      return PERSONAL_KEYS.filter((key) => keys.has(key)).map((key) => ({
+        layer: layer.name,
+        ...(layer.file === undefined ? {} : { file: layer.file }),
+        key,
+        message:
+          "set it only in your own layer, .bdk/settings.local.yaml or the global file (bdk config set " +
+          `${key} <value> --layer local), not in the committed project file`,
+      }));
+    });
+}
+
 /** Validates the layer files in order (`global`, `project`, `local`) on top of the defaults. */
 export function validate(layers: readonly Layer[], suggest: Suggest): Validation {
   const all = [DEFAULT_LAYER, ...layers];
@@ -134,6 +155,7 @@ export function validate(layers: readonly Layer[], suggest: Suggest): Validation
       message: `duplicate id ${id}`,
     })),
   );
+  problems.push(...personalKeys(layers));
   let settings: Settings | undefined;
   for (let size = Math.min(2, all.length); size <= all.length; size++) {
     const prefix = all.slice(0, size);

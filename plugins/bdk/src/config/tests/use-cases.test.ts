@@ -234,6 +234,16 @@ describe("set", () => {
     expect(fs.data.has(LOCAL)).toBe(false);
   });
 
+  it("writes execution.checks only into the user's own layers, naming --layer local", () => {
+    const { deps: d, fs } = configured({ [PROJECT]: "languages: [go]\n" });
+    const refused = usage(() => set(d, "execution.checks", "cli"));
+    expect(refused.code).toBe("usage/invalid-layer");
+    expect(refused.hint).toBe("Run bdk config set execution.checks cli --layer local.");
+    expect(fs.data.get(PROJECT)).toBe("languages: [go]\n");
+    set(d, "execution.checks", "cli", "local");
+    expect(fs.data.get(LOCAL)).toBe("execution:\n  checks: cli\n");
+  });
+
   it("allows a value when the configuration already had other problems", () => {
     const { deps: d, fs } = configured({ [PROJECT]: "nope: 1\n" });
     set(d, "languages", "[go]");

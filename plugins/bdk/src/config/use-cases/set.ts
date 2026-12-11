@@ -6,6 +6,7 @@ import { parse, YAMLParseError } from "yaml";
 import { CliError, closest } from "../../shared/cli/index.ts";
 import type { FileLayerName } from "../domain/layer-files.ts";
 import type { Layer } from "../domain/merge.ts";
+import { PERSONAL_KEYS } from "../domain/settings.ts";
 import { validate } from "../domain/validate.ts";
 import type { Problem } from "../domain/validate.ts";
 import type { SetResult } from "../schema/set.ts";
@@ -39,6 +40,13 @@ export function set(
 ): SetResult {
   const steps = requireKey(key);
   const value = readValue(key, raw);
+  if (layer === "project" && PERSONAL_KEYS.some((personal) => personal === key)) {
+    throw new CliError(
+      "usage/invalid-layer",
+      `${key} goes only into your own layer, not the committed project file: it changes what runs outside your permission rules`,
+      `Run bdk config set ${key} ${raw} --layer local.`,
+    );
+  }
   const before = load(deps);
   const file = before.files.find((candidate) => candidate.layer === layer);
   if (file === undefined) throw new Error(`no ${layer} layer file`);
