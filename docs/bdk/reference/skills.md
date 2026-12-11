@@ -326,6 +326,14 @@ Started by: you, or Claude when your request matches the description below.
 
 Configures a project for BDK in one run - detects the stack, how to start the product for E2E, the docs and the issue tracker, writes .bdk/settings.yaml and adds permission rules. Use when setting up or starting BDK in a project, when a BDK skill says "BDK not configured: run /bdk:setup" or reports an invalid configuration, or to change what setup detected.
 
+## `/bdk:show-summary` {#show-summary}
+
+`/bdk:show-summary [change-name] [plan]`
+
+Started by: you, or Claude when your request matches the description below.
+
+Opens the summary page of a stage of a BDK Change - one offline HTML file the bdk CLI renders from the run files: for a plan, the TL;DR, risks and choices, file tree, patterns, waves and the coverage heatmap, then the parts. Use when asked to show, open or see the summary, overview or diagram of a planned Change, before deciding whether to run /bdk:execute.
+
 ## `/bdk:spec-conformance` {#spec-conformance}
 
 `/bdk:spec-conformance [<change>] [--base <ref>] [--round <round dir>]`

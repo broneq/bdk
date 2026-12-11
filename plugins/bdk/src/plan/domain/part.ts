@@ -130,6 +130,27 @@ export function readAcs(text: string): string[] {
   });
 }
 
+/** The title of a part: its `#` heading without the `Part NN:` prefix; empty without one. */
+export function readTitle(text: string): string {
+  for (const line of text.split(/\r?\n/)) {
+    const heading = /^#\s+(.*?)\s*#*\s*$/.exec(line)?.[1];
+    if (heading !== undefined) return heading.replace(/^Part\s+\d{2}\s*[:.-]\s*/, "");
+  }
+  return "";
+}
+
+/**
+ * The paths a part deletes: each task under `## Tasks` written as `Delete <path>` (the path bare
+ * or in backticks), when the path is one of the part's `files`.
+ */
+export function readDeleted(text: string, files: readonly string[]): string[] {
+  const deleted = (sectionLines(text, "Tasks") ?? []).flatMap((line) => {
+    const path = /^\d+[.)]\s+Delete\s+`?([^\s`]+?)`?(?=$|[\s:,;])/.exec(line)?.[1];
+    return path !== undefined && files.includes(path) ? [path] : [];
+  });
+  return [...new Set(deleted)];
+}
+
 /** The text after `Verified by:` of every list item under `## Tasks` that starts with it. */
 export function readVerifiedBy(text: string): string[] {
   return (sectionLines(text, "Tasks") ?? []).flatMap((line) => {
@@ -151,12 +172,23 @@ function readPattern(item: string): Pattern {
   return { kind: "invalid", text: item };
 }
 
-/** The list items under `## Pattern`, by their form; undefined without the section. */
-export function readPatterns(text: string): Pattern[] | undefined {
+/** One item under `## Pattern`: the item as written, and its form. */
+export interface PatternItem {
+  readonly item: string;
+  readonly pattern: Pattern;
+}
+
+/** The list items under `## Pattern` as written, with their form; undefined without the section. */
+export function readPatternItems(text: string): PatternItem[] | undefined {
   return sectionLines(text, "Pattern")?.flatMap((line) => {
     const item = /^[-*+]\s+(.*?)\s*$/.exec(line)?.[1];
-    return item === undefined ? [] : [readPattern(item)];
+    return item === undefined ? [] : [{ item, pattern: readPattern(item) }];
   });
+}
+
+/** The list items under `## Pattern`, by their form; undefined without the section. */
+export function readPatterns(text: string): Pattern[] | undefined {
+  return readPatternItems(text)?.map((each) => each.pattern);
 }
 
 /**

@@ -57,6 +57,7 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
     plan/verify-N.md                  /bdk:judge-plan (the pass report)
     plan/fixed-N.md                   /bdk:plan-draft (the places a fix of verify-N.md changed)
     plan/published.md                 bdk tracker sync, bdk tracker fetch
+    plan/summary.html                 bdk report html (/bdk:show-summary)
     checklist.md                      /bdk:plan-draft (the items), /bdk:conform-part
                                       (each item's status and evidence)
     execute/part-NN.md                /bdk:implement-part
@@ -119,6 +120,7 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
 | `plan/explore-check.md` | `bdk:explorer` (`/bdk:plan-explore-check`), once per Change | `/bdk:plan` (the follow-ups to order), `/bdk:plan-draft` | per dimension whether the explore index is enough to plan, and the follow-up questions; frontmatter `enough: yes` or `no` | `/bdk:plan` checks the exploration again |
 | `plan/overview.md` | `/bdk:plan-draft` | you, `/bdk:verify-plan` (cross share), the published plan | the TL;DR of the plan in at most five lines, its risks, the choices the planner made and what it left outside the acceptance criteria | written again with the parts |
 | `plan/verify-N/<share>.md` | `bdk:verifier` (`/bdk:verify-plan`), one per share of pass N: `parts-<ids>.md` per verify group, `cross.md`, `recheck.md` after a fix, `all.md` when typed without a share | `/bdk:judge-plan` | the remarks of one verifier, numbered within the share; frontmatter `verdict` | ignored by `bdk run status` |
+| `plan/summary.html` | `bdk report html` (`/bdk:show-summary`) | you, in a browser | the plan as one page: counts and readiness, TL;DR, risks and choices, file tree, patterns, waves, coverage heatmap, parts and checklist ([ADR-0044](../../adr/0044-summary-page-rendered-by-the-cli.md)) | rendered again from the run files each time it is shown |
 | `plan/fixed-N.md` | `bdk:planner` (`/bdk:plan-draft` fixing `plan/verify-N.md`) | `/bdk:plan` (a recheck pass instead of a full one), the recheck verifier | each blocking item fixed and the part and task it changed | the next pass is a full one |
 | `checklist.md` | `/bdk:plan-draft` (the items), `bdk:conformer` (the `Status` and `Evidence` cells of its part's items) | `/bdk:verify-plan`, `bdk:conformer`, `bdk:reviewer`, `bdk:judge`, `/bdk:close` through `bdk run checklist` | what to check in each part after it is built, item by item, with its answer and the evidence ([the rules checklist](#the-rules-checklist)) | `/bdk:close` finds no checklist and closes without it; the plan report turns stale, since the checklist was part of its input |
 | `execute/part-NN.md` | `bdk:implementer` | the lead, `/bdk:conform-part`, the implementer's retry | what was built, the checks, a blocker with its evidence | the conformer refuses the part; a retry starts without the hint |

@@ -19,6 +19,7 @@ Command groups:
   git          Review scope, reviewer groups and new comments of a branch
   hooks        Hook commands of the bdk plugin (SessionStart, PreToolUse)
   plan         Check the plan parts of a Change
+  report       Summary pages of a Change
   rules        The rules a role reads for its stage and files, and their checklist items
   run          State of a Change from its run files
   tracker      Read and write the change's issue on GitHub with few calls
@@ -805,6 +806,47 @@ Each line under `problems:` starts with the kind of the problem (`check` in `--j
 | `unknown-dependency` | `depends-on` names a part id that has no part file. The part gets no wave, and neither does any part that depends on it. | Correct the id, or remove it from `depends-on`. |
 | `cycle` | Parts depend on each other in a cycle, or a part depends on itself, so no order can build them. They get no wave. | Remove the edge that is not needed: `depends-on` lists only the parts whose output a part uses. When two parts truly need each other, move what both need into a part of its own that both depend on, or merge them. |
 | `shared-file` | Two parts of one wave list the same file. The parts of a wave are built at the same time in one checkout, so both would change that file at once. | Give the file to one part: move the work on it into that part, merge the two parts, or make the later one depend on the other when it uses its output. |
+
+## `bdk report` {#report}
+
+```text
+Usage: bdk report <verb> [arguments] [flags]
+
+Summary pages of a Change
+
+Commands:
+  html  Write the summary page of a stage of a Change, one offline HTML file under its run directory, and print its path
+
+Flags:
+  --help, -h  Show help
+  --version   Print the bdk version
+  --json      Print the result as one JSON document
+
+Run bdk report <verb> --help for the arguments and flags of a command.
+```
+
+### `bdk report html` {#report-html}
+
+```text
+Usage: bdk report html <change> [flags]
+
+Write the summary page of a stage of a Change, one offline HTML file under its run directory, and print its path
+
+Arguments:
+  <change>  The Change, a directory of .bdk/runs/
+
+Flags:
+  --stage <value>  The stage to summarise: plan (the default) writes plan/summary.html from the parts, the overview, the checklist and the last plan report
+  --help, -h       Show help
+  --version        Print the bdk version
+  --json           Print the result as one JSON document
+
+Exit codes:
+  0  success
+  2  usage error
+  3  environment error
+  4  internal error
+```
 
 ## `bdk rules` {#rules}
 
