@@ -1,5 +1,36 @@
 # Changelog
 
+## [5.0.0](https://github.com/broneq/bdk/compare/bdk--v4.0.0...bdk--v5.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **skills:** plan/verify-N.md is written by bdk:judge (judge-plan) from the share reports under plan/verify-N/; verify-plan writes a share report. A plan part needs a ## Pattern section and the parts of a wave may not list the same file (bdk plan check problems pattern and shared-file). bdk:judge runs on fable by default.
+* **tracker:** `policy.gates.design` is removed from the settings (a settings file that sets it is invalid). `bdk tracker sync` no longer writes the issue body; `env/body-changed` and `issue.remote.md` are gone, replaced by `env/comment-changed`. `design/gate.md` and `debug/gate.md` are no longer read; `bdk tracker create` no longer writes issue.md.
+* **skills:** /bdk:propose, source/proposal.md and explore/propose-recon.md are gone; the first stage of bdk run status is intake instead of propose; the local ## Proposal holds Intent, Acceptance and Binding for the plan instead of What changes, Out of scope and Impact.
+* **skills:** /bdk:scenarios-draft and design/light.md are gone; bdk tracker split takes design "none" in place of "light"; bdk run status sends a Change without a design straight to the plan.
+* **skills:** /bdk:run is gone; `bdk run status --change` is replaced by the positional `bdk run status [<change>]`, and its --json result no longer has file, mode, current, until or changes.
+
+### Features
+
+* **rules:** restore the draft 1 rules and admit rules by review ([c83a7de](https://github.com/broneq/bdk/commit/c83a7de4c7d9336c1a2e55f5f9aac96a25f04746))
+* **run:** one run file per checkout so worktrees run their queues in parallel ([0f355a8](https://github.com/broneq/bdk/commit/0f355a88090af055a6fdac85e0e2676653478b56))
+* **skills:** /bdk:show-summary opens the plan as one offline HTML page ([1c3a928](https://github.com/broneq/bdk/commit/1c3a928871898711d39875d6a2eb37bedbaad82e)), closes [#551](https://github.com/broneq/bdk/issues/551)
+* **skills:** build the parts of a wave in parallel in one checkout ([7923584](https://github.com/broneq/bdk/commit/79235845a7fb2c02909d533cb5c4adeac7ea0760)), closes [#552](https://github.com/broneq/bdk/issues/552)
+* **skills:** design explores prior art and building blocks; the explore index names its coverage ([87079f4](https://github.com/broneq/bdk/commit/87079f4fb6a4bf940779e5c0371f26e521660fa4)), closes [#549](https://github.com/broneq/bdk/issues/549)
+* **skills:** rebuild /bdk:plan: explore check, reference patterns, judged verification shares ([44b6512](https://github.com/broneq/bdk/commit/44b6512b162a047549955c4f0b00a5bad122bcb9))
+* **skills:** remove /bdk:propose: one intake, plan from a described issue, design from a vague one ([5224fab](https://github.com/broneq/bdk/commit/5224fab65295d9b2d26eaf8f6834ea47596b6d7d))
+* **skills:** remove light design and scenarios-draft: design or straight to the plan ([49f1885](https://github.com/broneq/bdk/commit/49f1885320a0e33cf7b6c80ec2ba441994101937))
+* **skills:** remove the /bdk:run autopilot; stages are started by the user ([1be9662](https://github.com/broneq/bdk/commit/1be96623f3576cd8ab9f5048b336dc99c48705cf)), closes [#543](https://github.com/broneq/bdk/issues/543)
+* **skills:** rules checklist in the run state, filled at conform and checked at review ([22ecff9](https://github.com/broneq/bdk/commit/22ecff924f97dcd11992d4a1bf669f0b58b61d64)), closes [#542](https://github.com/broneq/bdk/issues/542) [#548](https://github.com/broneq/bdk/issues/548)
+* **tracker:** publish design and plan as tracker comments; never rewrite the issue body ([077f64a](https://github.com/broneq/bdk/commit/077f64a16c447d9d93a1fe9f25a520f2045e280d)), closes [#547](https://github.com/broneq/bdk/issues/547)
+* **tracker:** publish design, plan and review as GitHub issue artifacts ([f2a62a9](https://github.com/broneq/bdk/commit/f2a62a90bf5e29dd06b41ebdff7a658dbb776c62)), closes [#566](https://github.com/broneq/bdk/issues/566)
+
+
+### Bug Fixes
+
+* **skills:** keep every bdk skill description within Claude Code's skill listing ([208fb07](https://github.com/broneq/bdk/commit/208fb079f4fc723e5938f67910ebf638a6afda71)), closes [#529](https://github.com/broneq/bdk/issues/529)
+
 ## [4.0.0](https://github.com/broneq/bdk/compare/bdk--v3.1.0...bdk--v4.0.0) (2026-12-09)
 
 
