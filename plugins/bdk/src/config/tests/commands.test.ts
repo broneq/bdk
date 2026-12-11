@@ -42,6 +42,7 @@ describe("bdk config show", () => {
     expect(lines).toContain('models.implementer.model: "sonnet"  # local');
     expect(lines).toContain('execution.lead: "background"  # default');
     expect(lines).toContain("execution.max-parallel: 10  # default");
+    expect(lines).toContain("execution.parallel: true  # default");
   });
 
   it("prints exactly the stop line with exit 0 when not configured", async () => {

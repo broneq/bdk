@@ -125,7 +125,7 @@ flowchart TB
   end
   subgraph R4[" "]
     direction LR
-    S4["/bdk:execute"] --- C4["execution.lead<br/>models.lead<br/>policy.budgets.part-attempts<br/>policy.escalation.model<br/>policy.escalation.effort<br/>tools.test, tools.lint, tools.build<br/>languages, rules<br/>models.implementer<br/>models.conformer<br/>policy.questions (retry)"]
+    S4["/bdk:execute"] --- C4["execution.lead<br/>execution.parallel<br/>execution.max-parallel<br/>models.lead<br/>policy.budgets.part-attempts<br/>policy.escalation.model<br/>policy.escalation.effort<br/>tools.test, tools.lint, tools.build<br/>languages, rules<br/>models.implementer<br/>models.conformer<br/>policy.questions (retry)"]
   end
   subgraph R5[" "]
     direction LR
@@ -162,7 +162,8 @@ The same as a list, key by key; types, defaults and allowed values are in the [s
 | `policy.escalation.model`, `policy.escalation.effort` | `/bdk:execute-waves` |
 | `plan.part.max-tasks`, `plan.part.max-files`, `plan.part.max-bytes` | `bdk plan check`, `/bdk:plan-draft`, `/bdk:plan-fixes`, `/bdk:diagnose-bug` |
 | `execution.lead` | `/bdk:execute`, `/bdk:auto-review`, `/bdk:pr-review` |
-| `execution.max-parallel` | `/bdk:review-round`, `/bdk:pr-review`, `/bdk:pr-review-round` |
+| `execution.max-parallel` | `/bdk:review-round`, `/bdk:pr-review`, `/bdk:pr-review-round`, `/bdk:execute-waves` |
+| `execution.parallel` | `/bdk:execute-waves` |
 | `models.<role>.model`, `models.<role>.effort` for the roles `lead`, `intake`, `explorer`, `ui-designer`, `designer`, `planner`, `verifier`, `implementer`, `conformer`, `reviewer`, `integration-reviewer`, `comment-auditor`, `e2e-tester`, `judge`, `analyst` | the `Agent` call that starts that role (`model` and `effort`) |
 | `tracker.kind`, `tracker.address`, `tracker.instructions` | `bdk tracker` (in `/bdk:intake`, `/bdk:design`, `/bdk:plan`, `/bdk:debug`, `/bdk:close`, `/bdk:pr-review-round`); a stage follows `tracker.instructions` when `tracker.kind` is not `github`; `/bdk:setup` writes them |
 | `docs.adr.dir`, `docs.adr.index`, `docs.adr.layout` | `bdk adr` (every verb), `bdk check prepare` (the item `bdk-adr`); the skills that read or write ADRs (`/bdk:adr`, `/bdk:explore`, the design blocks, `/bdk:spec-conformance`); `/bdk:setup` writes them |

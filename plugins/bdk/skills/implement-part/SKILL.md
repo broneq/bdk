@@ -28,6 +28,7 @@ Done when you are `bdk:implementer`, or the agent has answered.
 - Change: the first argument when two are given. Without one, take the only directory under `.bdk/runs/` other than `pr-<N>/` holding an `issue.md`; with none or several, name what you found and stop.
 - Part: `<part-id>.md` in `--parts <dir>` when given (the execute lead passes the absolute directory of a review round's fix parts), else in `.bdk/runs/<change>/plan/parts/`. Without a part id, or when the file is missing, list the parts there and stop. A fix part's tasks name the findings they fix; read each in the round's log `<parts dir>/../../findings.jsonl` (`bdk findings list <log>`) for its failure scenario.
 - Run directory: `--run-dir <path>` when given (the execute lead passes an absolute path), else `.bdk/runs/<change>/`. Run `mkdir -p <run-dir>/execute`. Reports and check results go under the run directory; the code you read and edit is in the working directory, the main checkout.
+- Other parts of the same wave may be built in the main checkout at the same time, each by its own implementer, on files disjoint from yours. Their changes in `git status` are not yours: never edit, format, restore or delete a file outside your part's `files`.
 - An earlier `<run-dir>/execute/part-<part-id>.md` means this is a retry: read it, then continue from the files as they are now. When `<run-dir>/execute/conform-<part-id>.md` says `Verdict: FAIL`, each `Left` item naming a task is work still to do (a test for it first, seen red), and a red conform check is a check to make green.
 
 Done when you know the part file, the run directory and whether this is a retry.
@@ -96,11 +97,13 @@ First pick the tests of the part, the ones that show it works and broke nothing:
 
 Pick only files that exist. No E2E spec for a flow is fine: then no E2E item runs, which is the point (a change to `src/checkout.ts` runs `e2e/checkout.spec.ts`, not every spec, and a part with no E2E spec runs no E2E suite). Then run the check with the id `<part-id>` (`check-protocol`):
 
+Then find the files you changed: `git status --porcelain -- <file> <file> ...` with every path of the part's `files`; each listed path that still exists is one, untracked files included. Run the check with one `--scope` per such file, never `--changed HEAD`, which would take in the files of the other parts built beside yours:
+
 ```
-"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check prepare <run-dir> <part-id> --at part --changed HEAD --tests <test file> --tests <test file>
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check prepare <run-dir> <part-id> --at part --scope <changed file> --scope <changed file> --tests <test file> --tests <test file>
 ```
 
-Test items run the picked tests; lint and build items run on the files you changed (against `HEAD`, untracked files included): the parts before this one are committed, so the changes are this part's. On `fail`, read the output file of each red check, fix the cause in the part's files, and run the check again (plan, lines, record): three runs in all. A verdict still `fail` after the third run is a blocker of `Kind: other`, with the output path as evidence. A tool that cannot run at all (command not found) is `Kind: environment`.
+Test items run the picked tests; lint and build items run on the files you changed. On `fail`, read the output file of each red check, fix the cause in the part's files, and run the check again (plan, lines, record): three runs in all. A verdict still `fail` after the third run is a blocker of `Kind: other`, with the output path as evidence. A tool that cannot run at all (command not found) is `Kind: environment`.
 
 When the part edits the scenarios in `.bdk/runs/<change>/issue.md` (a fix part does), each scenario it adds or changes is a `### <name>` heading under `## Acceptance scenarios` with the name the task gives, unique in the issue, followed by `WHEN` and `THEN` lines (`AND` continues either).
 

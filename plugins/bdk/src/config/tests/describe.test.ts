@@ -40,6 +40,7 @@ describe("describeSettings", () => {
         "steps.<orchestrator>",
         "steps.<orchestrator>.<id>.use",
         "execution.max-parallel",
+        "execution.parallel",
         "hooks.subagent-git",
         "docs.adr.dir",
         "docs.adr.index",

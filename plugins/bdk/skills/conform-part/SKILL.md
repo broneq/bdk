@@ -34,9 +34,9 @@ Done when you know the part, the run directory, and that the part was implemente
 
 ## 2. Find the diff
 
-The implementer does not commit; the lead commits after you. The part's work is the working tree against `HEAD`:
+The implementer does not commit; the lead commits after you. The part's work is the working tree against `HEAD`, in the part's `files`. Other parts of the same wave may be built in the main checkout at the same time, on files disjoint from this part's: their changes are not this part's, and the lead checks that no path is outside every part.
 
-1. `git status --porcelain` for changed and untracked paths. Keep those in the part's `files`. A changed path outside `files` goes to `Left` as `outside the part`, unread and unedited.
+1. `git status --porcelain -- <file> <file> ...` with every path of the part's `files`, for its changed and untracked paths. Read and edit no other path.
 2. `git diff HEAD -- <path>` for each tracked path; read each untracked path whole.
 3. A path of `files` under `.bdk/runs/` (the issue's `issue.md`, whose scenarios a fix part edits) is git-ignored and shows in no diff: read it whole, and check the part's change in it.
 
@@ -84,8 +84,10 @@ Example: a task asks that a title be trimmed, and the code does not trim it. Tri
 Then, when you edited at least one file, run the checks of the part point. Pick the tests: the ones indented under the part check's line under `## Checks` of the implementer's report `<run-dir>/execute/part-<part-id>.md`, plus the existing tests of each module you edited that the line misses (the test file next to it, or the tests that import it). Run the check with the id `conform-<part-id>` (`check-protocol`):
 
 ```
-"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check prepare <run-dir> conform-<part-id> --at part --changed HEAD --tests <test file> --tests <test file>
+"${CLAUDE_PLUGIN_ROOT}/bin/bdk" check prepare <run-dir> conform-<part-id> --at part --scope <changed path> --scope <changed path> --tests <test file> --tests <test file>
 ```
+
+with one `--scope` per changed path of step 2 that still exists, never `--changed HEAD`, which would take in the files of the other parts.
 
 When a check is red after your fixes, your fix broke it: undo that fix by editing it back, move the item to `Left`, and run the check again (plan, lines, record).
 

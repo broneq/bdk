@@ -322,7 +322,7 @@ models:
 
 ### Parallel work
 
-[`execution.max-parallel`](/bdk/reference/settings#execution-max-parallel) (10) is how many read-only agents a lead starts at once: the reviewers of a review round, and the pull requests `/bdk:pr-review` reviews together. The execute lead builds one part at a time in your checkout, whatever it says. [`execution.lead`](/bdk/reference/settings#execution-lead) `foreground` runs the lead agents in your session instead of the background.
+[`execution.max-parallel`](/bdk/reference/settings#execution-max-parallel) (10) is how many agents a lead starts at once: the reviewers of a review round, the pull requests `/bdk:pr-review` reviews together, and the parts of a wave the execute lead builds together in your checkout. When your tests share state (one database, a fixed port, a fixed output file), two parts' checks running at once get in each other's way: set [`execution.parallel`](/bdk/reference/settings#execution-parallel) `false`, and the execute lead builds the parts one at a time. [`execution.lead`](/bdk/reference/settings#execution-lead) `foreground` runs the lead agents in your session instead of the background.
 
 ### Rules
 

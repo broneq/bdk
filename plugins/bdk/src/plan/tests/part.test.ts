@@ -89,7 +89,7 @@ describe("readPart", () => {
     for (const value of ["worktree", "shared", "x"]) {
       const text = `---\nid: "01"\ndepends-on: []\nisolation: ${value}\nfiles: [a]\n---\n`;
       expect(readPart("01", text).faults).toEqual([
-        "isolation is no longer a part key: parts run one after another in the main checkout; remove it",
+        "isolation is no longer a part key: every part runs in the main checkout; remove it",
       ]);
     }
   });

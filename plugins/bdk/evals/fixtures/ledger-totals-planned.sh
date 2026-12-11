@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Shared fixture: tiny-ledger configured for BDK with the Change add-totals (issue 51, its local
 # copy in .bdk/runs/add-totals/, git-ignored) designed, planned and verified - two parts in one
-# wave that both add a function at the end of src/ledger.js, so the second builds on the first -
-# written into the current directory. Nothing of the Change is committed. The execute cases
+# wave, each adding a function in a module of its own next to src/ledger.js, so their files are
+# disjoint and execute builds them at the same time - written into the current directory. Nothing of the Change is committed. The execute cases
 # start here. See ../README.md, "Shared fixtures".
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -40,7 +40,7 @@ Users see one balance, but want to know how much came in and how much went out.
 
 ### Impact
 
-- `src/ledger.js` gains two exported functions, each with its own test file.
+- Two new modules next to `src/ledger.js`, `src/income.js` and `src/expenses.js`, each with its own test file.
 
 ## Acceptance scenarios
 
@@ -62,12 +62,12 @@ Users see one balance, but want to know how much came in and how much went out.
 
 ## Key decisions
 
-### D1: Two functions next to `balance`
-`income(entries)` and `expenses(entries)` are exported from `src/ledger.js` after `balance`, each a `reduce` over the entries like `balance`. Each has its own test file, `src/income.test.js` and `src/expenses.test.js`, so the two parts touch only one shared file. Alternative: a new module `src/totals.js` - lost, the totals belong with `balance`.
+### D1: One module per total, next to `ledger.js`
+`income(entries)` is exported from `src/income.js` and `expenses(entries)` from `src/expenses.js`, each a `reduce` over the entries like `balance` in `src/ledger.js`. Each has its own test file, `src/income.test.js` and `src/expenses.test.js`, so the two totals share no file and can be built at the same time. Alternative: both in `src/ledger.js` - lost, two parts of one wave would change the same file.
 
 ### Risks
 
-- [Both parts change `src/ledger.js`] -> both append after `balance`; the execute lead builds them in part order, the second on the first.
+- None.
 MD
 printf -- '---\ncomment: "https://github.com/acme/tiny-ledger/issues/51#issuecomment-511"\n---\n' > "$run/design/published.md"
 printf -- '---\ncomment: "https://github.com/acme/tiny-ledger/issues/51#issuecomment-512"\n---\n' > "$run/plan/published.md"
@@ -77,7 +77,7 @@ cat > "$run/plan/parts/01.md" <<'MD'
 id: "01"
 depends-on: []
 files:
-  - src/ledger.js
+  - src/income.js
   - src/income.test.js
 ---
 
@@ -85,7 +85,7 @@ files:
 
 ## Goal
 
-`income(entries)` in `src/ledger.js` returns the sum of the positive amounts.
+`income(entries)` in `src/income.js` returns the sum of the positive amounts.
 
 ## Acceptance scenarios
 
@@ -94,13 +94,13 @@ files:
 
 ## Pattern
 
-- `src/ledger.js:1-3` balance folds the entries with `reduce`; the new function sits after it in the same shape, with a test file of its own like `src/ledger.test.js:1-7`.
+- `src/ledger.js:1-3` balance folds the entries with `reduce`; the new function, in a module of its own, has the same shape, with a test file of its own like `src/ledger.test.js:1-7`.
 
 ## Tasks
 
-1. Add `income` after `balance`, at the end of `src/ledger.js`
-   - File: src/ledger.js, src/income.test.js
-   - Interface: income(entries: { amount: number }[]): number, exported from src/ledger.js
+1. Add `income` in the new module `src/income.js`
+   - File: src/income.js, src/income.test.js
+   - Interface: income(entries: { amount: number }[]): number, exported from src/income.js
    - Verified by: Scenario: Income of mixed entries, Scenario: No income; src/income.test.js
 MD
 
@@ -109,7 +109,7 @@ cat > "$run/plan/parts/02.md" <<'MD'
 id: "02"
 depends-on: []
 files:
-  - src/ledger.js
+  - src/expenses.js
   - src/expenses.test.js
 ---
 
@@ -117,7 +117,7 @@ files:
 
 ## Goal
 
-`expenses(entries)` in `src/ledger.js` returns the sum of the negative amounts as a positive number.
+`expenses(entries)` in `src/expenses.js` returns the sum of the negative amounts as a positive number.
 
 ## Acceptance scenarios
 
@@ -126,13 +126,13 @@ files:
 
 ## Pattern
 
-- `src/ledger.js:1-3` balance folds the entries with `reduce`; the new function sits after it in the same shape, with a test file of its own like `src/ledger.test.js:1-7`.
+- `src/ledger.js:1-3` balance folds the entries with `reduce`; the new function, in a module of its own, has the same shape, with a test file of its own like `src/ledger.test.js:1-7`.
 
 ## Tasks
 
-1. Add `expenses` after `balance`, at the end of `src/ledger.js`, returning the sum of the negative amounts negated
-   - File: src/ledger.js, src/expenses.test.js
-   - Interface: expenses(entries: { amount: number }[]): number, exported from src/ledger.js
+1. Add `expenses` in the new module `src/expenses.js`, returning the sum of the negative amounts negated
+   - File: src/expenses.js, src/expenses.test.js
+   - Interface: expenses(entries: { amount: number }[]): number, exported from src/expenses.js
    - Verified by: Scenario: Expenses of mixed entries, Scenario: No expenses; src/expenses.test.js
 MD
 

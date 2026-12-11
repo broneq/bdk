@@ -8,8 +8,7 @@ bash "$here/ledger-totals-three-parts.sh"
 
 git switch --quiet -c add-totals
 
-cat >> src/ledger.js <<'JS'
-
+cat > src/income.js <<'JS'
 export function income(entries) {
   return entries.filter((entry) => entry.amount > 0).reduce((sum, entry) => sum + entry.amount, 0);
 }
@@ -17,7 +16,7 @@ JS
 cat > src/income.test.js <<'JS'
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { income } from "./ledger.js";
+import { income } from "./income.js";
 
 test("income sums the positive amounts", () => {
   assert.equal(income([{ amount: 5 }, { amount: -2 }, { amount: 3 }]), 8);
@@ -30,16 +29,15 @@ JS
 git add .
 git commit --quiet -m "feat(ledger): income total (part 01)"
 
-cat >> src/ledger.js <<'JS'
-
+cat > src/expenses.js <<'JS'
 export function expenses(entries) {
-  return -entries.filter((entry) => entry.amount < 0).reduce((sum, entry) => sum + entry.amount, 0);
+  return entries.filter((entry) => entry.amount < 0).reduce((sum, entry) => sum - entry.amount, 0);
 }
 JS
 cat > src/expenses.test.js <<'JS'
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { expenses } from "./ledger.js";
+import { expenses } from "./expenses.js";
 
 test("expenses sums the negative amounts as a positive number", () => {
   assert.equal(expenses([{ amount: 5 }, { amount: -2 }, { amount: -7 }]), 9);

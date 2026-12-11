@@ -102,7 +102,7 @@ describe("BDK rule pack", () => {
     ]);
   });
 
-  it("keeps BDK-PL-4 out: v3 runs parts in one checkout (ADR-0019)", () => {
+  it("keeps BDK-PL-4 out: v3 runs parts in one checkout (ADR-0043)", () => {
     expect(rules.map((rule) => rule.id)).not.toContain("BDK-PL-4");
   });
 

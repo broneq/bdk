@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0043
 date: 2026-10-29
 decision-makers: broneq
 enforced-by:
