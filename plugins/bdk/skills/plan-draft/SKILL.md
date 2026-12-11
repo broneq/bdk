@@ -80,6 +80,8 @@ Write `.bdk/runs/<change>/plan/parts/NN.md`, `NN` from `01` in the order the par
      - Verified by: <scenario (or AC id), test file, or both>
   ```
 
+A task that deletes a file starts `Delete <path>` (the path in the part's `files`), so the plan's summary page shows the file as deleted.
+
 The implementer reads only its part and the issue's scenarios and key decisions. Write into each part every fact it needs: the exact signature of what an earlier part provides, the source a file is copied from, a constant, the command that runs its tests. A fact several parts need goes into each of them.
 
 A part or task that exists because of a rule of step 2, or is shaped by one, names the rule's id in its goal or its task line (`(API-DOC-1)`).

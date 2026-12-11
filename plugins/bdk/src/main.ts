@@ -13,6 +13,7 @@ import { findingsGroup } from "./findings/index.ts";
 import { gitGroup } from "./git/index.ts";
 import { hooksGroup } from "./hooks/index.ts";
 import { planGroup } from "./plan/index.ts";
+import { reportGroup } from "./report/index.ts";
 import { rulesGroup } from "./rules/index.ts";
 import { runGroup } from "./run/index.ts";
 import { states, trackerGroup } from "./tracker/index.ts";
@@ -49,6 +50,7 @@ const GROUPS: readonly Group[] = [
   rulesGroup({ ...deps, pack: fileURLToPath(new URL("../rules", import.meta.url)) }),
   gitGroup({ ...deps, git: (cwd, args) => git(cwd, args) }),
   planGroup(deps),
+  reportGroup(deps),
   hooksGroup({ ...deps, stdin: readStdin }),
   trackerGroup(trackerDeps),
   adrGroup({

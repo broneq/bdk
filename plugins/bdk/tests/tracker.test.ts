@@ -359,6 +359,21 @@ describe("bdk tracker sync", () => {
     expect(read(`${RUN}/plan/published.md`)).toMatch(/plan\/parts\/02\.md: [0-9a-f]{16}/);
   });
 
+  it("draws the waves of the plan in its comment, which a rebuild leaves out (#551)", async () => {
+    const valid = (id: string, deps: string): string =>
+      `---\nid: "${id}"\ndepends-on: [${deps}]\nfiles:\n  - src/${id}.ts\n---\n# Part ${id}: Step ${id}\n`;
+    write(`${RUN}/issue.md`, DESIGNED);
+    write(`${RUN}/plan/parts/01.md`, valid("01", ""));
+    write(`${RUN}/plan/parts/02.md`, valid("02", '"01"'));
+    await ok(["tracker", "sync", "--run", "v3-7-export", "--publish", "plan"]);
+    const [, plan] = (onGitHub(7).comments ?? []) as { body: string }[];
+    expect(plan?.body).toContain(
+      '```mermaid\nflowchart TB\n  subgraph w1["Wave 1"]\n    p01["01 Step 01"]\n  end\n  subgraph w2["Wave 2"]\n    p02["02 Step 02"]\n  end\n  p01 --> p02\n```\n',
+    );
+    const result = fetchResult.parse(await ok(["tracker", "fetch", "#7", "--run", "v3-7-export"]));
+    expect(result.rebuilt).toEqual({ design: "current", plan: "current", replaced: [] });
+  });
+
   it("refuses to publish a plan without a part", async () => {
     write(`${RUN}/issue.md`, DESIGNED);
     expect(await fails(["tracker", "sync", "--run", "v3-7-export", "--publish", "plan"])).toEqual({

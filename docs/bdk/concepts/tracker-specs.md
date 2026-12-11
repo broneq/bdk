@@ -82,6 +82,7 @@ Exploration notes stay in `.bdk/runs/<id>/`, never on the issue.
 `````
 
 - The design marker names the last scope-log entry the design holds; the plan marker the hash of the `issue.md` the plan was made from, so a newer design makes the plan stale.
+- The plan comment starts with its waves as a Mermaid flowchart, one box per wave and an arrow per `depends-on`, which GitHub draws; a rebuild from the comment ignores it, since the parts hold the same facts.
 - The plan holds one fenced block per file, each fence longer than any fence inside it, after a hidden marker line naming the file's path (left out of the example above). Only `plan/overview.md`, `checklist.md` and `plan/parts/NN.md` are allowed, the overview first.
 - When a BDK comment exists, the next publication edits it, the oldest one when there are several; a comment is never posted twice. The command writes nothing when the comment already holds the text.
 - Every publication writes its record, `design/published.md` or `plan/published.md` ([run state](./run-state.md)): the comment's URL, the scope-log entry and the input hashes. A current record is the stage's end in `bdk run status`; an edit of its input after the publication makes it stale, as for any record ([ADR-0031](../../adr/0031-stages-check-input-contracts-and-stale-by-input-hash.md)).

@@ -88,13 +88,62 @@ export function formatDesign(spec: string, scopeLog: string): string {
   return `<!-- bdk:design scope_log=${scopeLog} -->\n${TITLES.design}\n${NOTE}\n\n---\n\n${canonical(spec)}`;
 }
 
-export function formatPlan(issueHash: string, files: readonly PublishedFile[]): string {
+/** One part of the waves diagram: its id, title and the parts it depends on. */
+export interface DiagramPart {
+  readonly id: string;
+  readonly title: string;
+  readonly dependsOn: readonly string[];
+}
+
+/** A Mermaid label: quotes as entities, one line, at most 40 characters. */
+function label(text: string): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  const short = line.length > 40 ? `${line.slice(0, 39).trimEnd()}…` : line;
+  return short.replaceAll('"', "#quot;");
+}
+
+/**
+ * The waves of a plan as a Mermaid flowchart (#551): one box per wave, its parts inside, an edge
+ * per `depends-on`. GitHub draws it; a run rebuilt from the comment ignores it, since the parts
+ * hold the same facts. Empty when no part has a wave.
+ */
+export function wavesDiagram(
+  waves: readonly { readonly wave: number; readonly parts: readonly string[] }[],
+  parts: readonly DiagramPart[],
+): string {
+  if (waves.length === 0) return "";
+  const byId = new Map(parts.map((part) => [part.id, part]));
+  const placed = new Set(waves.flatMap((wave) => wave.parts));
+  const lines = ["```mermaid", "flowchart TB"];
+  for (const wave of waves) {
+    lines.push(`  subgraph w${String(wave.wave)}["Wave ${String(wave.wave)}"]`);
+    for (const id of wave.parts) {
+      const title = byId.get(id)?.title ?? "";
+      lines.push(`    p${id}["${label(title === "" ? id : `${id} ${title}`)}"]`);
+    }
+    lines.push("  end");
+  }
+  for (const part of parts) {
+    if (!placed.has(part.id)) continue;
+    for (const dep of part.dependsOn) if (placed.has(dep)) lines.push(`  p${dep} --> p${part.id}`);
+  }
+  lines.push("```");
+  return `${lines.join("\n")}\n`;
+}
+
+/** The `BDK plan` comment: the waves diagram, when given, then each plan file in a fence. */
+export function formatPlan(
+  issueHash: string,
+  files: readonly PublishedFile[],
+  diagram = "",
+): string {
+  const waves = diagram === "" ? "" : `**Waves**\n\n${diagram}\n`;
   const blocks = files.map((file) => {
     const text = canonical(file.text);
     const fence = fenceFor(text);
     return `<!-- bdk:file ${file.path} -->\n<details><summary><code>${file.path}</code></summary>\n\n${fence}markdown\n${text}${fence}\n\n</details>\n`;
   });
-  return `<!-- bdk:plan issue=${issueHash} -->\n${TITLES.plan}\n${NOTE}\n\n${blocks.join("\n")}`;
+  return `<!-- bdk:plan issue=${issueHash} -->\n${TITLES.plan}\n${NOTE}\n\n${waves}${blocks.join("\n")}`;
 }
 
 /** The kind of publication a comment holds, from its first line; undefined for another comment. */

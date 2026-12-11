@@ -42,9 +42,13 @@ export const SLICES: Readonly<
     imports: ["config"],
     why: "bdk rules for reads languages and the rules entries with their layers through loadConfig, a config use case",
   },
+  report: {
+    imports: ["plan"],
+    why: "bdk report html reads the parts, their waves and the issue's scenarios through readPlan, a plan use case (#551)",
+  },
   tracker: {
-    imports: ["config", "run"],
-    why: "bdk tracker reads tracker.kind and tracker.address through loadConfig, a config use case; publishing and rebuilding a stage write its publication record through recordPublished, with the input hashes of inputOf and hashOf, run use cases (ADR-0041)",
+    imports: ["config", "plan", "run"],
+    why: "bdk tracker reads tracker.kind and tracker.address through loadConfig, a config use case; publishing and rebuilding a stage write its publication record through recordPublished, with the input hashes of inputOf and hashOf, run use cases (ADR-0041); the BDK plan comment draws the waves of shapePlan, a plan use case (#551)",
   },
   run: {
     imports: ["findings"],

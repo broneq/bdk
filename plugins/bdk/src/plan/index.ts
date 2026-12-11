@@ -14,3 +14,6 @@ export function planGroup(deps: PlanDeps): Group {
     commands: [checkCommand(deps)],
   };
 }
+
+export { readPlan, shapePlan } from "./use-cases/read.ts";
+export type { PatternItem, PlanPart, PlanShape, ReadPlanDeps } from "./use-cases/read.ts";

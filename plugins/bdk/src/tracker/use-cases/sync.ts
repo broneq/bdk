@@ -5,6 +5,7 @@
 
 import { join } from "node:path";
 
+import { shapePlan } from "../../plan/index.ts";
 import { hashOf, inputOf, recordPublished } from "../../run/index.ts";
 import { CliError } from "../../shared/cli/index.ts";
 import { lastScopeLog } from "../domain/body.ts";
@@ -16,6 +17,7 @@ import {
   findPublication,
   formatDesign,
   formatPlan,
+  wavesDiagram,
   planFileProblem,
 } from "../domain/publication.ts";
 import type { Publication, PublishedFile } from "../domain/publication.ts";
@@ -92,7 +94,14 @@ function drafts(deps: TrackerDeps, root: string, paths: RunPaths, input: SyncInp
         "Fix the file.",
       );
     }
-    out.push({ kind: "plan", body: formatPlan(hashOf("issue.md", spec), files) });
+    const shape = shapePlan(
+      files.flatMap((file) => {
+        const id = /^plan\/parts\/(\d{2})\.md$/.exec(file.path)?.[1];
+        return id === undefined ? [] : [{ id, text: file.text }];
+      }),
+    );
+    const diagram = wavesDiagram(shape.waves, shape.parts);
+    out.push({ kind: "plan", body: formatPlan(hashOf("issue.md", spec), files, diagram) });
   }
   for (const draft of out)
     if (draft.body.length > COMMENT_LIMIT) throw tooLong(draft.kind, draft.body);
