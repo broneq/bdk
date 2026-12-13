@@ -4,6 +4,20 @@
 // and choices; then the file tree, the patterns, the waves, the coverage heatmap, and last the
 // part cards and the checklist, collapsed. Pure.
 
+import {
+  card,
+  cards,
+  checklistSection,
+  colour,
+  itemsList,
+  next as nextLine,
+  plural,
+  publishedStat,
+  shell,
+  stat,
+  stats as tiles,
+} from "./layout.ts";
+import type { IssueMeta } from "./layout.ts";
 import { escape, inline, markdown } from "./markdown.ts";
 import { coverage, fileTree, patternRows, sectionItems, sections } from "./summary.ts";
 import type { Coverage, PlannedFile, PlanShape, TreeDir } from "./summary.ts";
@@ -19,7 +33,7 @@ export interface VerifyReport {
 
 export interface PlanPage {
   readonly change: string;
-  readonly issue: { readonly title?: string; readonly ref?: string; readonly url?: string };
+  readonly issue: IssueMeta;
   readonly shape: PlanShape;
   readonly files: readonly PlannedFile[];
   readonly overview: string | undefined;
@@ -30,24 +44,12 @@ export interface PlanPage {
   readonly published: string | undefined;
 }
 
-/** Twelve hues that stay apart on a light and a dark background. */
-const HUES = [212, 28, 140, 280, 354, 180, 48, 250, 96, 320, 0, 196];
-
-const colour = (index: number): string => `pc${String(index % HUES.length)}`;
-
-const plural = (count: number, noun: string, many = `${noun}s`): string =>
-  `${String(count)} ${count === 1 ? noun : many}`;
-
 function partClasses(shape: PlanShape): Map<string, string> {
   return new Map(shape.parts.map((part, index) => [part.id, colour(index)]));
 }
 
 function chip(id: string, classes: ReadonlyMap<string, string>): string {
   return `<a class="chip ${classes.get(id) ?? ""}" href="#part-${escape(id)}">${escape(id)}</a>`;
-}
-
-function stat(label: string, value: string, tone = ""): string {
-  return `<div class="stat ${tone}"><div class="stat-value">${value}</div><div class="stat-label">${escape(label)}</div></div>`;
 }
 
 function stats(page: PlanPage, covered: Coverage | null): string {
@@ -86,18 +88,8 @@ function stats(page: PlanPage, covered: Coverage | null): string {
       stat("non-blocking remarks", String(verify.shouldConsider.length)),
     );
   }
-  out.push(
-    stat(
-      "published",
-      page.published === undefined
-        ? "no"
-        : /^https?:\/\//.test(page.published)
-          ? `<a href="${escape(page.published)}">yes</a>`
-          : "yes",
-      page.published === undefined ? "warn" : "good",
-    ),
-  );
-  return `<div class="stats">${out.join("")}</div>`;
+  out.push(publishedStat(page.published));
+  return tiles(out);
 }
 
 /** One line under the counts: whether the plan is ready to execute, and else what stops it. */
@@ -116,43 +108,47 @@ function next(page: PlanPage, covered: Coverage | null): string {
   else if (page.verify.verdict !== "pass")
     stops.push(`the last verification says ${escape(page.verify.verdict ?? "nothing")}`);
   if (stops.length > 0) {
-    return `<p class="next bad">Not ready: ${stops.join("; ")}. <code>/bdk:plan ${change}</code> continues the plan.</p>`;
+    return nextLine(
+      "bad",
+      `Not ready: ${stops.join("; ")}. <code>/bdk:plan ${change}</code> continues the plan.`,
+    );
   }
   if (page.published === undefined) {
-    return `<p class="next warn">Verified, not published: <code>/bdk:plan ${change}</code> publishes it.</p>`;
+    return nextLine(
+      "warn",
+      `Verified, not published: <code>/bdk:plan ${change}</code> publishes it.`,
+    );
   }
-  return `<p class="next good">Ready: <code>/bdk:execute ${change}</code> approves the plan and builds it.</p>`;
-}
-
-function itemsList(items: readonly string[]): string {
-  return items.length === 0
-    ? `<p class="none">None.</p>`
-    : `<ul>${items.map((item) => `<li>${inline(item)}</li>`).join("")}</ul>`;
+  return nextLine(
+    "good",
+    `Ready: <code>/bdk:execute ${change}</code> approves the plan and builds it.`,
+  );
 }
 
 function firstScreen(page: PlanPage): string {
   const overview = page.overview ?? "";
   const tldr = sectionItems(overview, "TL;DR");
   const others = sections(overview).filter((section) => section.title !== "TL;DR");
-  const cards = others.map(
-    (section) =>
-      `<div class="card"><h3>${inline(section.title)}</h3>${itemsList(sectionItems(overview, section.title))}</div>`,
+  const list = others.map((section) =>
+    card(inline(section.title), itemsList(sectionItems(overview, section.title), inline)),
   );
   if (page.verify !== undefined) {
-    cards.push(
-      `<div class="card${page.verify.mustAddress.length > 0 ? " card-bad" : ""}"><h3>Blocking remarks</h3>${itemsList(page.verify.mustAddress)}</div>`,
-      `<div class="card"><h3>Non-blocking remarks</h3>${itemsList(page.verify.shouldConsider)}</div>`,
+    list.push(
+      card(
+        "Blocking remarks",
+        itemsList(page.verify.mustAddress, inline),
+        page.verify.mustAddress.length > 0,
+      ),
+      card("Non-blocking remarks", itemsList(page.verify.shouldConsider, inline)),
     );
   }
   return [
     `<section id="tldr"><h2>TL;DR</h2>`,
     page.overview === undefined
       ? `<p class="none">No <code>plan/overview.md</code>: run <code>/bdk:plan ${escape(page.change)}</code> to write it.</p>`
-      : itemsList(tldr),
+      : itemsList(tldr, inline),
     `</section>`,
-    cards.length === 0
-      ? ""
-      : `<section id="risks"><h2>Risks and choices</h2><div class="cards">${cards.join("")}</div></section>`,
+    cards("risks", "Risks and choices", list),
   ].join("\n");
 }
 
@@ -250,139 +246,35 @@ function partCards(page: PlanPage, classes: ReadonlyMap<string, string>): string
   return `<section id="parts"><h2>Parts</h2>${cards.join("\n")}</section>`;
 }
 
-function checklistSection(page: PlanPage): string {
-  if (page.checklist === undefined) return "";
-  const statuses = [...page.checklist.matchAll(/\|\s*(open|ok|violation|n\/a)\s*\|/g)].map(
-    (match) => match[1] ?? "",
-  );
-  const count = (status: string): number => statuses.filter((each) => each === status).length;
-  const facts = `${plural(statuses.length, "item")}: ${String(count("open"))} open, ${String(count("ok"))} ok, ${String(count("violation"))} violation, ${String(count("n/a"))} n/a`;
-  return `<section id="checklist"><h2>Checklist</h2><details><summary><code>checklist.md</code> <span class="muted">${escape(facts)}</span></summary><div class="md">${markdown(page.checklist)}</div></details></section>`;
-}
-
-function style(): string {
-  const parts = HUES.map((hue, index) => `.${colour(index)}{--hue:${String(hue)}}`).join("");
-  return `
-:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#6b6b70;--line:#e3e3e0;--card:#fff;--good:#1a7f37;--bad:#c62828;--warn:#9a6700;--l:46%;--s:62%;--tint:93%;--on:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#141416;--fg:#ececef;--muted:#9a9aa2;--line:#2c2c31;--card:#1c1c20;--good:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--l:66%;--s:60%;--tint:24%;--on:#111}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1180px;margin:0 auto;padding:28px 24px 80px}
-header h1{font-size:26px;margin:0 0 4px}
-header p{margin:0;color:var(--muted)}
-nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0;font-size:13px}
-nav a{color:var(--muted)}
-h2{font-size:19px;margin:36px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-h3{font-size:15px;margin:0 0 6px}
-a{color:inherit}
-code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1px 5px;border-radius:4px}
-pre{overflow:auto;background:color-mix(in srgb,var(--fg) 6%,transparent);padding:10px 12px;border-radius:6px}
-pre code{background:none;padding:0}
-.muted,.legend{color:var(--muted)}
-.legend{font-size:13px;margin:0 0 12px}
-.none{color:var(--muted);font-style:italic}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:22px 0 0}
-.stat{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:10px 12px}
-.stat.good{border-left-color:var(--good)}.stat.bad{border-left-color:var(--bad)}.stat.warn{border-left-color:var(--warn)}
-.next{margin:14px 0 0;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:550}
-.next.good{border-color:var(--good)}.next.bad{border-color:var(--bad)}.next.warn{border-color:var(--warn)}
-.stat-value{font-size:20px;font-weight:650;line-height:1.2}
-.stat-label{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-#tldr ul{font-size:16px}
-.cards{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-.card ul{margin:0;padding-left:18px}.card p{margin:0}
-.card-bad{border-color:var(--bad)}
-.bad-text{color:var(--bad)}
-.chip{display:inline-block;min-width:26px;text-align:center;font:600 12px/18px ui-monospace,Menlo,monospace;padding:0 6px;margin:0 2px;border-radius:9px;text-decoration:none;color:var(--on);background:hsl(var(--hue) var(--s) var(--l))}
-.badge{display:inline-block;font:600 11px/16px ui-sans-serif,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.03em;padding:0 6px;border-radius:4px;border:1px solid currentColor}
-.st-new{color:var(--good)}.st-changed{color:var(--warn)}.st-deleted{color:var(--bad)}
-.tree{list-style:none;margin:0;padding-left:18px}
-#files>.tree{padding-left:0}
-.tree li{margin:2px 0}
-.file code{color:var(--fg)}
-.file.st-deleted code{text-decoration:line-through}
-.dir summary{cursor:pointer}
-.dir-name{font:600 13px ui-monospace,Menlo,monospace}
-table{border-collapse:collapse;font-size:14px}
-th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
-thead th{background:color-mix(in srgb,var(--fg) 4%,transparent)}
-.patterns{width:100%}
-.patterns td:first-child{white-space:nowrap}
-.scroll{overflow:auto}
-.heatmap td{width:40px;text-align:center;font:600 12px ui-monospace,Menlo,monospace}
-.heatmap th[scope=row]{font-weight:500;max-width:420px}
-.heatmap td.own{color:var(--on);background:hsl(var(--hue) var(--s) var(--l))}
-.heatmap td.mention{background:color-mix(in srgb,var(--fg) 12%,transparent)}
-.heatmap tr.uncovered th,.heatmap tr.twice th{color:var(--bad)}
-svg.waves{max-width:100%;height:auto}
-.wave-head{font:600 13px ui-sans-serif,system-ui,sans-serif;fill:var(--muted)}
-.node rect{fill:hsl(var(--hue) var(--s) var(--tint));stroke:hsl(var(--hue) var(--s) var(--l));stroke-width:1.5}
-.node-id{font:700 14px ui-monospace,Menlo,monospace;fill:hsl(var(--hue) var(--s) var(--l))}
-.node-title{font:12.5px ui-sans-serif,system-ui,sans-serif;fill:var(--fg)}
-.edge{fill:none;stroke:var(--muted);stroke-width:1.4}
-marker path{fill:var(--muted)}
-details.part{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px 12px}
-details.part>summary{cursor:pointer}
-details.part[open]>summary{margin-bottom:8px}
-.md h3{font-size:16px}.md h4{font-size:14px;margin:14px 0 4px}
-.md table{margin:6px 0}
-#checklist summary{cursor:pointer}
-${parts}`;
-}
-
 /** The summary page of a planned Change. */
 export function planPage(page: PlanPage): string {
   const classes = partClasses(page.shape);
   const covered = coverage(page.shape);
-  const title = page.issue.title ?? page.change;
-  const ref =
-    page.issue.ref === undefined
-      ? ""
-      : page.issue.url !== undefined && /^https?:\/\//.test(page.issue.url)
-        ? ` · <a href="${escape(page.issue.url)}">${escape(page.issue.ref)}</a>`
-        : ` · ${escape(page.issue.ref)}`;
-  const sectionsHtml = [
-    firstScreen(page),
-    fileSection(page, classes),
-    patternSection(page, classes),
-    waveSection(page, classes),
-    coverageSection(covered, page, classes),
-    partCards(page, classes),
-    checklistSection(page),
-  ];
-  const nav = [
-    ["tldr", "TL;DR"],
-    ...(page.overview === undefined && page.verify === undefined ? [] : [["risks", "Risks"]]),
-    ["files", "Files"],
-    ["patterns", "Patterns"],
-    ["waves", "Waves"],
-    ["coverage", "Coverage"],
-    ["parts", "Parts"],
-    ...(page.checklist === undefined ? [] : [["checklist", "Checklist"]]),
-  ]
-    .map(([id, label]) => `<a href="#${id ?? ""}">${label ?? ""}</a>`)
-    .join("");
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plan: ${escape(title)}</title>
-<style>${style()}</style>
-</head>
-<body>
-<main>
-<header>
-<h1>Plan: ${escape(title)}</h1>
-<p>Change <code>${escape(page.change)}</code>${ref}</p>
-<nav>${nav}</nav>
-</header>
-${stats(page, covered)}
-${next(page, covered)}
-${sectionsHtml.filter((html) => html !== "").join("\n")}
-</main>
-</body>
-</html>
-`;
+  return shell({
+    kind: "Plan",
+    change: page.change,
+    issue: page.issue,
+    nav: [
+      ["tldr", "TL;DR"],
+      ...(page.overview === undefined && page.verify === undefined
+        ? []
+        : [["risks", "Risks"] as const]),
+      ["files", "Files"],
+      ["patterns", "Patterns"],
+      ["waves", "Waves"],
+      ["coverage", "Coverage"],
+      ["parts", "Parts"],
+      ...(page.checklist === undefined ? [] : [["checklist", "Checklist"] as const]),
+    ],
+    top: `${stats(page, covered)}\n${next(page, covered)}`,
+    sections: [
+      firstScreen(page),
+      fileSection(page, classes),
+      patternSection(page, classes),
+      waveSection(page, classes),
+      coverageSection(covered, page, classes),
+      partCards(page, classes),
+      checklistSection(page.checklist, markdown),
+    ],
+  });
 }

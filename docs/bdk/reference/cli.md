@@ -867,7 +867,7 @@ Arguments:
   <change>  The Change, a directory of .bdk/runs/
 
 Flags:
-  --stage <value>  The stage to summarise: plan (the default) writes plan/summary.html from the parts, the overview, the checklist and the last plan report
+  --stage <value>  The stage to summarise: plan (the default) writes plan/summary.html from the parts, the overview, the checklist and the last plan report; design writes design/summary.html from issue.md, the scope log, the split and the last design report; review writes review/summary.html from the review rounds, review/result.md and the checklist
   --help, -h       Show help
   --version        Print the bdk version
   --json           Print the result as one JSON document

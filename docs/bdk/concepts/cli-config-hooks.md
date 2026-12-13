@@ -45,7 +45,7 @@ Which skill calls which command. Every skill that reads the configuration also r
 | `bdk adr for` | `/bdk:design-architecture`, `/bdk:verify-design`, `/bdk:plan-draft`, `/bdk:verify-plan`, `/bdk:implement-part`, `/bdk:conform-part`, `/bdk:review-group` |
 | `bdk arch check` | every check run: `bdk check prepare` adds it as the lint item `bdk-arch` when the architecture doc exists ([Architecture docs](./architecture-docs.md#the-check)); `/bdk:spec-conformance` at close |
 | `bdk arch render` | `/bdk:implement-part`, as the task `/bdk:plan-draft` gives the part that changes the module map; run it yourself after editing the map |
-| `bdk report html` | `/bdk:show-summary` (the plan's summary page) |
+| `bdk report html` | `/bdk:show-summary` (the summary page of a design, a plan or a review) |
 | `bdk tracker fetch` | `/bdk:intake` (the source issue, on the first fetch its word-for-word copy `source/issue.md`, and the run rebuilt from the `BDK design` and `BDK plan` comments), `/bdk:design`, `/bdk:plan` (after `env/comment-changed`), `/bdk:diagnose-bug` (the bug's issue), `/bdk:design` (each sub-issue after a split), `/bdk:pr-review-round` (the pull request's linked issue) |
 | `bdk tracker create` | `/bdk:design` (when it publishes a Change opened from an intent), `/bdk:diagnose-bug` (a bug reported without an issue) |
 | `bdk tracker sync` | `/bdk:design` (`--publish design`), `/bdk:plan` and `/bdk:debug` (`--publish plan`), `/bdk:close` (`--publish review`: the review, the summary, closing the issue) |

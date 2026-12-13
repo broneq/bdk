@@ -11,6 +11,8 @@ enforced-by:
   - plugins/bdk/src/tracker/tests/publication.test.ts
 measured-by:
   - plugins/bdk/evals/show-summary-plan
+  - plugins/bdk/evals/show-summary-design
+  - plugins/bdk/evals/show-summary-review
 ---
 
 # ADR-0044: The summary page is rendered by the CLI, without Mermaid
@@ -47,5 +49,5 @@ Option 1 spends a model run on what the files already say, and its page can diff
 - Good: the page is free to show again, the same for the same plan, and opens anywhere; tests check its bytes.
 - Good: the first screen states what the decision needs (counts, readiness, TL;DR, risks, open remarks) from the files, never from a model.
 - Bad: the SVG layout is ours to keep; a plan with many waves gets a wide picture that scrolls.
-- Bad: only the plan stage has a page; the sections of the design and review pages are open until the plan page has been used (#562).
+- The design and the review stage got their pages in #562, by the same rules: `bdk report html <change> --stage design|review` writes `design/summary.html` and `review/summary.html`, each first screen holding what the next command needs (`/bdk:plan`, `/bdk:close`), the rest below.
 - Annotation, when wanted, goes through Lavish on the written file; the page itself takes no input.

@@ -1,14 +1,11 @@
-// `bdk report html <change> [--stage plan]` (#551): writes the summary page of a stage of a
-// Change and prints its path.
+// `bdk report html <change> [--stage plan|design|review]` (#551, #562): writes the summary page
+// of a stage of a Change and prints its path.
 
 import type { Command } from "../../shared/cli/index.ts";
 import { CliError } from "../../shared/cli/index.ts";
 import { renderHtml } from "../render/html.ts";
-import { html } from "../use-cases/html.ts";
-import type { ReportDeps } from "../use-cases/html.ts";
-
-/** The stages with a summary page. */
-const STAGES = ["plan"] as const;
+import { html, STAGES } from "../use-cases/html.ts";
+import type { ReportDeps, Stage } from "../use-cases/html.ts";
 
 export function htmlCommand(deps: ReportDeps): Command {
   return {
@@ -22,19 +19,19 @@ export function htmlCommand(deps: ReportDeps): Command {
       stage: {
         type: "string",
         description:
-          "The stage to summarise: plan (the default) writes plan/summary.html from the parts, the overview, the checklist and the last plan report",
+          "The stage to summarise: plan (the default) writes plan/summary.html from the parts, the overview, the checklist and the last plan report; design writes design/summary.html from issue.md, the scope log, the split and the last design report; review writes review/summary.html from the review rounds, review/result.md and the checklist",
       },
     },
     run({ args, flags }) {
-      const stage = flags.stage ?? "plan";
+      const stage = String(flags.stage ?? "plan");
       if (!STAGES.some((each) => each === stage)) {
         throw new CliError(
           "usage/invalid-argument",
-          `--stage must be ${STAGES.join(" or ")}, not ${String(stage)}`,
-          "Only the plan stage has a summary page so far.",
+          `--stage must be ${STAGES.join(", ")}, not ${stage}`,
+          "Run bdk report html --help.",
         );
       }
-      const result = html(deps, String(args.change));
+      const result = html(deps, String(args.change), stage as Stage);
       return { data: result, text: renderHtml(result) };
     },
   };

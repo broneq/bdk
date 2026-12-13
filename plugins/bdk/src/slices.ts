@@ -43,8 +43,8 @@ export const SLICES: Readonly<
     why: "bdk rules for reads languages and the rules entries with their layers through loadConfig, a config use case",
   },
   report: {
-    imports: ["plan"],
-    why: "bdk report html reads the parts, their waves and the issue's scenarios through readPlan, a plan use case (#551)",
+    imports: ["findings", "plan"],
+    why: "bdk report html reads the parts, their waves and the issue's scenarios through readPlan, a plan use case (#551), and folds each review round through listFindings, a findings use case (#562)",
   },
   tracker: {
     imports: ["config", "plan", "run"],

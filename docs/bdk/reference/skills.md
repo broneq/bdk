@@ -328,11 +328,11 @@ Configures a project for BDK in one run - detects the stack, how to start the pr
 
 ## `/bdk:show-summary` {#show-summary}
 
-`/bdk:show-summary [change-name] [plan]`
+`/bdk:show-summary [change-name] [design|plan|review]`
 
 Started by: you, or Claude when your request matches the description below.
 
-Opens the summary page of a stage of a BDK Change - one offline HTML file the bdk CLI renders from the run files: for a plan, the TL;DR, risks and choices, file tree, patterns, waves and the coverage heatmap, then the parts. Use when asked to show, open or see the summary, overview or diagram of a planned Change, before deciding whether to run /bdk:execute.
+Opens the summary page of a stage of a BDK Change - one offline HTML file the bdk CLI renders from the run files: for a design, the intent, the decisions taken without the user, the risks, the criteria, decisions, living documentation, split and scenarios; for a plan, the TL;DR, risks and choices, file tree, patterns, waves and the coverage heatmap, then the parts; for a review, what is still open, the rounds and every finding by level and decision. Use when asked to show, open or see the summary, overview or diagram of a designed, planned or reviewed Change, before deciding whether to run /bdk:plan, /bdk:execute or /bdk:close.
 
 ## `/bdk:spec-conformance` {#spec-conformance}
 

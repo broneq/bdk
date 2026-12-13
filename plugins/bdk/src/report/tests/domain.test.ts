@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { designPage, designShape, openScopeEntries } from "../domain/design.ts";
+import type { DesignPage } from "../domain/design.ts";
 import { escape, inline, markdown } from "../domain/markdown.ts";
 import { planPage } from "../domain/page.ts";
 import type { PlanPage } from "../domain/page.ts";
 import { coverage, fileTree, patternRows, plannedFiles, sectionItems } from "../domain/summary.ts";
 import type { PlanShape, ShapePart } from "../domain/summary.ts";
+import { closeStops, reviewPage } from "../domain/review.ts";
+import type { ReviewPage, Round } from "../domain/review.ts";
 import { wavesSvg } from "../domain/waves.ts";
 
 // The plan summary page of `bdk report html` (#551, ADR-0044): its Markdown, its model and its
@@ -348,5 +352,224 @@ describe("edge cases of the page", () => {
     expect(html).toContain("The issue names no scenarios.");
     expect(html).not.toContain('href="#risks"');
     expect(coverage(shape)).toBeNull();
+  });
+});
+
+describe("design page", () => {
+  const ISSUE = [
+    "## Proposal",
+    "### Intent",
+    "> Export <the> book",
+    "### Acceptance",
+    "- AC-1: Export a month.",
+    "- ~~AC-2: Export fast.~~",
+    "## Acceptance scenarios",
+    "### Export a month",
+    "- WHEN it runs",
+    "- THEN it prints",
+    "Scope changed by the user: SL-2 dropped AC-2.",
+    "## Key decisions",
+    "### D1: One module",
+    "```",
+    "### not a heading",
+    "```",
+    "Decided without the user: one place.",
+    "### Risks",
+    "- [big] -> stream",
+    "### Living documentation",
+    "- None.",
+    "## User experience",
+    "### Export screen",
+    "A button.",
+  ].join("\n");
+
+  it("reads the criteria, scenarios, decisions, risks and the lines a reader must see", () => {
+    const shape = designShape(ISSUE);
+    expect(shape.intent).toBe("> Export <the> book");
+    expect(shape.criteria).toEqual([
+      { id: "AC-1", text: "Export a month.", struck: false },
+      { id: "AC-2", text: "Export fast.", struck: true },
+    ]);
+    expect(shape.scenarios.map((each) => each.title)).toEqual(["Export a month"]);
+    expect(shape.decisions.map((each) => each.title)).toEqual(["D1: One module"]);
+    expect(shape.decisions[0]?.body).toContain("### not a heading");
+    expect(shape.risks).toEqual(["[big] -> stream"]);
+    expect(shape.living).toEqual([]);
+    expect(shape.userExperience).toContain("### Export screen");
+    expect(shape.flags).toEqual([
+      { kind: "Scope changed by the user", text: "SL-2 dropped AC-2.", under: "Export a month" },
+      { kind: "Decided without the user", text: "one place.", under: "D1: One module" },
+    ]);
+    expect(designShape("## Acceptance scenarios\nSplit into sub-issues.\n").splitScenarios).toBe(
+      true,
+    );
+  });
+
+  it("finds the scope-log entries that wait for the user", () => {
+    expect(
+      openScopeEntries(
+        "## SL-1\n- By: needs-user\n## SL-2\n- By: needs-user\n## SL-3\n- Answers: SL-2\n- By: user\n",
+      ),
+    ).toEqual(["SL-1"]);
+  });
+
+  const PAGE: DesignPage = {
+    change: "add-export",
+    issue: { title: "Export <CSV>" },
+    shape: designShape(ISSUE),
+    split: undefined,
+    verify: {
+      path: "design/verify-2.md",
+      verdict: "pass",
+      mustAddress: [],
+      shouldConsider: ["S1 one"],
+    },
+    published: "https://github.com/acme/app/issues/7#issuecomment-1",
+    needsUser: [],
+  };
+
+  it("is self-contained, escaped and the same for the same files", () => {
+    const html = designPage(PAGE);
+    expect(html).not.toMatch(/<script|<link|<img|@import|src=/i);
+    expect(html).toContain("<title>Design: Export &lt;CSV&gt;</title>");
+    expect(html).toContain("Export &lt;the&gt; book");
+    expect(designPage(PAGE)).toBe(html);
+  });
+
+  it("puts the decision first: counts, ready to plan, intent, then what was decided without the user", () => {
+    const html = designPage(PAGE);
+    const at = (text: string): number => html.indexOf(text);
+    expect(at("Ready: <code>/bdk:plan add-export</code>")).toBeGreaterThan(at('class="stats"'));
+    expect(at('id="intent"')).toBeGreaterThan(at("Ready:"));
+    expect(at("Decided without the user</h3>")).toBeGreaterThan(at('id="intent"'));
+    expect(at('id="criteria"')).toBeGreaterThan(at("Decided without the user</h3>"));
+    expect(html).toContain("<del><b>AC-2</b> Export fast.</del>");
+  });
+
+  it("says what stops the design and that /bdk:design publishes a verified one", () => {
+    expect(designPage({ ...PAGE, verify: undefined })).toContain("Not ready: not verified yet.");
+    expect(designPage({ ...PAGE, published: undefined })).toContain(
+      "Verified, not published: <code>/bdk:design add-export</code> publishes it.",
+    );
+    expect(
+      designPage({
+        ...PAGE,
+        shape: designShape("## Proposal\n"),
+        verify: {
+          path: "design/verify-3.md",
+          verdict: "fail",
+          mustAddress: ["M1 x"],
+          shouldConsider: [],
+        },
+      }),
+    ).toContain(
+      "Not ready: no acceptance scenarios; no key decisions; the last verification says fail.",
+    );
+    expect(
+      designPage({
+        ...PAGE,
+        split: [{ key: "core", title: "Core", design: "none", blockedBy: [] }],
+      }),
+    ).toContain("Ready: split into 1 sub-issue");
+  });
+});
+
+describe("review page", () => {
+  const round = (n: number, fields: Partial<Round> = {}): Round => ({
+    n,
+    report: true,
+    findings: [],
+    roundFile: undefined,
+    e2e: undefined,
+    spec: undefined,
+    fixes: undefined,
+    ...fields,
+  });
+  const PAGE: ReviewPage = {
+    change: "add-export",
+    issue: { title: "Export <CSV>" },
+    rounds: [
+      round(1, {
+        findings: [
+          {
+            id: "f-1",
+            summary: "Breaks <b>",
+            sources: ["review-group"],
+            file: "src/a.js",
+            line: 2,
+            level: "blocker",
+            decision: "fix",
+          },
+          {
+            id: "f-2",
+            summary: "Could sort",
+            sources: ["e2e"],
+            level: "nice-to-have",
+            decision: "defer",
+            issue: "#9",
+          },
+        ],
+        e2e: "Verdict: PASS",
+        fixes: "done",
+      }),
+      round(2, {
+        roundFile:
+          "## Checks\n- checks/round-2.json: pass\n\n## Spec conformance\n- round-2/spec-conformance.md: verdict: pass\n\n## Gaps\n- worker p01 failed twice\n",
+      }),
+    ],
+    result:
+      "Status: done\n\n## Decisions taken without the user\n- Round 1: triage by policy.gates.review auto.\n",
+    checklist: undefined,
+  };
+
+  it("is self-contained, escaped and the same for the same files", () => {
+    const html = reviewPage(PAGE);
+    expect(html).not.toMatch(/<script|<link|<img|@import|src=/i);
+    expect(html).toContain("<title>Review: Export &lt;CSV&gt;</title>");
+    expect(html).toContain("Breaks &lt;b&gt;");
+    expect(reviewPage(PAGE)).toBe(html);
+  });
+
+  it("puts the decision first: counts, ready to close, then what is open, then the rounds", () => {
+    const html = reviewPage(PAGE);
+    const at = (text: string): number => html.indexOf(text);
+    expect(at("Ready: <code>/bdk:close add-export</code>")).toBeGreaterThan(at('class="stats"'));
+    expect(at('id="open"')).toBeGreaterThan(at("Ready:"));
+    expect(at('id="rounds"')).toBeGreaterThan(at('id="open"'));
+    expect(html).toContain('<td class="dc-defer">defer #9</td><td><code>f-2</code></td>');
+    expect(html).toContain("Could sort - nice-to-have, round 1 (#9)");
+    expect(html).toContain("Gaps of round 2");
+    expect(html).toContain("triage by policy.gates.review auto.");
+    expect(html).toContain('<details class="item" id="round-2" open>');
+    expect(html).toContain('<details class="item" id="round-1">');
+  });
+
+  it("names what stops the close", () => {
+    expect(closeStops({ ...PAGE, rounds: [] })).toEqual(["no review round yet"]);
+    expect(
+      closeStops({
+        ...PAGE,
+        rounds: [
+          round(1, {
+            report: false,
+            e2e: "Verdict: BLOCKED (no product)",
+            findings: [{ id: "f", summary: "s", sources: [], level: null, decision: null }],
+          }),
+        ],
+        result: "Status: blocked\n",
+      }),
+    ).toEqual([
+      "round 1 without a report",
+      "1 finding of round 1 without a decision",
+      "E2E says BLOCKED",
+      "review/result.md says blocked",
+    ]);
+    expect(closeStops({ ...PAGE, result: undefined })).toEqual([]);
+    expect(closeStops({ ...PAGE, rounds: [round(1, { spec: "fail" })] })).toEqual([
+      "spec conformance says fail",
+    ]);
+    expect(reviewPage({ ...PAGE, result: "Status: blocked\n" })).toContain(
+      "Not ready: review/result.md says blocked. <code>/bdk:auto-review add-export</code> continues the review.",
+    );
   });
 });

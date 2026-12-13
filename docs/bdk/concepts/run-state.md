@@ -48,6 +48,7 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
     design/verify-N.md                /bdk:verify-design
     design/split.json, sub-<key>.md   /bdk:design-architecture (a proposed split)
     design/issue-body.md              /bdk:design (the body of the issue of an intent)
+    design/summary.html               bdk report html --stage design (/bdk:show-summary)
     design/published.md               bdk tracker sync, bdk tracker fetch; /bdk:design for a
                                       sub-issue with design: none
     plan/parts/NN.md                  /bdk:plan-draft / /bdk:diagnose-bug (01 only)
@@ -77,6 +78,7 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
     review/round-N/fixes/state.json   execute lead (fix pass)
     review/round-N/fixes/result.md    execute lead (fix pass)
     review/result.md                  /bdk:auto-review
+    review/summary.html               bdk report html --stage review (/bdk:show-summary)
     close/spec-conformance.md         /bdk:spec-conformance
     close/pr-body.md, comment.md, pr.md   /bdk:close
     debug/reproduction.md, diagnosis.md, scratch/   /bdk:diagnose-bug
@@ -116,6 +118,7 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
 | `design/issue-body.md` | `/bdk:design`, for a Change opened from an intent | `bdk tracker create` | the body of the new issue: the intent and the acceptance criteria | written again if the issue is not created yet |
 | `design/published.md`, `plan/published.md` | `bdk tracker sync --publish` and `bdk tracker fetch` (a rebuild); by hand for a tracker other than GitHub; `/bdk:design` for a sub-issue with `design: none`, at the parent's split, naming `parent: <change>` | `/bdk:design` and `/bdk:plan` (nothing left to run), `bdk run status` (a designed Change passes the design only with a current `design/published.md`, and the plan stage needs a current `plan/published.md`), `/bdk:plan` and the plan blocks (`parent` names the issue whose key decisions bind a sub-issue) | the [publication record](#publication-records): which comment holds the stage's result, the last scope-log entry published, and the input published | the stage publishes again; a current comment is not posted twice |
 | `design/split.json` and `design/sub-<key>.md` per sub-issue | `bdk:designer` (`/bdk:design-architecture`), when it proposes a split | `/bdk:verify-design`, `bdk tracker split` when the design is published, `bdk run status` (once the design is published: done, split into sub-issues), `/bdk:plan` (names the sub-issues instead) | the sub-issues of a change too large for one pull request, with their blockers ([sub-issues](./tracker-specs.md#sub-issues)) | `bdk run status` puts the Change back to plan |
+| `design/summary.html` | `bdk report html --stage design` (`/bdk:show-summary`) | you, in a browser | the design as one page: the counts and readiness to plan, the intent, the decisions taken without the user, scope changes, risks and the verifier's remarks, then the acceptance criteria, key decisions, living documentation, split and scenarios ([ADR-0044](../../adr/0044-summary-page-rendered-by-the-cli.md)) | rendered again from the run files each time it is shown |
 | `plan/parts/NN.md` | `/bdk:plan-draft` (`/bdk:diagnose-bug` writes `01`) | `bdk plan check`, `/bdk:verify-plan`, the execute lead, `bdk run status` | the work in parts, one agent each ([how a plan is cut](./stages.md#how-a-plan-is-cut)) | `bdk run status` puts the Change back to plan |
 | `plan/explore-check.md` | `bdk:explorer` (`/bdk:plan-explore-check`), once per Change | `/bdk:plan` (the follow-ups to order), `/bdk:plan-draft` | per dimension whether the explore index is enough to plan, and the follow-up questions; frontmatter `enough: yes` or `no` | `/bdk:plan` checks the exploration again |
 | `plan/overview.md` | `/bdk:plan-draft` | you, `/bdk:verify-plan` (cross share), the published plan | the TL;DR of the plan in at most five lines, its risks, the choices the planner made and what it left outside the acceptance criteria | written again with the parts |
@@ -135,6 +138,7 @@ A stage called without a Change name takes the only directory under `.bdk/runs/`
 | `review/round-N/review.md` | `bdk findings report` | `bdk run status`, `/bdk:auto-review` | marks the round finished | the round counts as unfinished and runs again |
 | `review/round-N/fixes/` | `/bdk:plan-fixes`, then the execute lead | `/bdk:auto-review`, the next round's grouping | the fix parts and their build | the fixes are planned again |
 | `review/result.md` | `/bdk:auto-review` only | `/bdk:close` (the review's decisions taken without the user, and deferred findings, in the PR), `/bdk:debug` | the review's outcome | the pull request body and the final report lose the review's decisions, and the body its deferred findings |
+| `review/summary.html` | `bdk report html --stage review` (`/bdk:show-summary`) | you, in a browser | the review as one page: the counts of the last round, the checks, spec conformance and E2E verdicts, whether the Change is ready to close and what stops it, the findings still open, deferred or accepted, one row per round and every finding by level and decision ([ADR-0044](../../adr/0044-summary-page-rendered-by-the-cli.md)) | rendered again from the run files each time it is shown |
 | `close/spec-conformance.md` | `bdk:verifier` (replaced per pass) | `bdk run status`, `/bdk:close` | the check that the issue's spec matches the product before the pull request | the check runs again |
 | `close/pr-body.md`, `close/comment.md` | `/bdk:close` | `gh pr create`, `bdk tracker sync` (the closing comment on the issue) | the pull request body and the issue's closing summary | written again by the next `/bdk:close` |
 | `close/pr.md` | `/bdk:close`, last | `bdk run status` (the Change is done) | the pull request's URL, base and branch | the Change is not done; `/bdk:close` finds the open PR again |
