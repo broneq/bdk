@@ -1,5 +1,5 @@
 // `bdk check run <run-dir> <id> [--at <point>] [--changed <ref>] [--scope <path>]... [--tests <path>]... [--kind <kind>]... [--round <n>]`
-// (ADR-0045): only when `execution.checks` is `cli`.
+// (ADR-0046): only when `execution.checks` is `cli`.
 
 import type { Command, Input } from "../../shared/cli/index.ts";
 import { renderRun } from "../render/run.ts";

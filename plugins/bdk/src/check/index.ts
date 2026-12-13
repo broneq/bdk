@@ -1,6 +1,6 @@
 // The `check` command group (ADR-0011): resolves the project's configured checks into
 // lines the agent runs itself, and records their result in the Change's run directory; on a
-// user's opt-in, runs and records them in one call (ADR-0045).
+// user's opt-in, runs and records them in one call (ADR-0046).
 
 import type { Group } from "../shared/cli/index.ts";
 import { prepareCommand } from "./commands/prepare.ts";

@@ -1,5 +1,5 @@
 // What the check slice needs from the OS, injected by `src/main.ts`, and the argument checks
-// `bdk check prepare`, `bdk check record` and `bdk check run` share (ADR-0011, ADR-0045).
+// `bdk check prepare`, `bdk check record` and `bdk check run` share (ADR-0011, ADR-0046).
 
 import { resolve } from "node:path";
 

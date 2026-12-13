@@ -1,4 +1,4 @@
-// `bdk check run` (ADR-0045): the opt-in path of a check point in one call. Plans the check as
+// `bdk check run` (ADR-0046): the opt-in path of a check point in one call. Plans the check as
 // `bdk check prepare` does, runs each planned line itself from the project root, one after
 // another, and records the outcomes as `bdk check record` does, so `checks/<id>.json` is the same
 // as on the agent path (ADR-0011).

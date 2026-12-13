@@ -1,4 +1,4 @@
-// The shell boundary (ADR-0045): runs one line of a check plan through `/bin/sh -c` from the
+// The shell boundary (ADR-0046): runs one line of a check plan through `/bin/sh -c` from the
 // project root, stdin and both output streams of the shell itself closed (the line redirects its
 // own), and kills the line's whole process group at its timeout and when it exits, so test runner
 // workers and a server a suite started do not outlive it.

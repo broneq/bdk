@@ -14,10 +14,10 @@ const count = (fallback: number, description: string) =>
 /** The user-facing text of a key; the settings Reference is generated from it. */
 const about = (description: string) => ({ description });
 
-/** Who runs the lines of a check point (ADR-0045): the agent, or `bdk check run`. */
+/** Who runs the lines of a check point (ADR-0046): the agent, or `bdk check run`. */
 export const CHECK_RUNNERS = ["agent", "cli"] as const;
 
-/** Keys only the user's own layers (global, local) may set (ADR-0045). */
+/** Keys only the user's own layers (global, local) may set (ADR-0046). */
 export const PERSONAL_KEYS = ["execution.checks"] as const;
 
 /** The check points of `bdk check prepare --at` (ADR-0011). */

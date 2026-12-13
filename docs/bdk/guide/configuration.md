@@ -328,7 +328,7 @@ By default the agents run each check command as its own Bash call, so your permi
 bdk config set execution.checks cli --layer local
 ```
 
-What you give up: the `Bash(bdk *)` rule then runs your configured commands, so your per-command permission rules and a hook that allows only a wrapper no longer see them, and the transcript shows `bdk check run` instead of each command. That is why only `.bdk/settings.local.yaml` and the global file may hold the key; `bdk config check` reports it in the committed `.bdk/settings.yaml`. The lines of one call share the Bash cap (600 seconds unless `env.BASH_MAX_TIMEOUT_MS` raises it); a check point whose lines take longer falls back to one call per line ([ADR-0045](../../adr/0045-opt-in-check-run-in-one-call.md)).
+What you give up: the `Bash(bdk *)` rule then runs your configured commands, so your per-command permission rules and a hook that allows only a wrapper no longer see them, and the transcript shows `bdk check run` instead of each command. That is why only `.bdk/settings.local.yaml` and the global file may hold the key; `bdk config check` reports it in the committed `.bdk/settings.yaml`. The lines of one call share the Bash cap (600 seconds unless `env.BASH_MAX_TIMEOUT_MS` raises it); a check point whose lines take longer falls back to one call per line ([ADR-0046](../../adr/0046-opt-in-check-run-in-one-call.md)).
 
 ### Parallel work
 

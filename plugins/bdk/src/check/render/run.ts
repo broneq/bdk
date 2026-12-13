@@ -1,4 +1,4 @@
-// The text of `bdk check run` (ADR-0045): one line on what the call ran and how long it took, a
+// The text of `bdk check run` (ADR-0046): one line on what the call ran and how long it took, a
 // note per line the call's budget ended, then the result in the words of `bdk check record`.
 
 import type { Ran } from "../domain/run.ts";
