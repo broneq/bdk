@@ -15,7 +15,7 @@ measured-by:
   - plugins/bdk/evals/execute-wave-check-cli
 ---
 
-# ADR-0045: A user may opt in to `bdk check run`, which runs a check point's lines in one call
+# ADR-0046: A user may opt in to `bdk check run`, which runs a check point's lines in one call
 
 ## Context and Problem Statement
 

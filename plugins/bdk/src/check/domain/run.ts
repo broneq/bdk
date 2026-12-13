@@ -1,4 +1,4 @@
-// How one call of `bdk check run` spends its time (ADR-0045): the budget of the call below the
+// How one call of `bdk check run` spends its time (ADR-0046): the budget of the call below the
 // Bash cap, and how each planned line ended on it.
 
 import type { Outcome } from "./verdict.ts";

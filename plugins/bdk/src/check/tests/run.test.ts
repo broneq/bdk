@@ -11,7 +11,7 @@ import type { RunInput } from "../use-cases/run.ts";
 import { fakeClock, fakeGit, fakeShell, memory, ROOT, RUN } from "./memory.ts";
 import type { Scripted } from "./memory.ts";
 
-// `bdk check run` against an in-memory file system, a fake shell and a fake clock (ADR-0045).
+// `bdk check run` against an in-memory file system, a fake shell and a fake clock (ADR-0046).
 
 const SETTINGS = `tools:
   test:

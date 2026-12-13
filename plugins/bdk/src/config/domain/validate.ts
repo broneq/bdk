@@ -126,7 +126,7 @@ export interface Validation {
 
 /**
  * A personal key set in the committed project layer: it changes what runs outside each user's
- * own permission rules, so only a user's own layer may set it (ADR-0045).
+ * own permission rules, so only a user's own layer may set it (ADR-0046).
  */
 function personalKeys(layers: readonly Layer[]): Problem[] {
   return layers
