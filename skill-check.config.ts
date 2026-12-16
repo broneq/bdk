@@ -36,4 +36,17 @@ const targets: Config["targets"] = plugins.flatMap((plugin) =>
     })),
 );
 
-export default defineConfig({ targets });
+// Skills of `bdk` whose SKILL.md was above the default `word-limit` of 3000 words when the
+// rule arrived (#573). Each keeps a limit just above its size then, so it cannot grow;
+// lower or drop an entry when the skill shrinks.
+const WORD_LIMIT_OVERRIDES = {
+  "design-architecture": 4700,
+  design: 4600,
+  "plan-draft": 3900,
+  "spec-conformance": 3400,
+};
+
+export default defineConfig({
+  targets,
+  rules: { "word-limit": ["error", { overrides: WORD_LIMIT_OVERRIDES }] },
+});

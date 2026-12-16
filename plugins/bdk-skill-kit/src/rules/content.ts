@@ -1,5 +1,5 @@
 import { defineRule } from "../index.ts";
-import { escapeRegex, isBlockLine } from "./shared.ts";
+import { escapeRegex, isBlockLine, isPositiveInteger, nameOf } from "./shared.ts";
 
 export const body = defineRule({
   id: "body",
@@ -38,6 +38,50 @@ export const lineLimit = defineRule<{ max: number }>({
         line: max + 1,
         message: `the skill file has ${doc.lines.length} lines; the limit is ${max}`,
         match: "line-limit",
+      });
+    }
+  },
+});
+
+/** A word as `wc -w` counts it in the C locale: a run of characters between ASCII whitespace. */
+const WORD = /[^ \t\n\v\f\r]+/g;
+
+export const wordLimit = defineRule<{ max: number; overrides: Record<string, number> }>({
+  id: "word-limit",
+  kinds: ["skills"],
+  defaultSeverity: "error",
+  explain: [
+    "Checks that `SKILL.md` has at most the maximum number of words, counted as `wc -w` counts them: runs of characters separated by whitespace, over the whole file, frontmatter included. Files under `references/` do not count.",
+    "Why: the whole file lands in context every time the skill runs, and a skill of long paragraphs stays under `line-limit` while it grows; the more a skill says, the less of it the model follows.",
+    "Fix: cut what the model does without being told, and move detail that only some runs need into files under `references/` and link them from `SKILL.md`.",
+    "Options: `max` is the limit, default 3000. `overrides` maps a skill name to its own limit, for the few skills that are allowed more than `max`: `{ max: 1000, overrides: { design: 1500 } }`.",
+  ].join("\n\n"),
+  defaultOptions: { max: 3000, overrides: {} },
+  validateOptions({ max, overrides }) {
+    if (!isPositiveInteger(max)) return "option `max` must be a positive integer";
+    if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides))
+      return "option `overrides` must map skill names to limits";
+    for (const [name, limit] of Object.entries(overrides)) {
+      if (!isPositiveInteger(limit))
+        return `option \`overrides\`: the limit of \`${name}\` must be a positive integer`;
+    }
+    return undefined;
+  },
+  check(doc, ctx) {
+    const max = ctx.options.overrides[nameOf(doc)] ?? ctx.options.max;
+    let count = 0;
+    let line = 1;
+    doc.lines.forEach((text, i) => {
+      const words = text.match(WORD)?.length ?? 0;
+      // The line that holds the first word over the limit.
+      if (count <= max && count + words > max) line = i + 1;
+      count += words;
+    });
+    if (count > max) {
+      ctx.report({
+        line,
+        message: `the skill file has ${count} words; the limit is ${max}`,
+        match: "word-limit",
       });
     }
   },

@@ -10,6 +10,7 @@ import {
   modelNames,
   portableSyntax,
   reasoningPrompts,
+  wordLimit,
 } from "./content.ts";
 
 function run<O>(rule: Rule<O>, d: Document, options: Partial<O> = {}): Report[] {
@@ -53,6 +54,86 @@ describe("line-limit", () => {
 
   it("uses the max option", () => {
     expect(run(lineLimit, doc(lines(201)), { max: 200 })).toHaveLength(1);
+  });
+});
+
+describe("word-limit", () => {
+  // `skill("demo", "", body)` has 8 words before the body.
+  const base = skill("demo", "", "").split(/\s+/).filter(Boolean).length;
+  const words = (n: number, name = "demo") => skill(name, "", "word ".repeat(n - base).trimEnd());
+  const validate = (options: object) =>
+    wordLimit.validateOptions?.({ ...wordLimit.defaultOptions, ...options });
+
+  it("passes a file below the limit", () => {
+    expect(run(wordLimit, doc(words(2999)))).toEqual([]);
+  });
+
+  it("passes a file at the limit", () => {
+    expect(run(wordLimit, doc(words(3000)))).toEqual([]);
+  });
+
+  it("reports a file over the default of 3000", () => {
+    expect(run(wordLimit, doc(words(3001)))).toMatchObject([
+      { message: "the skill file has 3001 words; the limit is 3000", match: "word-limit" },
+    ]);
+  });
+
+  it("uses the max option", () => {
+    expect(run(wordLimit, doc(words(1000)), { max: 1000 })).toEqual([]);
+    expect(run(wordLimit, doc(words(1001)), { max: 1000 })).toMatchObject([
+      { message: "the skill file has 1001 words; the limit is 1000" },
+    ]);
+  });
+
+  it("raises the limit for one skill with overrides", () => {
+    const options = { max: 1000, overrides: { big: 1500 } };
+    expect(run(wordLimit, doc(words(1500, "big")), options)).toEqual([]);
+    expect(run(wordLimit, doc(words(1501, "big")), options)).toMatchObject([
+      { message: "the skill file has 1501 words; the limit is 1500" },
+    ]);
+    expect(run(wordLimit, doc(words(1001)), options)).toHaveLength(1);
+  });
+
+  it("counts words as wc -w does: the frontmatter, and runs between any whitespace", () => {
+    const text = "---\nname: demo\ndescription: One two.\n---\n\na  b\tc\r\n- d `e f`\n\n";
+    expect(run(wordLimit, doc(text), { max: 14 })).toEqual([]);
+    expect(run(wordLimit, doc(text), { max: 13 })).toMatchObject([
+      { line: 7, message: "the skill file has 14 words; the limit is 13" },
+    ]);
+  });
+
+  it("reports on the line of the first word over the limit", () => {
+    const text = skill("demo", "", "one two\nthree four\nfive\n");
+    expect(run(wordLimit, doc(text), { max: base + 3 })).toMatchObject([
+      { line: text.split("\n").indexOf("three four") + 1 },
+    ]);
+  });
+
+  it("does not count the files under references/", async () => {
+    const findings = await checkRule(wordLimit, {
+      files: {
+        "demo/SKILL.md": skill("demo", "", "Read references/guide.md.\n"),
+        "demo/references/guide.md": "word ".repeat(50),
+      },
+      options: { max: 20 },
+    });
+    expect(findings).toEqual([]);
+  });
+
+  it.each([
+    [{ max: 0 }, "option `max` must be a positive integer"],
+    [{ max: "1000" }, "option `max` must be a positive integer"],
+    [{ overrides: ["design"] }, "option `overrides` must map skill names to limits"],
+    [
+      { overrides: { design: "1500" } },
+      "option `overrides`: the limit of `design` must be a positive integer",
+    ],
+  ])("rejects the options %j", (options, problem) => {
+    expect(validate(options)).toBe(problem);
+  });
+
+  it("accepts the default options", () => {
+    expect(validate({})).toBeUndefined();
   });
 });
 
