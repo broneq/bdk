@@ -32,4 +32,4 @@ claude plugin eval plugins/bdk-craft --scaffold --allow-tools Write Edit Bash \
   --model claude-opus-5-5 --judge-model claude-sonnet-5-5 --no-publish
 ```
 
-`evals/RESULTS.md` holds the measured numbers and the admission rule.
+`evals/RESULTS.md` holds the measured numbers and the admission rule. `evals/COMPARISON.md` compares `tdd`, `debugging` and `refactoring` with the matching skills of three public skill sets.
