@@ -8,6 +8,7 @@ import {
   modelNames,
   portableSyntax,
   reasoningPrompts,
+  wordLimit,
 } from "./content.ts";
 import {
   description,
@@ -45,6 +46,7 @@ export const genericRules: Rule<object>[] = [
   requireModel,
   body,
   lineLimit,
+  wordLimit,
   absolutePaths,
   modelNames,
   reasoningPrompts,

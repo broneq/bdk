@@ -8,6 +8,7 @@ import {
   blockLines,
   escapeRegex,
   isNonEmptyString,
+  isPositiveInteger,
   isStringList,
   listOf,
   NAME,
@@ -229,8 +230,6 @@ export const requiredFields = defineRule<{ entries: FieldRequirement[] }>({
     }
   },
 });
-
-const isPositiveInteger = (v: unknown) => Number.isInteger(v) && (v as number) > 0;
 
 export const bodyShape = defineRule<{
   maxLines?: number;

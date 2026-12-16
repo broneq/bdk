@@ -13,7 +13,7 @@ async function findings(
   const only = `{ ${["references", "unused-files", "layout", "unique-names"].map((id) => `"${id}": ${id === rule ? setting : `"off"`}`).join(", ")} }`;
   const root = tree({
     "skill-check.config.mjs": `
-      const off = ["frontmatter","name-format","name-matches-dir","skill-file-name","description","description-front-loaded","fields","field-values","invocation","require-model","body","line-limit","absolute-paths","model-names","arguments-typo","cli-front"];
+      const off = ["frontmatter","name-format","name-matches-dir","skill-file-name","description","description-front-loaded","fields","field-values","invocation","require-model","body","line-limit","word-limit","absolute-paths","model-names","arguments-typo","cli-front"];
       export default {
         targets: [{ kind: "skills", dirs: ["skills"] }, { kind: "skills", dirs: ["more"], name: "more" }],
         rules: { ...Object.fromEntries(off.map((id) => [id, "off"])), ...${only} },
