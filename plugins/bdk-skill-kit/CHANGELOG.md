@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/broneq/bdk/compare/bdk-skill-kit--v0.4.0...bdk-skill-kit--v0.5.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **skill-kit:** `word-limit` is an error by default, so a skill whose `SKILL.md` holds more than 3000 words now fails `skill-check`. Raise `max`, add the skill to `overrides`, or set the rule to `off`.
+
+### Features
+
+* **skill-kit:** add the word-limit rule for the word count of SKILL.md ([1bdecb0](https://github.com/broneq/bdk/commit/1bdecb088e02b9493256023e8175b634f6c1a855)), refs [#573](https://github.com/broneq/bdk/issues/573)
+
 ## [0.4.0](https://github.com/broneq/bdk/compare/bdk-skill-kit--v0.3.0...bdk-skill-kit--v0.4.0) (2026-12-04)
 
 
