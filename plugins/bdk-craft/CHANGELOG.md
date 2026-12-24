@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/broneq/bdk/compare/bdk-craft--v0.2.0...bdk-craft--v0.3.0) (2026-12-24)
+
+
+### Features
+
+* **skill-kit:** add the description-shape rule and hold every plugin but bdk to it ([bff7c4f](https://github.com/broneq/bdk/commit/bff7c4f1c89e3153cc579322455c0217e8858274))
+
 ## [0.2.0](https://github.com/broneq/bdk/compare/bdk-craft--v0.1.0...bdk-craft--v0.2.0) (2026-12-04)
 
 
