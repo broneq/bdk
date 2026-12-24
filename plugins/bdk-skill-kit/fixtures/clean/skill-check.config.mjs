@@ -12,6 +12,7 @@ export default {
   ],
   rules: {
     "description-front-loaded": "error",
+    "description-shape": "error",
     "require-model": "error",
     "reasoning-prompts": "error",
     layout: ["error", { allowed: ["references", "scripts", "assets", "examples"] }],

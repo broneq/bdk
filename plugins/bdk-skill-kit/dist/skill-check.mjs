@@ -7478,6 +7478,7 @@ function listOf(items) {
   return ticked.length === 0 ? last : `${ticked.join(", ")} and ${last}`;
 }
 var isStringList = (value) => Array.isArray(value) && value.every((v) => typeof v === "string");
+var isPositiveInteger = (value) => Number.isInteger(value) && value > 0;
 var isNonEmptyString = (value) => typeof value === "string" && value.trim() !== "";
 function regexProblem(source) {
   try {
@@ -7525,6 +7526,46 @@ var lineLimit = defineRule({
         line: max + 1,
         message: `the skill file has ${doc.lines.length} lines; the limit is ${max}`,
         match: "line-limit"
+      });
+    }
+  }
+});
+var WORD = /[^ \t\n\v\f\r]+/g;
+var wordLimit = defineRule({
+  id: "word-limit",
+  kinds: ["skills"],
+  defaultSeverity: "error",
+  explain: [
+    "Checks that `SKILL.md` has at most the maximum number of words, counted as `wc -w` counts them: runs of characters separated by whitespace, over the whole file, frontmatter included. Files under `references/` do not count.",
+    "Why: the whole file lands in context every time the skill runs, and a skill of long paragraphs stays under `line-limit` while it grows; the more a skill says, the less of it the model follows.",
+    "Fix: cut what the model does without being told, and move detail that only some runs need into files under `references/` and link them from `SKILL.md`.",
+    "Options: `max` is the limit, default 3000. `overrides` maps a skill name to its own limit, for the few skills that are allowed more than `max`: `{ max: 1000, overrides: { design: 1500 } }`."
+  ].join("\n\n"),
+  defaultOptions: { max: 3e3, overrides: {} },
+  validateOptions({ max, overrides }) {
+    if (!isPositiveInteger(max)) return "option `max` must be a positive integer";
+    if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides))
+      return "option `overrides` must map skill names to limits";
+    for (const [name, limit] of Object.entries(overrides)) {
+      if (!isPositiveInteger(limit))
+        return `option \`overrides\`: the limit of \`${name}\` must be a positive integer`;
+    }
+    return void 0;
+  },
+  check(doc, ctx) {
+    const max = ctx.options.overrides[nameOf(doc)] ?? ctx.options.max;
+    let count2 = 0;
+    let line = 1;
+    doc.lines.forEach((text, i) => {
+      const words = text.match(WORD)?.length ?? 0;
+      if (count2 <= max && count2 + words > max) line = i + 1;
+      count2 += words;
+    });
+    if (count2 > max) {
+      ctx.report({
+        line,
+        message: `the skill file has ${count2} words; the limit is ${max}`,
+        match: "word-limit"
       });
     }
   }
@@ -7954,6 +7995,75 @@ var descriptionFrontLoaded = defineRule({
     }
   }
 });
+var itemWords = (fragment) => fragment.match(/\S+/g)?.length ?? 0;
+function longestRun(text, maxItemWords) {
+  let best = [];
+  for (const sentence of text.split(/(?<=\.)\s+/)) {
+    let run2 = [];
+    for (const fragment of sentence.split(/[,;]/)) {
+      const item = fragment.trim().replace(/\.$/, "");
+      if (item !== "" && itemWords(item) <= maxItemWords) {
+        run2.push(item);
+        if (run2.length > best.length) best = [...run2];
+      } else {
+        run2 = [];
+      }
+    }
+  }
+  return best;
+}
+var descriptionShape = defineRule({
+  id: "description-shape",
+  kinds: ["skills", "agents"],
+  defaultSeverity: "off",
+  explain: [
+    "Checks the shape of a description against the limits a project sets: at most `max` characters, and no enumeration of more than `maxItems` short comma-separated items. `when_to_use` counts with the description.",
+    "Why: the description is the only text a model reads when it picks a skill, and every installed skill competes for one listing of a fixed budget. A model generalises from one clear phrase, so a list of examples, file types or features spends that budget without widening what the skill matches. Off by default: how long a description may be, and whether its examples earn their room, is a project's own choice.",
+    "Fix: say what the skill does in one clause and spend the rest on when to use it. Replace the list with the phrase its items are examples of, and leave the detail to the body, which loads only when the skill runs.",
+    "Options: `max` is the character limit, default 250. `maxItems` is the longest enumeration allowed, default 4. `maxItemWords` is how many words a fragment may hold and still read as an item of a list, default 6. `overrides` maps a skill or agent name to its own character limit, for the few whose trigger clause alone needs the room: `{ overrides: { explain: 330 } }`."
+  ].join("\n\n"),
+  defaultOptions: { max: 250, maxItems: 4, maxItemWords: 6, overrides: {} },
+  validateOptions(options) {
+    for (const name of ["max", "maxItems", "maxItemWords"]) {
+      if (!isPositiveInteger(options[name])) return `option \`${name}\` must be a positive integer`;
+    }
+    const { overrides } = options;
+    if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides))
+      return "option `overrides` must map names to limits";
+    for (const [name, limit] of Object.entries(overrides)) {
+      if (!isPositiveInteger(limit))
+        return `option \`overrides\`: the limit of \`${name}\` must be a positive integer`;
+    }
+    return void 0;
+  },
+  check(doc, ctx) {
+    const fm = doc.frontmatter;
+    const text = fm?.description;
+    if (typeof text !== "string" || text.trim() === "") return;
+    const line = lineOf(doc, "description");
+    const { maxItems, maxItemWords } = ctx.options;
+    const max = ctx.options.overrides[nameOf(doc)] ?? ctx.options.max;
+    const extra = doc.target.profile === "claude-code" && typeof fm?.when_to_use === "string" ? fm.when_to_use : void 0;
+    const length = text.length + (extra?.length ?? 0);
+    if (length > max) {
+      const what = extra === void 0 ? "`description`" : "`description` plus `when_to_use`";
+      ctx.report({
+        line,
+        message: `${what} is ${length} characters; this project allows ${max}`,
+        match: "description-shape-length"
+      });
+    }
+    const prose = [text, extra].filter((part) => part !== void 0).join(" ").replace(/`/g, "");
+    const items = longestRun(prose, maxItemWords);
+    if (items.length > maxItems) {
+      ctx.report({
+        line,
+        message: `\`description\` runs ${items.length} items together (${items.slice(0, 3).join(", ")}, ...); this project allows ${maxItems}, so name what they are examples of instead`,
+        match: "description-shape-items"
+      });
+    }
+  }
+});
 var fields = defineRule({
   id: "fields",
   kinds: ["skills", "agents"],
@@ -8317,7 +8427,6 @@ var requiredFields = defineRule({
     }
   }
 });
-var isPositiveInteger = (v) => Number.isInteger(v) && v > 0;
 var bodyShape = defineRule({
   id: "body-shape",
   kinds: ["skills", "agents"],
@@ -8667,12 +8776,14 @@ var genericRules = [
   skillFileName,
   description,
   descriptionFrontLoaded,
+  descriptionShape,
   fields,
   fieldValues,
   invocation,
   requireModel,
   body,
   lineLimit,
+  wordLimit,
   absolutePaths,
   modelNames,
   reasoningPrompts,
