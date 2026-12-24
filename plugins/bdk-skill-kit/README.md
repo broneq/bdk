@@ -80,6 +80,17 @@ rules: {
 
 A `max` or an override that is not a positive integer exits 2 and names the rule.
 
+`description-shape` caps the craft of a description rather than what a host accepts: at most 250 characters (`max`), counting `when_to_use` with it, and no enumeration of more than 4 short comma-separated items (`maxItems`), where a fragment counts as an item of a list when it holds at most 6 words (`maxItemWords`) and the run stays inside one sentence. It is off by default, because how long a description may be, and whether its examples earn their room, is a project's own choice; `description` keeps checking the host's hard cap either way.
+
+`overrides` maps a single skill or agent name to its own character limit, for the few whose trigger clause alone needs the room, so the exception stays visible in the config with a comment giving its reason:
+
+```ts
+rules: {
+  // `explain`: the trigger clause alone is 226 characters, and the eval measured it.
+  "description-shape": ["error", { max: 250, maxItems: 4, overrides: { explain: 340 } }],
+},
+```
+
 ### Project policy rules
 
 Six generic rules encode a project's own choices, so they are off by default and take those choices as options. Enabling one without the options it needs, or with malformed ones, exits 2 and names the rule.
@@ -202,6 +213,7 @@ Every generic rule has a seeded-violation fixture under `fixtures/` that fails t
 | `name-matches-dir`, `skill-file-name`, `invocation`, `line-limit`, `word-limit`, `portable-syntax`, `references`, `unused-files`, `layout`, `unique-names`, `cli-front` | skills | error |
 | `reasoning-prompts` | skills, agents | warning |
 | `description-front-loaded` | skills | warning |
+| `description-shape` | skills, agents | off |
 | `require-model` | agents | off |
 | `block-form`, `forbidden-text`, `required-fields`, `body-shape`, `namespaced-refs` | skills, agents | off (project policy rules, see above) |
 | `block-allowed-tools` | skills | off (project policy rule) |

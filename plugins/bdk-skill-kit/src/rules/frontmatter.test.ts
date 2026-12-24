@@ -5,6 +5,7 @@ import { checkRule } from "../testing.ts";
 import {
   description,
   descriptionFrontLoaded,
+  descriptionShape,
   fieldValues,
   fields,
   frontmatter,
@@ -239,6 +240,95 @@ describe("description-front-loaded", () => {
   it("uses the trigger option", () => {
     const d = doc("---\nname: demo\ndescription: Checks things. Trigger on review.\n---\nBody\n");
     expect(run(descriptionFrontLoaded, d, { trigger: "\\bTrigger on\\b" })).toEqual([]);
+  });
+});
+
+describe("description-shape", () => {
+  const withDescription = (text: string, extra = "") =>
+    doc(`---\nname: demo\ndescription: ${text}\n${extra}---\nBody\n`);
+
+  it("passes a short description with no list", () => {
+    expect(run(descriptionShape, doc(skill("demo")))).toEqual([]);
+  });
+
+  it("reports a description over the character limit", () => {
+    const text = `Checks a release note. ${"word ".repeat(60)}Use when notes change.`;
+    expect(messages(run(descriptionShape, withDescription(text)))).toEqual([
+      `\`description\` is ${text.length} characters; this project allows 250`,
+    ]);
+  });
+
+  it("counts `when_to_use` with the description, and names both", () => {
+    const d = withDescription("Checks a note.", `when_to_use: ${"x".repeat(300)}\n`);
+    expect(messages(run(descriptionShape, d))).toEqual([
+      "`description` plus `when_to_use` is 314 characters; this project allows 250",
+    ]);
+  });
+
+  it("ignores `when_to_use` in the portable profile, which has no such field", () => {
+    const text = `---\nname: demo\ndescription: Checks a note.\nwhen_to_use: ${"x".repeat(300)}\n---\nBody\n`;
+    expect(run(descriptionShape, doc(text, { profile: "portable" }))).toEqual([]);
+  });
+
+  it("reports an enumeration of more than `maxItems` items", () => {
+    const d = withDescription(
+      "Checks a note for the entries a reader needs; a summary, a version, a date, a migration note, a breaking change, a link. Use when notes change.",
+    );
+    expect(messages(run(descriptionShape, d))).toEqual([
+      "`description` runs 6 items together (a summary, a version, a date, ...); this project allows 4, so name what they are examples of instead",
+    ]);
+  });
+
+  it("does not run a list across a sentence boundary", () => {
+    const d = withDescription("Checks a, b and c. Use when d, e or f changes.");
+    expect(run(descriptionShape, d)).toEqual([]);
+  });
+
+  it("reads a backticked list as the list it is", () => {
+    const d = withDescription(
+      "Converts a recording; `.mp3`, `.m4a`, `.wav`, `.flac`, `.ogg`. Use when a recording arrives.",
+    );
+    expect(run(descriptionShape, d)).toHaveLength(1);
+  });
+
+  it("leaves the long clauses of prose alone", () => {
+    const d = withDescription(
+      "Reviews a design document against the checklist it carries, reports every failed item with its section, and stops at the first missing input. Use when a design is ready.",
+    );
+    expect(run(descriptionShape, d)).toEqual([]);
+  });
+
+  it("takes the limits from its options", () => {
+    const d = withDescription("Checks a, b, c, d, e, f notes. Use when notes change.");
+    expect(run(descriptionShape, d, { maxItems: 6 })).toEqual([]);
+    expect(run(descriptionShape, d, { maxItemWords: 0 })).toEqual([]);
+  });
+
+  it("takes a per-skill limit from `overrides`", () => {
+    const d = withDescription(`Checks a note. ${"word ".repeat(50)}Use when notes change.`);
+    expect(run(descriptionShape, d, { overrides: { demo: 400 } })).toEqual([]);
+    expect(run(descriptionShape, d, { overrides: { other: 400 } })).toHaveLength(1);
+  });
+
+  it("checks agents too", () => {
+    expect(run(descriptionShape, doc(agent("rev"), { kind: "agents" }))).toEqual([]);
+  });
+
+  it("rejects a limit that is not a positive integer", () => {
+    const options = { max: 250, maxItems: 4, maxItemWords: 6, overrides: {} };
+    expect(descriptionShape.validateOptions?.({ ...options, max: 0 })).toBe(
+      "option `max` must be a positive integer",
+    );
+    expect(descriptionShape.validateOptions?.({ ...options, maxItems: 1.5 })).toBe(
+      "option `maxItems` must be a positive integer",
+    );
+    expect(descriptionShape.validateOptions?.({ ...options, overrides: [] })).toBe(
+      "option `overrides` must map names to limits",
+    );
+    expect(descriptionShape.validateOptions?.({ ...options, overrides: { explain: 0 } })).toBe(
+      "option `overrides`: the limit of `explain` must be a positive integer",
+    );
+    expect(descriptionShape.validateOptions?.(options)).toBe(undefined);
   });
 });
 

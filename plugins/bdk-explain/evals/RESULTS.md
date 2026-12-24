@@ -2,6 +2,8 @@
 
 The skill in `skills/` shipped because a with/without run of its cases showed an effect over no plugin. This file is the evidence; `tests/admitted-skills.test.ts` fails when `skills/` and the verdicts below disagree.
 
+> The clause before each `Load it ...` trigger was shortened for `description-shape` (at most 250 characters). Every trigger clause is byte-identical to the one this run measured, and no skill body changed, so the verdicts below stand; a re-run is still pending to record the shortened descriptions.
+
 ## Rule
 
 The rule of `bdk-craft` (design D3 of the archived Change `v3-207-bdk-craft-plugin`): a candidate is `admitted` when, over its cases,

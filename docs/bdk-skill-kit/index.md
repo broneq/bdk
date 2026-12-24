@@ -2,6 +2,8 @@
 
 `bdk-skill-kit` checks [Agent Skills](https://agentskills.io/specification) and Claude Code subagent files with deterministic rules: frontmatter per host, size, references, layout, duplicate names and thin skills that only front a CLI. Every rule explains itself, so a finding says what to change and why. It works without `bdk`.
 
+A project also sets limits of its own. `description-shape` holds a description to the length and the lists that project allows, so one skill cannot spend the listing budget every installed skill shares; it is off until the project turns it on.
+
 ## Install
 
 ```text

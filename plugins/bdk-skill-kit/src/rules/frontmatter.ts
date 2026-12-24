@@ -7,7 +7,7 @@ import {
   PLUGIN_IGNORED_AGENT_FIELDS,
   PORTABLE_FIELDS,
 } from "../profiles.ts";
-import { NAME } from "./shared.ts";
+import { isPositiveInteger, NAME, nameOf } from "./shared.ts";
 
 /** The line of a frontmatter key, or line 1 when the key is absent. */
 const lineOf = (doc: Document, key: string) => doc.keyLines[key] ?? 1;
@@ -235,6 +235,102 @@ export const descriptionFrontLoaded = defineRule<{ trigger: string }>({
         line,
         message: `\`description\` has no trigger clause matching ${String(trigger)}`,
         match: "trigger-clause",
+      });
+    }
+  },
+});
+
+/**
+ * An item of an enumeration: a comma-separated fragment of at most
+ * `maxItemWords` words. A list is a run of them, so the clauses of ordinary
+ * prose, which are longer, do not read as one.
+ */
+const itemWords = (fragment: string): number => fragment.match(/\S+/g)?.length ?? 0;
+
+/** The longest run of consecutive short fragments within one sentence. */
+function longestRun(text: string, maxItemWords: number): string[] {
+  let best: string[] = [];
+  // A list does not cross a sentence boundary, so `Use when a note changes.`
+  // never joins the list before it. A period inside `.mp3` or `e.g.` has no
+  // space after it, so it does not split.
+  for (const sentence of text.split(/(?<=\.)\s+/)) {
+    let run: string[] = [];
+    for (const fragment of sentence.split(/[,;]/)) {
+      const item = fragment.trim().replace(/\.$/, "");
+      if (item !== "" && itemWords(item) <= maxItemWords) {
+        run.push(item);
+        if (run.length > best.length) best = [...run];
+      } else {
+        run = [];
+      }
+    }
+  }
+  return best;
+}
+
+export const descriptionShape = defineRule<{
+  max: number;
+  maxItems: number;
+  maxItemWords: number;
+  overrides: Record<string, number>;
+}>({
+  id: "description-shape",
+  kinds: ["skills", "agents"],
+  defaultSeverity: "off",
+  explain: [
+    "Checks the shape of a description against the limits a project sets: at most `max` characters, and no enumeration of more than `maxItems` short comma-separated items. `when_to_use` counts with the description.",
+    "Why: the description is the only text a model reads when it picks a skill, and every installed skill competes for one listing of a fixed budget. A model generalises from one clear phrase, so a list of examples, file types or features spends that budget without widening what the skill matches. Off by default: how long a description may be, and whether its examples earn their room, is a project's own choice.",
+    "Fix: say what the skill does in one clause and spend the rest on when to use it. Replace the list with the phrase its items are examples of, and leave the detail to the body, which loads only when the skill runs.",
+    "Options: `max` is the character limit, default 250. `maxItems` is the longest enumeration allowed, default 4. `maxItemWords` is how many words a fragment may hold and still read as an item of a list, default 6. `overrides` maps a skill or agent name to its own character limit, for the few whose trigger clause alone needs the room: `{ overrides: { explain: 330 } }`.",
+  ].join("\n\n"),
+  defaultOptions: { max: 250, maxItems: 4, maxItemWords: 6, overrides: {} },
+  validateOptions(options) {
+    for (const name of ["max", "maxItems", "maxItemWords"] as const) {
+      if (!isPositiveInteger(options[name])) return `option \`${name}\` must be a positive integer`;
+    }
+    const { overrides } = options;
+    if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides))
+      return "option `overrides` must map names to limits";
+    for (const [name, limit] of Object.entries(overrides)) {
+      if (!isPositiveInteger(limit))
+        return `option \`overrides\`: the limit of \`${name}\` must be a positive integer`;
+    }
+    return undefined;
+  },
+  check(doc, ctx) {
+    const fm = doc.frontmatter;
+    const text = fm?.description;
+    if (typeof text !== "string" || text.trim() === "") return;
+    const line = lineOf(doc, "description");
+    const { maxItems, maxItemWords } = ctx.options;
+    const max = ctx.options.overrides[nameOf(doc)] ?? ctx.options.max;
+
+    const extra =
+      doc.target.profile === "claude-code" && typeof fm?.when_to_use === "string"
+        ? fm.when_to_use
+        : undefined;
+    const length = text.length + (extra?.length ?? 0);
+    if (length > max) {
+      const what = extra === undefined ? "`description`" : "`description` plus `when_to_use`";
+      ctx.report({
+        line,
+        message: `${what} is ${length} characters; this project allows ${max}`,
+        match: "description-shape-length",
+      });
+    }
+
+    // Backticks hold terms the reader needs, so only the fences go: `a`, `b`
+    // then reads as the list it is.
+    const prose = [text, extra]
+      .filter((part) => part !== undefined)
+      .join(" ")
+      .replace(/`/g, "");
+    const items = longestRun(prose, maxItemWords);
+    if (items.length > maxItems) {
+      ctx.report({
+        line,
+        message: `\`description\` runs ${items.length} items together (${items.slice(0, 3).join(", ")}, ...); this project allows ${maxItems}, so name what they are examples of instead`,
+        match: "description-shape-items",
       });
     }
   },

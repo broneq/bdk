@@ -1,6 +1,6 @@
 ---
 name: mermaid-drawer
-description: Mermaid diagram standard - type chosen by the relationship shown, at most 15 nodes per diagram (split larger systems), labelled edges, colours legible in light and dark themes. Load it before writing any mermaid block, and whenever asked to draw or diagram an architecture, a flow, trust boundaries, a lifecycle or a data model.
+description: Mermaid diagram standard - the diagram type follows the relationship it shows. Load it before writing any mermaid block, and whenever asked to draw or diagram an architecture, a flow, trust boundaries, a lifecycle or a data model.
 license: MIT
 ---
 
