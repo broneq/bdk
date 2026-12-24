@@ -13,6 +13,7 @@ import {
 import {
   description,
   descriptionFrontLoaded,
+  descriptionShape,
   fieldValues,
   fields,
   frontmatter,
@@ -40,6 +41,7 @@ export const genericRules: Rule<object>[] = [
   skillFileName,
   description,
   descriptionFrontLoaded,
+  descriptionShape,
   fields,
   fieldValues,
   invocation,

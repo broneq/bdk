@@ -14,6 +14,6 @@ Check Agent Skills and Claude Code agent files with a deterministic validator th
 
 Started by: you, or Claude when your request matches the description below.
 
-Validates Agent Skills directories and agent files with deterministic rules - frontmatter, size, references, layout and CLI-fronting skills. Use when a skill or an agent is about to be committed, after each iteration of a skill being written, or when CI reports a skill-check finding.
+Validates Agent Skills directories and agent files with deterministic rules. Use when a skill or an agent is about to be committed, after each iteration while one is written, or when CI reports a skill-check finding.
 
 :::

@@ -1,6 +1,6 @@
 ---
 name: debugging
-description: Root-cause debugging - reproduce the bug as a failing test before touching the code, rank hypotheses by evidence, fix the cause, keep the test, and search for the same defect elsewhere. Load it before reading or editing code for any bug report, error, stack trace, wrong result, flaky test or "it worked yesterday".
+description: Root-cause debugging - reproduce the bug as a failing test before the fix, and keep that test. Load it before reading or editing code for any bug report, error, stack trace, wrong result, flaky test or "it worked yesterday".
 license: MIT
 ---
 

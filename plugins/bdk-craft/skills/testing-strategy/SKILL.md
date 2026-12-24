@@ -1,6 +1,6 @@
 ---
 name: testing-strategy
-description: Test strategy and test design choices - one job per test level, test doubles only at owned boundaries, Test Data Builders, Page Objects for browser tests, contract tests between services, injected clocks. Load it before answering any question about how to test a feature, service or app, before writing a test plan, and before writing example tests.
+description: Test strategy and test design choices - one job per test level, with doubles only at owned boundaries. Load it before answering any question about how to test a feature, service or app, before writing a test plan, and before writing example tests.
 license: MIT
 ---
 
