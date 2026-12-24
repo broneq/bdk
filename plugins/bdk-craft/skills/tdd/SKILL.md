@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Test-driven development as a strict red-green-refactor loop, one behaviour at a time, with a failing test run seen before each piece of code. Load it before writing any code when the user asks to work test-first, TDD or "tests first", for a new function, a feature or a bug fix with a known cause.
+description: Test-driven development as a strict red-green-refactor loop, one behaviour at a time. Load it before writing any code when the user asks to work test-first, TDD or "tests first", for a new function, a feature or a bug fix with a known cause.
 license: MIT
 ---
 

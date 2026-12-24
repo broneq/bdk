@@ -1,6 +1,6 @@
 ---
 name: refactoring
-description: Safe refactoring - pin today's behaviour with characterisation tests before the first edit, change structure in small named steps with the tests run after each, and report odd behaviour instead of silently fixing it. Load it before editing when asked to clean up, refactor, restructure, simplify or make code readable or maintainable.
+description: Safe refactoring - pin today's behaviour with characterisation tests, then change structure in small tested steps. Load it before editing when asked to clean up, refactor, restructure, simplify or make code readable or maintainable.
 license: MIT
 ---
 
